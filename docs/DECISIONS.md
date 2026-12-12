@@ -1,0 +1,14 @@
+# Decisions
+
+Final decisions. Newest first.
+
+## 2026-12-12: v1 scope cuts
+
+From `PRODUCT-BRIEF.md`, applied to `PLAN.md` sections 3 and 4.
+
+- Job input is pasted text only. URL input moves to 1.1.
+- One tailoring level (balanced). Light and strong come later.
+- One ATS-safe template.
+- Job analysis shows requirements met or missing, with no match score.
+- Account and data deletion is in v1.
+- The fact check also flags inflated scope or seniority.

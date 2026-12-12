@@ -120,7 +120,7 @@ Run `/compact` at the breakpoints the `strategic-compact` skill names: after res
 
 ## 3. Product scope, user flow and design
 
-The first version does one job well: turn a saved career profile and one job post into a tailored resume the person trusts, in under three minutes. Everything else waits.
+The first version does one job well: turn a saved career profile and one job post into a tailored resume the person trusts, in under three minutes once the profile is saved, and under ten for a first-time user. Everything else waits.
 
 ### What the best tools do that feels clean
 
@@ -134,7 +134,7 @@ ResumePro turns that into five design rules:
 1. **One main action per screen.** Profile, job, review, export. No dashboard full of widgets on day one.
 2. **The resume is the hero.** A live A4 preview sits on the right of every editing screen, so people see the result as they type.
 3. **Nothing changes without consent.** Every AI edit shows as a diff with a one-line reason, with Accept, Reject and Accept all.
-4. **Never invent facts.** The model may reorder, reword and emphasise, but every claim must trace to the profile. A check flags any number or skill that isn't in the profile.
+4. **Never invent facts.** The model may reorder, reword and emphasise, but every claim must trace to the profile. A check flags any number or skill that isn't in the profile, and any inflated scope or seniority ("helped with" becoming "led").
 5. **Show the price on the landing page.** No surprises after sign-up.
 
 ### Version 1 scope
@@ -144,22 +144,23 @@ ResumePro turns that into five design rules:
 | Email magic link and Google sign-in | Chrome extension and auto-apply |
 | Career profile: contact, summary, experience, education, skills, projects, certifications, languages | Interview prep |
 | Prefill the profile from an uploaded PDF resume or LinkedIn PDF export | Cover letter and application message (version 1.1, cheap to add) |
-| Job input by pasted text or URL, with paste as the fallback when a site blocks fetching | Team or coach accounts |
-| Job analysis: must-have and nice-to-have requirements, a match score, and gaps | Multi-language interface |
-| Tailored resume with three levels: light, balanced, strong | More than three templates |
-| Diff review with accept or reject per change, plus inline editing | DOCX export (version 1.1) |
-| Three ATS-safe templates and PDF export |  |
-| Applications list: job, resume version, status |  |
+| Job input by pasted text | Team or coach accounts |
+| Job analysis: must-have and nice-to-have requirements, met or missing, and gaps | Multi-language interface |
+| Tailored resume at one level: balanced | Job input by URL (version 1.1) |
+| Diff review with accept or reject per change, plus inline editing | Light and strong tailoring levels |
+| One ATS-safe template and PDF export | More templates |
+| Applications list: job, resume version, status | DOCX export (version 1.1) |
 | Usage and cost log per user, and an admin page |  |
+| Delete the account and all its data |  |
 
 ### The user flow
 
 1. **Landing page:** one sentence, a 20-second demo loop, the price, and "Try it free".
 2. **Sign up** with Google or a magic link. No password.
 3. **Build the profile:** upload an old resume to prefill it, or fill it by hand. Autosave on every field; a progress bar shows what's missing.
-4. **Add a job:** paste the post or its link.
-5. **See the analysis:** match score, the requirements met and missing, and gaps the person can fill with facts they forgot to add.
-6. **Pick a tailoring level** and generate. Show progress while it streams.
+4. **Add a job:** paste the post.
+5. **See the analysis:** the requirements met and missing, and gaps the person can fill with facts they forgot to add.
+6. **Generate** the tailored resume. Show progress while it streams.
 7. **Review the changes:** side-by-side diff, accept or reject each, edit inline.
 8. **Export a PDF.** The resume version is saved under the job in the applications list.
 9. **Paywall:** the first tailored resume and its export are free. The second one asks for the plan.
@@ -193,9 +194,9 @@ Keep Next.js, PostgreSQL and the Claude API from Resumefy, because the stack was
 ### How the AI work is split
 
 1. **Import** (once per user): Haiku 5.5 turns an uploaded PDF into profile fields with structured outputs.
-2. **Job analysis** (per job): Haiku 5.5 extracts must-have and nice-to-have requirements and scores the match.
-3. **Tailoring** (per resume): the writing model receives the profile, the analysis and the chosen level, and returns resume JSON plus a reason for each change. The fixed system prompt is cached.
-4. **Fact check** (per resume): Haiku 5.5 compares every claim in the output against the profile and flags anything new.
+2. **Job analysis** (per job): Haiku 5.5 extracts must-have and nice-to-have requirements and marks each one met or missing.
+3. **Tailoring** (per resume): the writing model receives the profile, and the analysis, and returns resume JSON plus a reason for each change. The fixed system prompt is cached.
+4. **Fact check** (per resume): Haiku 5.5 compares every claim in the output against the profile and flags anything new or inflated.
 5. **Cost log:** every call writes model, input tokens, output tokens, cache reads and cost to a `usage_events` table, which feeds the admin page and the per-user cap.
 
 Treat pasted job posts as untrusted text: keep them in a clearly marked block of the prompt, never in the system prompt, and run the `security-review` skill on that code path.
