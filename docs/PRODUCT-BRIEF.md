@@ -51,8 +51,9 @@ accounts or DOCX in v1. It is not a keyword stuffer and does not promise a highe
 1. **A general chatbot is the real competitor**, and the plan does not mention it. ResumePro
    has to win on the saved profile, the change-by-change review and the fact check.
 2. **The praised features are copied from competitors.** Diff review and an untouched base
-   resume are expected, not a difference. Traceability to the profile is the one angle to
-   lead with on the landing page.
+   resume are expected, not a difference. Traceability to the profile is the angle to lead
+   with, but others already claim it, so do not call it unique
+   (`research/competitor-traceability.md`).
 3. **The fact check may be too narrow.** Design rule 4 flags new numbers and skills, which
    misses inflation such as "helped with" becoming "led". The test set needs cases for
    scope and seniority.

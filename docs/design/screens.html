@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumePro v1 screen designs</title>
+<style>
+  :root{
+    --bg:#FAFAF8;--surface:#FFF;--ink:#17191C;--muted:#565A61;--line:#E4E4E0;--border:#80848B;
+    --accent:#0B6B53;--soft:#E5F1ED;--on:#FFF;--del:#8F2D25;--delbg:#FBEAE8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+  h1,h2{font-size:28px;line-height:1.2;font-weight:650}
+  h3{font-size:16px;font-weight:650}
+  small,.s{font-size:14px}
+  .m{color:var(--muted)}
+  a{color:var(--ink)}
+  .wrap{max-width:1200px;margin:0 auto;padding:32px 16px}
+  .toc{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:16px}
+  .screen{margin-top:64px;scroll-margin-top:16px}
+  .label{font-size:14px;color:var(--muted);margin-bottom:8px}
+  .frame{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)}
+  .bar{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);font-size:14px}
+  .bar b{margin-right:auto}
+  .pad{padding:32px 24px}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px)}
+  .split>*{padding:32px 24px;min-width:0}
+  .split>aside{border-left:1px solid var(--line)}
+  .stack>*+*{margin-top:16px}
+  .narrow{max-width:420px;margin:0 auto}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .between{justify-content:space-between}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+  label{display:block;font-size:14px;font-weight:500}
+  input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 12px;min-height:44px;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:6px}
+  button{min-height:44px;padding:0 16px;font:500 14px/1 Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:6px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  del{color:var(--del);background:var(--delbg)}
+  ins{text-decoration:underline;text-underline-offset:3px}
+  .accepted{background:var(--soft);border-color:var(--accent)}
+  .flag{border-left:4px solid var(--ink)}
+  .src{border-left:2px solid var(--line);padding-left:12px;font-size:14px;color:var(--muted)}
+  .tag{font-size:14px;font-weight:650}
+  progress{width:100%;accent-color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}
+  .scroll{overflow-x:auto}
+  /* resume sheet: print typography, exempt from the UI type scale */
+  .a4{aspect-ratio:210/297;width:100%;max-width:372px;margin:0 auto;background:var(--surface);border:1px solid var(--line);padding:28px;font:10px/1.45 Georgia,serif;overflow:hidden}
+  .a4 h4{font-size:18px}
+  .a4 h5{font-size:10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--ink);margin:12px 0 4px}
+  .a4 ul{padding-left:14px}
+  .tabs{display:none}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){
+    .split,.grid2{grid-template-columns:minmax(0,1fr)}
+    .split>aside{display:none}
+    .tabs{display:flex;gap:8px;margin-bottom:16px}
+    .tabs button[aria-pressed=true]{background:var(--soft)}
+    .split.show-preview>aside{display:block;border-left:0}
+    .split.show-preview>.work>:not(.tabs){display:none}
+    .split.show-preview>.work{padding-bottom:0}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>ResumePro v1 screens</h1>
+  <p class="m">Static design mockups. The person, company and job are made up. States are listed in user-flow.md.</p>
+  <nav class="toc s" aria-label="Screens">
+    <a href="#s1">1 Landing</a><a href="#s2">2 Sign in</a><a href="#s3">3 Profile</a><a href="#s4">4 New job</a><a href="#s5">5 Analysis</a><a href="#s6">6 Review</a><a href="#s7">7 Export</a><a href="#s8">8 Applications</a><a href="#s9">9 Plan</a><a href="#s10">10 Account</a><a href="#s11">11 Admin</a>
+  </nav>
+
+  <section class="screen" id="s1"><p class="label">1 · Landing</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s2">Sign in</a></div>
+      <div class="pad grid2">
+        <div class="stack"><h2>A resume tailored to the job, with nothing made up.</h2>
+          <p>Save your career once. Paste a job post. Approve every change before you export.</p>
+          <button class="primary">Try it free</button>
+          <p class="m s">First tailored resume free. Then $12 a month, or $29 for 3 months. Up to 50 resumes a month.</p></div>
+        <div class="card stack"><p class="tag">20-second demo goes here</p>
+          <p class="s"><del>Responsible for</del> <ins>Ran</ins> the weekly release for a 4-person team.</p>
+          <p class="src">From your profile: "Responsible for weekly releases, team of 4."</p></div>
+      </div></div></section>
+
+  <section class="screen" id="s2"><p class="label">2 · Sign in</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b></div>
+      <div class="pad"><div class="narrow stack"><h2>Sign in or sign up</h2>
+        <button>Continue with Google</button>
+        <label>Email<input type="email" placeholder="you@example.com"></label>
+        <button class="primary">Email me a link</button>
+        <p class="m s">No password. The link signs you in.</p></div></div></div></section>
+
+  <section class="screen" id="s3"><p class="label">3 · Profile</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s8">Applications</a><a href="#s10">Account</a></div>
+      <div class="split"><div class="work stack">
+        <div class="tabs"><button aria-pressed="true" data-v="edit">Edit</button><button aria-pressed="false" data-v="preview">Preview</button></div>
+        <div class="row between"><h2>Your profile</h2><span class="m s" role="status">Saved</span></div>
+        <div><p class="s">Still missing: education, languages</p><progress value="6" max="8">6 of 8 sections</progress></div>
+        <div class="card row between"><span>Have a resume or LinkedIn PDF?</span><button>Upload PDF</button></div>
+        <label>Full name<input value="Sam Rivera"></label>
+        <label>Summary<textarea rows="3">Operations coordinator with five years in software teams.</textarea></label>
+        <h3>Experience</h3>
+        <div class="card row between"><span>Operations coordinator, Northwind (sample)</span><button>Edit</button></div>
+        <button>Add experience</button>
+        <p class="m s">Also: education, skills, projects, certifications, languages.</p>
+        <button class="primary">Add a job</button>
+      </div><aside aria-label="Resume preview"><div class="a4" data-sheet></div></aside></div></div></section>
+
+  <section class="screen" id="s4"><p class="label">4 · New job</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s3">Profile</a><a href="#s8">Applications</a></div>
+      <div class="split"><div class="work stack">
+        <div class="tabs"><button aria-pressed="true" data-v="edit">Edit</button><button aria-pressed="false" data-v="preview">Preview</button></div>
+        <h2>Paste the job post</h2>
+        <label>Job title<input placeholder="Project coordinator"></label>
+        <label>Company<input placeholder="Company name"></label>
+        <label>Job post<textarea rows="10" placeholder="Paste the whole post"></textarea></label>
+        <button class="primary">Analyse job</button>
+      </div><aside aria-label="Resume preview"><div class="a4" data-sheet></div></aside></div></div></section>
+
+  <section class="screen" id="s5"><p class="label">5 · Analysis</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s3">Profile</a><a href="#s8">Applications</a></div>
+      <div class="split"><div class="work stack">
+        <div class="tabs"><button aria-pressed="true" data-v="edit">Analysis</button><button aria-pressed="false" data-v="preview">Preview</button></div>
+        <h2>Project coordinator, Contoso (sample)</h2>
+        <h3>Must have</h3>
+        <div class="card"><p class="tag">Met</p><p>Coordinating releases across a team</p></div>
+        <div class="card flag stack"><p class="tag">Missing</p><p>Budget tracking</p>
+          <label>Have you done this? Add the fact to your profile<input placeholder="What did you do?"></label>
+          <button>Add to profile</button></div>
+        <h3>Nice to have</h3>
+        <div class="card"><p class="tag">Met</p><p>Writing process documentation</p></div>
+        <button class="primary">Tailor resume</button>
+      </div><aside aria-label="Resume preview"><div class="a4" data-sheet></div></aside></div></div></section>
+
+  <section class="screen" id="s6"><p class="label">6 · Review changes</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s8">Applications</a></div>
+      <div class="split"><div class="work stack">
+        <div class="tabs"><button aria-pressed="true" data-v="edit">Changes</button><button aria-pressed="false" data-v="preview">Preview</button></div>
+        <div class="row between"><h2>3 changes</h2><button>Accept all unflagged</button></div>
+        <p class="m s" role="status">1 accepted, 2 to review</p>
+        <article class="card accepted stack"><p class="tag">Accepted · Experience</p>
+          <p><del>Responsible for</del> <ins>Coordinated</ins> weekly releases for a team of 4.</p>
+          <p class="s">Why: the post asks for release coordination.</p>
+          <p class="src">From your profile: "Responsible for weekly releases, team of 4."</p>
+          <button>Undo</button></article>
+        <article class="card stack"><p class="tag">Summary</p>
+          <p>Operations coordinator with five years <del>in</del> <ins>coordinating releases and documentation for</ins> software teams.</p>
+          <p class="s">Why: puts the two matched requirements first.</p>
+          <p class="src">From your profile: your summary, release duties and project "Team handbook".</p>
+          <div class="row"><button>Accept</button><button>Reject</button><button>Edit</button></div></article>
+        <article class="card flag stack"><p class="tag">Check this: stronger than your profile</p>
+          <p><del>Helped with</del> <ins>Led</ins> the move to a new ticket system.</p>
+          <p class="s">Your profile says you helped. Accept only if you led it.</p>
+          <p class="src">From your profile: "Helped with the move to a new ticket system."</p>
+          <div class="row"><button>Accept anyway</button><button>Reject</button><button>Edit</button></div></article>
+        <p class="m s">Changes you have not accepted are left out of the export.</p>
+        <button class="primary">Continue to export</button>
+      </div><aside aria-label="Resume preview"><div class="a4" data-sheet></div></aside></div></div></section>
+
+  <section class="screen" id="s7"><p class="label">7 · Export</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s8">Applications</a></div>
+      <div class="split"><div class="work stack">
+        <div class="tabs"><button aria-pressed="true" data-v="edit">Export</button><button aria-pressed="false" data-v="preview">Preview</button></div>
+        <h2>Ready to export</h2>
+        <p>1 change applied. 2 left as they were.</p>
+        <button>Back to review</button>
+        <label>File name<input value="Sam-Rivera-Contoso.pdf"></label>
+        <p class="m s">One ATS-safe template. Saved to Applications when you download.</p>
+        <button class="primary">Download PDF</button>
+      </div><aside aria-label="Resume preview"><div class="a4" data-sheet></div></aside></div></div></section>
+
+  <section class="screen" id="s8"><p class="label">8 · Applications</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s3">Profile</a><a href="#s10">Account</a></div>
+      <div class="pad stack"><div class="row between"><h2>Applications</h2><button class="primary">New job</button></div>
+        <div class="scroll"><table><thead><tr><th>Job</th><th>Resume</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody><tr><td>Project coordinator, Contoso (sample)</td><td><a href="#s7">PDF</a></td><td>Dec 12</td>
+            <td><select aria-label="Status for Contoso"><option>Applied</option><option>Interview</option><option>Offer</option><option>Closed</option></select></td></tr></tbody></table></div></div></div></section>
+
+  <section class="screen" id="s9"><p class="label">9 · Plan (second resume)</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s8">Applications</a></div>
+      <div class="pad"><div class="narrow stack"><h2>Your free resume is used</h2>
+        <p>Your job post is saved. Choose a plan to tailor it.</p>
+        <label class="card"><input type="radio" name="plan" checked style="width:auto;display:inline;min-height:0;margin-right:8px">$29 every 3 months</label>
+        <label class="card"><input type="radio" name="plan" style="width:auto;display:inline;min-height:0;margin-right:8px">$12 every month</label>
+        <button class="primary">Choose plan</button>
+        <p class="m s">Payment by Whop. Up to 50 tailored resumes a month.</p></div></div></div></section>
+
+  <section class="screen" id="s10"><p class="label">10 · Account</p>
+    <div class="frame"><div class="bar"><b>ResumePro</b><a href="#s8">Applications</a></div>
+      <div class="pad"><div class="narrow stack"><h2>Account</h2>
+        <p>sam@example.com · Free plan</p>
+        <button class="primary">Sign out</button>
+        <div class="card stack"><h3>Delete account and data</h3>
+          <p class="s">Removes your profile, jobs and resumes. This cannot be undone.</p>
+          <label>Type DELETE to confirm<input></label>
+          <button disabled>Delete everything</button></div></div></div></div></section>
+
+  <section class="screen" id="s11"><p class="label">11 · Admin</p>
+    <div class="frame"><div class="bar"><b>ResumePro admin</b></div>
+      <div class="pad stack"><h2>Usage and cost</h2>
+        <label class="narrow" style="margin:0">Month<select><option>December 2026</option></select></label>
+        <button class="primary">Filter by month</button>
+        <div class="scroll"><table><thead><tr><th>User</th><th>Resumes</th><th>Input tokens</th><th>Output tokens</th><th>Cost</th></tr></thead>
+          <tbody><tr><td>sam@example.com</td><td>1</td><td>27,500</td><td>8,500</td><td>$0.18</td></tr></tbody></table></div></div></div></section>
+</main>
+<template id="sheet">
+  <h4>Sam Rivera</h4><p>sam@example.com</p>
+  <h5>Summary</h5><p>Operations coordinator with five years in software teams.</p>
+  <h5>Experience</h5><p><b>Operations coordinator</b>, Northwind (sample)</p>
+  <ul><li>Coordinated weekly releases for a team of 4.</li><li>Helped with the move to a new ticket system.</li></ul>
+  <h5>Projects</h5><p>Team handbook: wrote the process documentation.</p>
+  <h5>Skills</h5><p>Release coordination, documentation, ticketing</p>
+</template>
+<script>
+  const sheet = document.getElementById('sheet').content;
+  document.querySelectorAll('[data-sheet]').forEach(el => {
+    const copy = sheet.cloneNode(true);
+    // Profile, job and analysis come before tailoring, so they show the base wording.
+    if (el.closest('#s3, #s4, #s5')) {
+      copy.querySelector('li').textContent = 'Responsible for weekly releases, team of 4.';
+    }
+    el.append(copy);
+  });
+  document.addEventListener('click', e => {
+    const tab = e.target.closest('[data-v]');
+    if (!tab) return;
+    const split = tab.closest('.split');
+    split.classList.toggle('show-preview', tab.dataset.v === 'preview');
+    split.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b === tab)));
+  });
+</script>
+</body>
+</html>
