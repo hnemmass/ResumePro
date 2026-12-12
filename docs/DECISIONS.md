@@ -2,6 +2,12 @@
 
 Final decisions. Newest first.
 
+## 2026-12-12: from the design work
+
+- Each change in review shows the profile line it came from.
+- "Accept all" skips flagged changes; each needs its own decision.
+- v1 is light theme and English resumes only.
+
 ## 2026-12-12: v1 scope cuts
 
 From `PRODUCT-BRIEF.md`, applied to `PLAN.md` sections 3 and 4.

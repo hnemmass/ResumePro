@@ -31,7 +31,7 @@ a label such as "Check this". Delete actions rely on wording and a confirmation 
 
 - Inter, three sizes: 14, 16, 28. Resume templates use their own print fonts.
 - 4px spacing scale. Cards only where content is grouped, never nested.
-- No gradients, glow or decorative shadows. v1 is light theme only (proposed).
+- No gradients, glow or decorative shadows. v1 is light theme only.
 - Motion: only to show that a change was accepted or rejected, and none under
   `prefers-reduced-motion`.
 

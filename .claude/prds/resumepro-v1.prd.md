@@ -41,7 +41,7 @@ All targets are proposed, not validated.
 
 **MVP**: the version 1 table in `docs/PLAN.md` section 3, as cut in `docs/DECISIONS.md`.
 
-Proposed additions from the design work, not yet approved:
+Additions from the design work, approved (`docs/DECISIONS.md`):
 
 - Each change shows the profile line it came from.
 - "Accept all" skips flagged changes.
@@ -69,7 +69,7 @@ Match the phases in `PLAN.md` section 6.
 
 - [ ] Do at least three of five job seekers want to use it again after a hand-run session?
 - [ ] Who are the first 10 users, and how are they reached?
-- [ ] Are French or Arabic resumes needed?
+- [ ] Do users need French or Arabic resumes after v1?
 - [ ] What did Resumefy's usage and payments show?
 
 ## Risks
