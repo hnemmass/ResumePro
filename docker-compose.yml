@@ -1,0 +1,21 @@
+# Local development and tests only. These credentials guard nothing:
+# the port is bound to this machine.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: resumepro
+      POSTGRES_PASSWORD: resumepro
+      POSTGRES_DB: resumepro
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resumepro"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
