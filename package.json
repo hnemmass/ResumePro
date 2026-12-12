@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "db:up": "docker compose up -d --wait db",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

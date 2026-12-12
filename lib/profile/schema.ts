@@ -1,0 +1,70 @@
+import { z } from "zod";
+
+const MAX_TEXT = 5000;
+const MAX_NAME = 200;
+const MAX_ENTRIES = 100;
+
+const id = z.string().min(1).max(64);
+const name = z.string().max(MAX_NAME);
+const text = z.string().max(MAX_TEXT);
+const yearMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+const list = <T extends z.ZodType>(item: T) =>
+  z.array(item).max(MAX_ENTRIES).default([]);
+
+const line = z.object({ id, text });
+
+const experience = z.object({
+  id,
+  title: name,
+  company: name,
+  start: yearMonth.optional(),
+  end: yearMonth.optional(),
+  bullets: list(line),
+});
+
+const sections = z.object({
+  version: z.literal(1),
+  contact: z.object({
+    fullName: name,
+    email: name,
+    phone: name.optional(),
+    location: name.optional(),
+    links: list(name),
+  }),
+  summary: line.optional(),
+  experience: list(experience),
+  education: list(
+    z.object({
+      id,
+      school: name,
+      qualification: name,
+      start: yearMonth.optional(),
+      end: yearMonth.optional(),
+    }),
+  ),
+  skills: list(z.object({ id, name })),
+  projects: list(z.object({ id, name, bullets: list(line) })),
+  certifications: list(
+    z.object({ id, name, issuer: name.optional(), date: yearMonth.optional() }),
+  ),
+  languages: list(z.object({ id, name, level: name.optional() })),
+});
+
+function collectIds(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(collectIds);
+  if (typeof value !== "object" || value === null) return [];
+
+  return Object.entries(value).flatMap(([key, inner]) =>
+    key === "id" && typeof inner === "string" ? [inner] : collectIds(inner),
+  );
+}
+
+/** Each change in review points at a source id, so ids must be unique. */
+export const profileSchema = sections.superRefine((profile, context) => {
+  const ids = collectIds(profile);
+  if (new Set(ids).size !== ids.length) {
+    context.addIssue({ code: "custom", message: "Profile ids must be unique" });
+  }
+});
+
+export type Profile = z.infer<typeof profileSchema>;

@@ -37,6 +37,9 @@ yarn-error.log*
 # local tool state
 .ecc/
 
+# generated Prisma client
+/lib/generated/
+
 # vercel
 .vercel
 
