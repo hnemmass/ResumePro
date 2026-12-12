@@ -11,7 +11,8 @@ export default function setup(project: TestProject): void {
   }
 
   execFileSync("pnpm", ["prisma", "migrate", "deploy"], {
-    env: { ...process.env, DATABASE_URL: url },
+    // Prisma prefers DIRECT_URL, so set both or a live one in .env.local wins.
+    env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
     stdio: "pipe",
   });
 }

@@ -123,6 +123,16 @@ Each task with behaviour starts with a failing test. One commit per task.
 - **Action**: `/code-review`, security review of auth and data access, verification-loop. Fix CRITICAL and HIGH findings.
 - **Validate**: verification-loop PASS
 
+## Carried over from the database review (2026-12-12)
+
+Tasks 1 to 3 are done. Open items:
+
+- **Task 4 or 5:** `deleteUser` must also delete the user's unused sign-in link rows in
+  `verification`, which hold their email. Test against rows the library really writes.
+- **Task 7:** fail the deploy migration when `DIRECT_URL` is missing on Vercel, rather than
+  falling back to the pooled string.
+- **Phase 4:** `listJobs` stops at 100; add paging before building the applications list.
+
 ## Validation
 
 ```bash

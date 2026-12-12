@@ -40,6 +40,22 @@ describe("ownership", () => {
   });
 });
 
+describe("sign-in accounts", () => {
+  test("one provider account cannot be linked twice", async () => {
+    const { user } = await createUserWithData();
+    const link = {
+      userId: user.id,
+      providerId: "google",
+      accountId: user.id,
+    };
+
+    // The factory already linked this pair.
+    await expect(
+      db.account.create({ data: { id: `dup-${user.id}`, ...link } }),
+    ).rejects.toMatchObject({ code: "P2002" });
+  });
+});
+
 describe("account deletion", () => {
   test("removes every row the user owns and no one else's", async () => {
     await db.user.deleteMany();
