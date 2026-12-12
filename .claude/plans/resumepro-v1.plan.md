@@ -141,6 +141,8 @@ Tasks 1 to 3 are done. Open items:
   mail scanners from using up the link.
 - **Task 7:** confirm Vercel overwrites `x-forwarded-for` with a single client address (the rate
   limit reads it), and consider a firewall cap on `/api/auth/*`.
+  The three-link limit per address counts before it creates, so simultaneous requests from
+  many addresses can exceed it; the firewall cap is what bounds that.
 - **Next Prisma update:** `pnpm audit` reports a high-severity ReDoS in `effect` through
   `prisma > @prisma/config`; no request reaches it.
 
