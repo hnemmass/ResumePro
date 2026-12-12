@@ -6,7 +6,7 @@ Someone saves their career profile once, pastes a job post, and gets a resume ta
 - Next.js 16.5 (App Router, TypeScript, strict mode), on the latest patched 16.5.x
 - Tailwind CSS + shadcn/ui
 - PostgreSQL on Neon, Prisma ORM
-- Auth.js: Google + email magic link (no passwords)
+- Better Auth: Google + email magic link (no passwords), emails sent with Resend
 - Anthropic TypeScript SDK: Haiku 5.5 for PDF import and job analysis, Sonnet 5.5 / Opus 5.5 for tailoring
 - @react-pdf/renderer for PDF export (server side)
 - Whop for payments, Vercel for hosting

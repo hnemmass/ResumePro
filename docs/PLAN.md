@@ -9,7 +9,7 @@ ResumePro is a fresh rebuild of Resumefy. Someone enters their full career profi
 **Key numbers**
 
 - **ECC v2.2.3:** 72 agents, 328 skills, 99 commands. Install it one way only, use the standard hook profile, and add the common, typescript, react and web rule packs.
-- **Stack:** Next.js 16.5, Tailwind and shadcn/ui, Neon Postgres with Prisma, Auth.js, the Claude API, Whop and Vercel.
+- **Stack:** Next.js 16.5, Tailwind and shadcn/ui, Neon Postgres with Prisma, Better Auth, the Claude API, Whop and Vercel.
 - **Cost per tailored resume:** about $0.18 on Opus 5.5 or $0.09 on Sonnet 5.5. Fixed costs are about $25 a month, so 3 paying users cover them.
 - **Suggested price:** $12 a month or $29 for 3 months. The first tailored resume is free, and the fair-use cap is 50 resumes a month. That keeps a 62% to 77% margin for a typical user, and it's still well under Jobscan, Huntr and Jobright at about $40 to $50 a month.
 - **Path to revenue:** 7 phases, from the product brief to the first paying users. Each phase has a gate it has to pass before the next one starts.
@@ -184,7 +184,7 @@ Keep Next.js, PostgreSQL and the Claude API from Resumefy, because the stack was
 | Framework | Next.js 16.5 with the App Router and TypeScript | Current stable line. A [security release](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026) lands on 16.5.x on December 15, 2026, so start on the patched version. ECC has `nextjs-turbopack`, `react-patterns` and the typescript-reviewer agent |
 | UI | Tailwind CSS and shadcn/ui | Accessible components you own as code, which fits the clean look in section 3 |
 | Database | PostgreSQL on [Neon](https://neon.com/pricing), with Prisma | Free plan while building; the Launch plan has no monthly fee, only usage. ECC's `prisma-patterns` covers the serverless connection traps |
-| Auth | Auth.js with Google and email magic links | No passwords to store or reset |
+| Auth | Better Auth with Google and email magic links, emails sent with Resend | No passwords to store or reset. Auth.js is now maintained by the Better Auth team, who recommend Better Auth for new projects |
 | AI | Anthropic TypeScript SDK; Claude Haiku 5.5 for import and job analysis, Claude Opus 5.5 or Sonnet 5.5 for tailoring | Cheap model for extraction, strong model for writing. Section 5 compares the two writing options |
 | PDF | `@react-pdf/renderer` on the server | Templates are React components, and no headless browser is needed inside a serverless function |
 | Payments | Whop | Kept from Resumefy because payment options in Morocco are limited |

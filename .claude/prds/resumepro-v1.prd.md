@@ -58,7 +58,7 @@ Match the phases in `PLAN.md` section 6.
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 1 | Foundation | Sign up, log in and log out work on the live URL; CI green | pending | — |
+| 1 | Foundation | Sign up, log in and log out work on the live URL; CI green | in-progress | `.claude/plans/resumepro-v1.plan.md` |
 | 2 | Profile and import | A new user gets a clean profile in under 5 minutes | pending | — |
 | 3 | Analysis and tailoring | 20-job test set passes with no invented facts; model chosen | pending | — |
 | 4 | Review and export | Job post to PDF works end to end | pending | — |
