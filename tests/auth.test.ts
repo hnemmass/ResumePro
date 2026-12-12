@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { GET, POST } from "@/app/api/auth/[...all]/route";
+import { auth } from "@/lib/auth/auth";
 import { getCurrentUser, requireUser } from "@/lib/auth/require-user";
 import { deleteUser } from "@/lib/db/account";
 import { db } from "@/lib/db/client";
@@ -22,6 +23,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const ORIGIN = "http://localhost:3000";
+/** Far enough back that a clock correction cannot make a link valid again. */
+const PAST_MS = 60_000;
 
 const newIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
 const newEmail = () => `${randomUUID()}@example.test`;
@@ -120,7 +123,7 @@ describe("email link", () => {
     const url = await linkFor(email);
     await db.verification.updateMany({
       where: { value: { contains: email } },
-      data: { expiresAt: new Date(Date.now() - 1000) },
+      data: { expiresAt: new Date(Date.now() - PAST_MS) },
     });
 
     const response = await followLink(url);
@@ -141,6 +144,22 @@ describe("email link", () => {
     const target = url ? await followLink(url) : response;
 
     expect(target.status).toBe(403);
+  });
+});
+
+describe("requests from another site", () => {
+  test("cannot act with a signed-in browser's cookie", async () => {
+    const cookie = await signIn(newEmail());
+
+    const response = await post(
+      "/sign-out",
+      {},
+      { cookie, origin: "https://attacker.example" },
+    );
+
+    expect(response.status).toBe(403);
+    request.headers = new Headers({ cookie });
+    expect(await getCurrentUser()).not.toBeNull();
   });
 });
 
@@ -194,7 +213,108 @@ describe("signed-out access", () => {
   });
 });
 
+describe("per address limit", () => {
+  const sentTo = (email: string) =>
+    sent.filter((item) => item.email.toLowerCase() === email).length;
+
+  test("stops one inbox being flooded from many addresses", async () => {
+    const email = newEmail();
+    for (let attempt = 0; attempt < 3; attempt += 1) await askForLink(email);
+
+    const response = await askForLink(email.toUpperCase().replace(".TEST", ".test"));
+
+    // Looks the same as a sent link, so it tells a sender nothing.
+    expect(response.status).toBe(200);
+    expect(sentTo(email)).toBe(3);
+  });
+
+  test("allows a new link once the earlier ones expire", async () => {
+    const email = newEmail();
+    for (let attempt = 0; attempt < 4; attempt += 1) await askForLink(email);
+    await db.verification.updateMany({
+      where: { value: { contains: email } },
+      data: { expiresAt: new Date(Date.now() - PAST_MS) },
+    });
+
+    await askForLink(email);
+
+    expect(sentTo(email)).toBe(4);
+  });
+});
+
+describe("link request input", () => {
+  test.each([
+    ["name", { name: "Someone Else" }],
+    ["metadata", { metadata: { note: "x" } }],
+  ])("refuses a %s from an anonymous caller", async (_field, extra) => {
+    const email = newEmail();
+
+    const response = await post("/sign-in/magic-link", { email, ...extra });
+
+    expect(response.status).toBe(400);
+    expect(
+      await db.verification.count({ where: { value: { contains: email } } }),
+    ).toBe(0);
+  });
+});
+
+describe("unused endpoints", () => {
+  test.each([
+    ["GET", "/list-sessions"],
+    ["GET", "/account-info"],
+    ["POST", "/get-access-token"],
+    ["POST", "/refresh-token"],
+    ["POST", "/update-user"],
+    ["POST", "/update-session"],
+  ])("%s %s is not served", async (method, path) => {
+    const cookie = await signIn(newEmail());
+
+    const response =
+      method === "GET"
+        ? await GET(new Request(`${ORIGIN}/api/auth${path}`, { headers: { cookie } }))
+        : await post(path, {}, { cookie });
+
+    expect(response.status).toBe(404);
+  });
+});
+
 describe("Google", () => {
+  test("refuses an ID token posted straight to us", async () => {
+    const response = await post("/sign-in/social", {
+      provider: "google",
+      idToken: { token: "header.payload.signature" },
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  test("never stores the ID token", async () => {
+    const { internalAdapter } = await auth.$context;
+    const { id: userId } = await db.user.create({
+      data: { id: randomUUID(), name: "Sam", email: newEmail() },
+    });
+
+    const account = await internalAdapter.createAccount({
+      userId,
+      providerId: "google",
+      accountId: userId,
+      idToken: "first-token",
+    });
+    await internalAdapter.updateAccount(account.id, { idToken: "next-token" });
+
+    const stored = await db.account.findUniqueOrThrow({
+      where: { id: account.id },
+    });
+    expect(stored.idToken).toBeNull();
+  });
+
+  test("gives no session for an address Google has not verified", async () => {
+    const { socialProviders } = await auth.$context;
+    const google = socialProviders.find((provider) => provider.id === "google");
+
+    expect(google?.options).toMatchObject({ requireEmailVerification: true });
+  });
+
   test("sends the browser to Google with our callback address", async () => {
     const response = await post("/sign-in/social", { provider: "google" });
 

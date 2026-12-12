@@ -2,6 +2,7 @@
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
-  const { parseEnv } = await import("./lib/env");
-  parseEnv(process.env);
+  const { assertProductionEnv, parseEnv } = await import("./lib/env");
+  const env = parseEnv(process.env);
+  if (process.env.NODE_ENV === "production") assertProductionEnv(env);
 }

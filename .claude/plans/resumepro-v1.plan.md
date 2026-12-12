@@ -133,6 +133,17 @@ Tasks 1 to 3 are done. Open items:
   falling back to the pooled string.
 - **Phase 4:** `listJobs` stops at 100; add paging before building the applications list.
 
+## Carried over from the sign-in security review (2026-12-12)
+
+- **Task 5:** the emailed link must open a confirm page whose button calls verify, not sign in
+  on a bare GET. It warns if someone else is already signed in, and signed-in screens show the
+  address. This stops a link sent by an attacker from silently switching accounts, and stops
+  mail scanners from using up the link.
+- **Task 7:** confirm Vercel overwrites `x-forwarded-for` with a single client address (the rate
+  limit reads it), and consider a firewall cap on `/api/auth/*`.
+- **Next Prisma update:** `pnpm audit` reports a high-severity ReDoS in `effect` through
+  `prisma > @prisma/config`; no request reaches it.
+
 ## Validation
 
 ```bash

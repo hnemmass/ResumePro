@@ -12,8 +12,8 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the b
 | 1 | App scaffold | Done |
 | 2 | Tests and startup checks | Done |
 | 3 | Database | Done |
-| 4 | Sign-in | Next. Claude can build it now; checking Google needs step A |
-| 5 | Screens and account deletion | After 4. Needs step B |
+| 4 | Sign-in | Done. Checking Google by hand needs step A |
+| 5 | Screens and account deletion | Next. Needs step B |
 | 6 | Automatic checks on GitHub | Needs step C |
 | 7 | Put it online | Needs steps D, E, F |
 | 8 | Final review | Claude |
@@ -57,7 +57,8 @@ Never paste a key or secret into the chat. Put them in `.env.local` (open it wit
 3. Create an OAuth client of type Web application.
 4. Authorised JavaScript origin: `http://localhost:3000`
 5. Authorised redirect URI: `http://localhost:3000/api/auth/callback/google`
-6. Run `openssl rand -base64 32` to make a secret, then add to `.env.local`:
+6. Run `openssl rand -base64 32` to make a secret, then add to `.env.local` (the app no
+   longer starts without the last two):
 
 ```
 GOOGLE_CLIENT_ID=

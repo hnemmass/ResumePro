@@ -1,16 +1,57 @@
 import { z } from "zod";
 
+const MIN_SECRET_LENGTH = 32;
+
+/** An empty line in an env file means the variable is not set. */
+const optional = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().optional(),
+);
+
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  BETTER_AUTH_SECRET: z.string().min(MIN_SECRET_LENGTH),
+  BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
+  RESEND_API_KEY: optional,
+  EMAIL_FROM: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;
 
+/** Optional on a developer's machine, required once people can sign in. */
+const PRODUCTION_ONLY = [
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "RESEND_API_KEY",
+  "EMAIL_FROM",
+] as const;
+
+function invalid(names: readonly unknown[]): Error {
+  return new Error(`Missing or invalid environment variables: ${names.join(", ")}`);
+}
+
 /** Throws with the names of the bad variables, never their values. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(source);
-  if (result.success) return result.data;
+  if (result.success) {
+    // Leave out unset optional keys instead of carrying them as undefined.
+    return Object.fromEntries(
+      Object.entries(result.data).filter(([, value]) => value !== undefined),
+    ) as Env;
+  }
 
-  const names = [...new Set(result.error.issues.map((issue) => issue.path[0]))];
-  throw new Error(`Missing or invalid environment variables: ${names.join(", ")}`);
+  throw invalid([...new Set(result.error.issues.map((issue) => issue.path[0]))]);
+}
+
+export function assertProductionEnv(env: Env): void {
+  const missing = PRODUCTION_ONLY.filter((name) => !env[name]);
+  if (missing.length > 0) throw invalid(missing);
+
+  // Without https the session cookie is not marked Secure.
+  const { protocol, hostname } = new URL(env.BETTER_AUTH_URL);
+  if (protocol !== "https:" && hostname !== "localhost") {
+    throw invalid(["BETTER_AUTH_URL"]);
+  }
 }

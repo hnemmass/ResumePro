@@ -58,6 +58,24 @@ describe("assertProductionEnv", () => {
     expect(() => assertProductionEnv(parseEnv(production))).not.toThrow();
   });
 
+  test("refuses a plain http address on the live site", () => {
+    const env = parseEnv({
+      ...production,
+      BETTER_AUTH_URL: "http://resumepro.example",
+    });
+
+    expect(() => assertProductionEnv(env)).toThrow(/BETTER_AUTH_URL/);
+  });
+
+  test("accepts https", () => {
+    const env = parseEnv({
+      ...production,
+      BETTER_AUTH_URL: "https://resumepro.example",
+    });
+
+    expect(() => assertProductionEnv(env)).not.toThrow();
+  });
+
   test.each([
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
