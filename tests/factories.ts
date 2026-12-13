@@ -19,7 +19,11 @@ export async function createUserWithData() {
       accounts: {
         create: { id: randomUUID(), accountId: unique, providerId: "google" },
       },
-      profile: { create: { data: { version: 1 } } },
+      profile: {
+        create: {
+          data: { version: 1, contact: { fullName: "Sam Rivera", email: "" } },
+        },
+      },
       usageEvents: {
         create: {
           purpose: "analysis",

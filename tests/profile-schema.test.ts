@@ -36,6 +36,14 @@ describe("profileSchema", () => {
     expect(profileSchema.safeParse({ ...profile, experience }).success).toBe(false);
   });
 
+  test("drops characters the database cannot store", () => {
+    const summary = { id: "s1", text: "Led\u0000 releases \ud83d" };
+
+    expect(profileSchema.parse({ ...profile, summary }).summary?.text).toBe(
+      "Led releases �",
+    );
+  });
+
   test("rejects oversized text", () => {
     const summary = { id: "s1", text: "a".repeat(5001) };
 

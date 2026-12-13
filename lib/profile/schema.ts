@@ -5,8 +5,12 @@ const MAX_NAME = 200;
 const MAX_ENTRIES = 100;
 
 const id = z.string().min(1).max(64);
-const name = z.string().max(MAX_NAME);
-const text = z.string().max(MAX_TEXT);
+/** Postgres rejects null bytes and half characters, which pasted text can hold. */
+const storable = z
+  .string()
+  .overwrite((value) => value.replaceAll("\u0000", "").toWellFormed());
+const name = storable.max(MAX_NAME);
+const text = storable.max(MAX_TEXT);
 /** `2021` or `2021-03`: many resumes give no month, and none may be invented. */
 const partialDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/);
 const list = <T extends z.ZodType>(item: T) =>
