@@ -1,7 +1,6 @@
 /** Reads an uploaded PDF from a request, holding no more of it than allowed. */
 
-/** Vercel refuses request bodies over 4.5 MB. */
-export const MAX_PDF_BYTES = 4 * 1024 * 1024;
+import { MAX_PDF_BYTES } from "./import-request";
 
 export type PdfUpload =
   | { ok: true; pdf: Uint8Array }

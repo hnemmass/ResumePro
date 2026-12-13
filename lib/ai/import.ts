@@ -6,6 +6,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { usageLimitReached, type UsageLimit } from "@/lib/db/usage";
 import { log } from "@/lib/log";
+import { isBlankProfile } from "@/lib/profile/empty";
 import {
   MAX_TEXT,
   partialDate,
@@ -221,17 +222,6 @@ function toProfile(reply: Reply): Profile {
   };
 }
 
-function isBlank({ version, contact, summary, ...lists }: Profile): boolean {
-  const { links, ...details } = contact;
-  return (
-    version === 1 &&
-    !summary &&
-    !links.length &&
-    Object.values(details).every((value) => !value) &&
-    Object.values(lists).every((list) => !list.length)
-  );
-}
-
 /** Field names only: the values are the user's resume. */
 function unusable(userId: string, problem: string, error?: z.ZodError): never {
   log.error("import reply unusable", {
@@ -283,7 +273,7 @@ export async function importResume(
   });
   if (!imported.success) unusable(userId, "too_long", imported.error);
   // An empty draft would replace a profile with nothing.
-  if (isBlank(imported.data.profile)) unusable(userId, "nothing_read");
+  if (isBlankProfile(imported.data.profile)) unusable(userId, "nothing_read");
 
   return imported.data;
 }

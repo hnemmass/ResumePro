@@ -13,3 +13,17 @@ export function emptyProfile(): Profile {
     languages: [],
   };
 }
+
+/** Nothing typed or imported, so it can be replaced without asking. */
+export function isBlankProfile(profile: Profile): boolean {
+  const { contact, summary, ...rest } = profile;
+  const { links, ...details } = contact;
+  const lists = Object.values(rest).filter(Array.isArray);
+
+  return (
+    !summary &&
+    !links.length &&
+    Object.values(details).every((value) => !value) &&
+    lists.every((list) => !list.length)
+  );
+}

@@ -139,6 +139,10 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 9: Upload screen
 - **Action**: Upload card, progress with Cancel, replace confirmation, "not imported" list, a line saying the file is sent to Anthropic to be read. An unreadable PDF leaves the form as it was.
 - **Validate**: Playwright against the stand-in API: import, cancel, failure
+- **Status**: built 2026-12-13, tested against `e2e/claude-stand-in.mjs`. No live call yet.
+  Also: the profile is saved before the file is sent (no import if that fails), the route
+  refuses an upload from another account's screen, and closing the tab while a file is
+  being read asks first. The "not imported" list is lost on reload.
 
 ### Task 10: Accuracy check, review, gate
 - **Action**: A script that imports made-up sample PDFs and lists any value not in the source. Then `/ecc:code-review`, security review of the upload and prompt, accessibility pass, verification-loop, open PR 2, update docs.

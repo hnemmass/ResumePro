@@ -79,7 +79,11 @@ function requestOf(
 ) {
   return new Request(`${ORIGIN}/api/profile/import`, {
     method: "POST",
-    headers: { "content-type": "application/pdf", ...headers },
+    headers: {
+      "content-type": "application/pdf",
+      "x-profile-owner": current.user?.id ?? "",
+      ...headers,
+    },
     body,
     signal,
     // Node needs this for a body that is a stream.
@@ -428,5 +432,27 @@ describe("an upload that Claude cannot take", () => {
     await expectRefused(await upload(), 500, /^We couldn't import/);
     expect(logged).toContain(userId);
     expect(logged).not.toContain("Sam Rivera");
+  });
+});
+
+describe("an upload from another account's screen", () => {
+  test("is refused before anything is read or charged", async () => {
+    // Arrange
+    const { user } = await createUserWithData();
+    current.user = user;
+
+    // Act
+    const response = await upload(pdf(), {
+      origin: ORIGIN,
+      "x-profile-owner": "someone-else",
+    });
+
+    // Assert
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining("different account"),
+    });
+    expect(countTokens).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 });

@@ -44,6 +44,7 @@ export function createAutosaver<T>({
   // Made on first use: the server renders this too.
   let writerId: string | undefined;
   let attempts = 0;
+  let inFlight = Promise.resolve();
 
   const setUnsaved = (next: boolean) => {
     if (next === unsaved) return;
@@ -63,9 +64,15 @@ export function createAutosaver<T>({
     cancelTimer();
     timer = setTimeout(() => {
       timer = undefined;
-      void run();
+      void start();
     }, SAVE_DELAY_MS);
   };
+
+  /** Runs what is waiting, or hands back the run already going. */
+  function start(): Promise<void> {
+    if (!saving && !conflicted && waiting) inFlight = run();
+    return inFlight;
+  }
 
   async function send(data: T): Promise<SaveOutcome> {
     try {
@@ -108,18 +115,28 @@ export function createAutosaver<T>({
     report(outcome.status);
   }
 
+  function change(data: T) {
+    waiting = { data };
+    setUnsaved(true);
+    if (conflicted) return;
+    if (!saving) report("unsaved");
+    schedule();
+  }
+
   return {
-    change(data: T) {
-      waiting = { data };
-      setUnsaved(true);
-      if (conflicted) return;
-      if (!saving) report("unsaved");
-      schedule();
-    },
+    change,
     /** Saves now: on retry, and when the screen is left. */
     flush() {
       cancelTimer();
-      void run();
+      void start();
+    },
+    /** Saves `data` even if unchanged, and tells whether it is now stored. */
+    async saveNow(data: T): Promise<boolean> {
+      change(data);
+      cancelTimer();
+      if (saving) await inFlight;
+      await start();
+      return failure === undefined;
     },
     hasUnsaved: () => saving || waiting !== null,
   };

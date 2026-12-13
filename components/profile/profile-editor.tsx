@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { createAutosaver, type SaveState } from "@/lib/profile/autosave";
 import { dropOtherWarnings, setCloseWarning } from "@/lib/profile/close-warning";
+import { isBlankProfile } from "@/lib/profile/empty";
 import type { Profile } from "@/lib/profile/schema";
 import { CertificationsSection } from "./certifications-section";
 import { ContactSection } from "./contact-section";
 import { EducationSection } from "./education-section";
 import { ExperienceSection } from "./experience-section";
+import { ImportCard } from "./import-card";
 import { LanguagesSection, SkillsSection } from "./line-sections";
 import { ProfileProgress } from "./profile-progress";
 import { ProjectsSection } from "./projects-section";
@@ -54,10 +56,30 @@ export function ProfileEditor({
   // Only matters below 900px, where there is room for one of the two.
   const [view, setView] = useState<View>("edit");
   const previewing = view === "preview";
+  const [reading, setReading] = useState(false);
+  const [imports, setImports] = useState(0);
+
+  const markReading = (next: boolean) => {
+    setReading(next);
+    // A read that is paid for is lost if the tab closes.
+    setCloseWarning(`${ownerId}:import`, next);
+  };
+
+  // Nothing to protect until something has been stored or typed.
+  const prepareImport = async () =>
+    updatedAt === null && save.status === "idle" ? true : saver.saveNow(profile);
 
   const change = (next: Profile) => {
     setProfile(next);
     saver.change(next);
+  };
+
+  const load = (draft: Profile) => {
+    change(draft);
+    // Saved at once: the import has been paid for.
+    saver.flush();
+    // The sections start afresh, so none keeps text from the old profile.
+    setImports((count) => count + 1);
   };
 
   useLayoutEffect(() => dropOtherWarnings(ownerId), [ownerId]);
@@ -129,8 +151,21 @@ export function ProfileEditor({
         ) : null}
         {/* Hidden, not removed, so half-typed fields survive the switch. */}
         <div className={`flex-col gap-4 ${previewing ? "hidden split:flex" : "flex"}`}>
+          <ImportCard
+            ownerId={ownerId}
+            prepare={prepareImport}
+            hasContent={!isBlankProfile(profile)}
+            disabled={!hydrated || save.status === "conflict"}
+            onImported={load}
+            onReadingChange={markReading}
+          />
           <ProfileProgress profile={profile} />
-          <fieldset disabled={!hydrated} className="flex min-w-0 flex-col gap-4">
+          {/* Locked while a file is read, so nothing typed is then replaced. */}
+          <fieldset
+            key={imports}
+            disabled={!hydrated || reading}
+            className="flex min-w-0 flex-col gap-4"
+          >
             <ContactSection profile={profile} onChange={change} />
             <ExperienceSection
               jobs={profile.experience}

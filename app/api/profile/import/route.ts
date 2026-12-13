@@ -10,7 +10,8 @@ import { getCurrentUser } from "@/lib/auth/require-user";
 import { profileImportKey, withinLimit } from "@/lib/db/rate-limit";
 import { parseEnv } from "@/lib/env";
 import { log } from "@/lib/log";
-import { MAX_PDF_BYTES, readPdf } from "@/lib/profile/upload";
+import { OWNER_HEADER, TOO_BIG } from "@/lib/profile/import-request";
+import { readPdf } from "@/lib/profile/upload";
 
 /** Time for the token count and the call to Claude, with room to spare. */
 export const maxDuration = 90;
@@ -57,7 +58,7 @@ const AI_REFUSALS: Record<AiFailure, Refusal> = {
 const UPLOAD_REFUSALS = {
   too_big: {
     status: 413,
-    error: `That file is over ${MAX_PDF_BYTES / 1024 / 1024} MB.`,
+    error: TOO_BIG,
   },
   not_pdf: { status: 415, error: "Upload a PDF file." },
 };
@@ -102,6 +103,14 @@ export async function POST(request: Request): Promise<Response> {
   // Otherwise another site could spend this user's imports.
   if (request.headers.get("origin") !== origin) {
     return refuse({ status: 403, error: "Reload the page and try again." });
+  }
+  // The screen that sent the file may belong to an account since signed out.
+  if (request.headers.get(OWNER_HEADER) !== user.id) {
+    return refuse({
+      status: 409,
+      error:
+        "You're signed in to a different account now. Sign in as this profile's owner, then try again.",
+    });
   }
 
   try {
