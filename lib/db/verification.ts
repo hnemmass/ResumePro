@@ -22,3 +22,10 @@ export function countPendingLinks(email: string): Promise<number> {
     where: { ...holdsEmail(email), expiresAt: { gt: new Date() } },
   });
 }
+
+/** Removes one unused sign-in link, found by its token's hash. */
+export async function deleteLink(tokenHash: string): Promise<void> {
+  await db.verification.deleteMany({
+    where: { identifier: `magic-link:${requireId("tokenHash", tokenHash)}` },
+  });
+}

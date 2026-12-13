@@ -9,10 +9,12 @@ import { db } from "@/lib/db/client";
 
 const sent = vi.hoisted(() => [] as { email: string; url: string }[]);
 const request = vi.hoisted(() => ({ headers: new Headers() }));
+const mail = vi.hoisted(() => ({ down: false }));
 
 // The email service and Next's request scope are the only things faked.
 vi.mock("@/lib/auth/send-magic-link", () => ({
   createMagicLinkSender: () => async (link: { email: string; url: string }) => {
+    if (mail.down) throw new Error("email service is down");
     sent.push(link);
   },
 }));
@@ -89,6 +91,8 @@ async function signIn(email: string): Promise<string> {
 
 beforeEach(async () => {
   request.headers = new Headers();
+  mail.down = false;
+  vi.restoreAllMocks();
   await db.rateLimit.deleteMany();
 });
 
@@ -151,17 +155,21 @@ describe("email link", () => {
     expect(await db.user.findUnique({ where: { email } })).toBeNull();
   });
 
-  test("ignores a redirect address chosen by whoever asked for it", async () => {
+  test("sends no link that would redirect to another site", async () => {
     const email = newEmail();
-    await post("/sign-in/magic-link", {
+
+    const response = await post("/sign-in/magic-link", {
       email,
       callbackURL: "https://attacker.example",
     });
-    const url = sent.findLast((item) => item.email === email)?.url ?? "";
 
-    const response = await confirmLink(url);
+    expect(response.status).toBe(403);
+    expect(sent.filter((item) => item.email === email)).toEqual([]);
+  });
 
-    expect(url).not.toContain("attacker");
+  test("lands on the applications screen", async () => {
+    const response = await confirmLink(await linkFor(newEmail()));
+
     expect(response.headers.get("location")).toBe(`${ORIGIN}/applications`);
   });
 });
@@ -228,6 +236,33 @@ describe("confirm page", () => {
     expect(response.headers.get("location")).toBe(
       `${ORIGIN}/sign-in?error=INVALID_TOKEN`,
     );
+  });
+
+  test("is not locked by another site loading the verify address", async () => {
+    const url = await linkFor(newEmail());
+    const ip = { "x-forwarded-for": newIp() };
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await GET(new Request(verifyUrl(url), { headers: ip }));
+    }
+
+    const response = await confirmLink(url, ip);
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/applications`);
+  });
+
+  test("returns to sign-in when signing in fails on the server", async () => {
+    vi.spyOn(auth, "handler").mockResolvedValue(
+      new Response(null, { status: 500 }),
+    );
+    const written = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+
+    const response = await confirmLink(`${ORIGIN}/sign-in/confirm?token=x`);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=FAILED`,
+    );
+    expect(written.mock.calls.join()).toContain("sign-in failed");
   });
 
   test("limits repeated presses from one address", async () => {
@@ -338,6 +373,31 @@ describe("per address limit", () => {
     await askForLink(email);
 
     expect(sentTo(email)).toBe(4);
+  });
+});
+
+describe("when the email cannot be sent", () => {
+  test("says so and keeps no link behind", async () => {
+    const email = newEmail();
+    mail.down = true;
+
+    const response = await askForLink(email);
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(
+      await db.verification.count({ where: { value: { contains: email } } }),
+    ).toBe(0);
+  });
+
+  test("still sends once the service is back", async () => {
+    const email = newEmail();
+    mail.down = true;
+    for (let attempt = 0; attempt < 3; attempt += 1) await askForLink(email);
+    mail.down = false;
+
+    await askForLink(email);
+
+    expect(sent.filter((item) => item.email === email)).toHaveLength(1);
   });
 });
 

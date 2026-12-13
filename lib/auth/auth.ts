@@ -1,15 +1,21 @@
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/lib/db/client";
+import { deleteLink } from "@/lib/db/verification";
 import { parseEnv } from "@/lib/env";
-import { guardLinkRequest } from "./link-request";
+import { confirmPageUrl, CONFIRMED_HEADER } from "./confirm-link";
+import { guardMagicLink } from "./link-request";
 import { createMagicLinkSender } from "./send-magic-link";
 
 const LINK_LIFETIME_SECONDS = 5 * 60;
 /** Per client address, for asking for a link and for following one. */
 const LINK_RATE_LIMIT = { window: 60, max: 5 };
+
+const hashToken = (token: string) =>
+  createHash("sha256").update(token).digest("base64url");
 
 const env = parseEnv(process.env);
 const sendMagicLink = createMagicLinkSender(env, process.env.NODE_ENV);
@@ -57,15 +63,34 @@ export const auth = betterAuth({
     },
   },
   disabledPaths: UNUSED_PATHS,
-  hooks: { before: guardLinkRequest },
+  hooks: { before: guardMagicLink },
   // On in every environment, and in the database so instances share it.
-  rateLimit: { enabled: true, storage: "database" },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    customRules: {
+      // A bare GET is only redirected. Counting it would let another site use
+      // up a visitor's tries and block their confirm button.
+      "/magic-link/verify": (request, rule) =>
+        request.headers.get(CONFIRMED_HEADER) ? rule : false,
+    },
+  },
   plugins: [
     magicLink({
       expiresIn: LINK_LIFETIME_SECONDS,
-      storeToken: "hashed",
+      // Hashed here so a link that could not be sent can be found again.
+      storeToken: { type: "custom-hasher", hash: async (token) => hashToken(token) },
       rateLimit: LINK_RATE_LIMIT,
-      sendMagicLink: ({ email, url }) => sendMagicLink({ email, url }),
+      sendMagicLink: async ({ email, token }) => {
+        const url = confirmPageUrl(env.BETTER_AUTH_URL, token);
+        try {
+          await sendMagicLink({ email, url });
+        } catch (error) {
+          // Left behind, it would count toward the limit of unused links.
+          await deleteLink(hashToken(token));
+          throw error;
+        }
+      },
     }),
     // Must stay last: it forwards cookies set by the plugins before it.
     nextCookies(),

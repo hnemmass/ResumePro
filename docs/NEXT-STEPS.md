@@ -1,11 +1,11 @@
 # Your next steps
 
-Updated Dec 12, 2026.
+Updated Dec 13, 2026.
 
 ## Where we are
 
 Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the branch
-`phase-1/foundation`.
+`feat/phase-1-screens`.
 
 | Task | What | State |
 |---|---|---|
@@ -13,8 +13,8 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the b
 | 2 | Tests and startup checks | Done |
 | 3 | Database | Done |
 | 4 | Sign-in | Done. Checking Google by hand needs step A |
-| 5 | Screens and account deletion | Next. Needs step B |
-| 6 | Automatic checks on GitHub | Needs step C |
+| 5 | Screens and account deletion | Done |
+| 6 | Automatic checks on GitHub | Next. Needs step C |
 | 7 | Put it online | Needs steps D, E, F |
 | 8 | Final review | Claude |
 
@@ -111,5 +111,6 @@ settings to add. Afterwards, add the live address to the Google client (steps A4
 pnpm db:up     # local database
 pnpm dev       # http://localhost:3000
 pnpm test      # tests
+pnpm e2e       # browser tests (stop `pnpm dev` first)
 pnpm db:down   # stop the database
 ```
