@@ -192,8 +192,8 @@ pnpm lint && pnpm typecheck && pnpm test --coverage && pnpm build && pnpm e2e
 
 ## Acceptance
 
-- [ ] Sign up, log in and log out work on the live URL
-- [ ] CI is green, coverage 80% or more
+- [x] Sign up, log in and log out work on the live URL
+- [x] CI is green, coverage 80% or more
 - [x] A user cannot reach another user's data
 - [x] Deleting an account removes all its rows
 - [x] No secrets in the repository

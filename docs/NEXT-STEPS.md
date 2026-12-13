@@ -14,8 +14,8 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is deployed at
 | 3 | Database | Done |
 | 4 | Sign-in | Done |
 | 5 | Screens and account deletion | Done |
-| 6 | Automatic checks on GitHub | Done. Check the latest run is green |
-| 7 | Put it online | Deployed Dec 13. Your checks below are open |
+| 6 | Automatic checks on GitHub | Done |
+| 7 | Put it online | Done |
 | 8 | Final review | Done, and the fix is live |
 
 The review's one serious problem (anyone could stop sign-in emails to a chosen address)
@@ -23,13 +23,13 @@ was fixed, merged and confirmed on the live site on Dec 13.
 
 ## To finish Phase 1
 
-1. Merge `fix/www-home-redirect`: `www.resumepro.dev` does not yet redirect its home page.
-2. On GitHub, open Actions and check the run on `main` is green.
-3. On the live site: sign up with Google and with email, sign out, sign in, delete the
-   account.
-4. In Vercel, check the firewall rule for `/api/auth/*` is published.
+You checked the live site on Dec 13 and everything works. The firewall rule is published:
+30 requests a minute per address on `/api/auth`, then denied.
 
-Phase 1 is finished when sign up, log in and log out work on the live address.
+1. Merge `fix/www-home-redirect`, so the `www` home page redirects to the main address.
+2. Dec 15: ask Claude to apply the Next.js security patch. It was not out on Dec 13.
+
+After that, start Phase 2.
 
 The live setup: domain `resumepro.dev` (Cloudflare DNS), Vercel project `resumepro`,
 database Neon `resumepro-prod` (Frankfurt, Postgres 17). The first Neon project,
