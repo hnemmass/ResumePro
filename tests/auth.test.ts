@@ -1,9 +1,10 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { GET, POST } from "@/app/api/auth/[...all]/route";
 import { POST as CONFIRM } from "@/app/sign-in/confirm/verify/route";
 import { auth } from "@/lib/auth/auth";
 import { getCurrentUser, requireUser } from "@/lib/auth/require-user";
+import { pendingLinkEmail } from "@/lib/auth/link-token";
 import { deleteUser } from "@/lib/db/account";
 import { db } from "@/lib/db/client";
 
@@ -374,6 +375,53 @@ describe("per address limit", () => {
 
     expect(sentTo(email)).toBe(4);
   });
+});
+
+describe("who a link signs in", () => {
+  test("is the address it was sent to, and asking does not use it up", async () => {
+    const email = newEmail();
+    const url = await linkFor(email);
+
+    expect(await pendingLinkEmail(tokenIn(url))).toBe(email);
+    expect((await confirmLink(url)).headers.getSetCookie()).not.toEqual([]);
+  });
+
+  test("is nobody once the link is used", async () => {
+    const url = await linkFor(newEmail());
+    await confirmLink(url);
+
+    expect(await pendingLinkEmail(tokenIn(url))).toBeNull();
+  });
+
+  test("is nobody once the link has expired", async () => {
+    const email = newEmail();
+    const url = await linkFor(email);
+    await db.verification.updateMany({
+      where: { value: { contains: email } },
+      data: { expiresAt: new Date(Date.now() - PAST_MS) },
+    });
+
+    expect(await pendingLinkEmail(tokenIn(url))).toBeNull();
+  });
+
+  test("is nobody for a made-up token", async () => {
+    expect(await pendingLinkEmail("made-up")).toBeNull();
+  });
+
+  test.each(["not json", "{}", '{"email":5}'])(
+    "is nobody when the stored row reads %s",
+    async (value) => {
+      const url = await linkFor(newEmail());
+      const token = tokenIn(url);
+      const hash = createHash("sha256").update(token).digest("base64url");
+      await db.verification.updateMany({
+        where: { identifier: `magic-link:${hash}` },
+        data: { value },
+      });
+
+      expect(await pendingLinkEmail(token)).toBeNull();
+    },
+  );
 });
 
 describe("when the email cannot be sent", () => {

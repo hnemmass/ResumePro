@@ -85,15 +85,27 @@ test("opening the emailed link does not sign in by itself", async ({ page }) => 
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
+test("names the account a link signs into", async ({ page }) => {
+  const email = newEmail();
+
+  await page.goto(await askForLink(page, email));
+
+  await expect(page.getByRole("main")).toContainText(`Sign in as ${email}`);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+});
+
 test("warns before replacing the signed-in account", async ({ page }) => {
   const first = newEmail();
+  const second = newEmail();
   await signIn(page, first);
   await page.context().clearCookies();
-  const link = await askForLink(page, newEmail());
+  const link = await askForLink(page, second);
   await signIn(page, first);
 
   await page.goto(link);
 
+  await expect(page.getByRole("main")).toContainText(`Sign in as ${second}`);
   await expect(page.getByRole("main").getByRole("alert")).toContainText(first);
 });
 
@@ -102,8 +114,8 @@ test("offers a new link when the old one is used", async ({ page }) => {
   await page.context().clearCookies();
 
   await page.goto(link);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
+  await expect(page).toHaveURL(/\/sign-in\?error=INVALID_TOKEN$/);
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Send a new one");
   await expect(page.getByRole("button", { name: "Email me a link" })).toBeVisible();
   await expectNoSidewaysScroll(page);
