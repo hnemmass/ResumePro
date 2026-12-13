@@ -73,7 +73,14 @@ describe("build on Vercel", () => {
 
   // Sign-in only works on one address, the one in BETTER_AUTH_URL.
   test("sends the www address to the main one", () => {
+    // On Vercel "/:path*" did not match the home page, so it has its own rule.
     expect(vercel.redirects).toEqual([
+      {
+        source: "/",
+        has: [{ type: "host", value: "www.resumepro.dev" }],
+        destination: "https://resumepro.dev/",
+        permanent: true,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.resumepro.dev" }],
