@@ -22,6 +22,15 @@ export function parseLinks(value: string): string[] {
     .slice(0, MAX_ENTRIES);
 }
 
+/** Nothing typed into an entry or its bullets, so it can go without asking. */
+export function isBlank(entry: object): boolean {
+  return Object.entries(entry).every(([key, value]) => {
+    if (key === "id") return true;
+    if (Array.isArray(value)) return value.every(isBlank);
+    return typeof value !== "string" || value === "";
+  });
+}
+
 export function setSummary(profile: Profile, text: string, newId: string): Profile {
   const summary = text ? { id: profile.summary?.id ?? newId, text } : undefined;
   return { ...profile, summary };

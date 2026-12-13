@@ -69,7 +69,7 @@ export function DateField({
   value,
   onChange,
 }: {
-  label: "Start" | "End";
+  label: "Start" | "End" | "Issue";
   value: string | undefined;
   onChange: (value: string | undefined) => void;
 }) {

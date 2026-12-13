@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { emptyProfile } from "@/lib/profile/empty";
-import { joinDate, parseLinks, setSummary, splitDate } from "@/lib/profile/form";
+import { isBlank, joinDate, parseLinks, setSummary, splitDate } from "@/lib/profile/form";
 import { profileSchema } from "@/lib/profile/schema";
 
 describe("date fields", () => {
@@ -27,6 +27,26 @@ describe("date fields", () => {
     ["", "03"],
   ])("gives no date for year %j and month %j", (year, month) => {
     expect(joinDate(year, month)).toBeUndefined();
+  });
+});
+
+/** Decides whether removing an entry needs to ask first. */
+describe("blank entries", () => {
+  test.each([
+    { id: "a", name: "" },
+    { id: "a", name: "", level: undefined },
+    { id: "a", title: "", current: true, bullets: [] },
+    { id: "a", name: "", bullets: [{ id: "b", text: "" }] },
+  ])("is blank with nothing typed: %j", (entry) => {
+    expect(isBlank(entry)).toBe(true);
+  });
+
+  test.each([
+    { id: "a", name: "English" },
+    { id: "a", school: "", start: "2019" },
+    { id: "a", name: "", bullets: [{ id: "b", text: "Built it." }] },
+  ])("is not blank once something is in it: %j", (entry) => {
+    expect(isBlank(entry)).toBe(false);
   });
 });
 

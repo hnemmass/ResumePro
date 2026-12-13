@@ -30,6 +30,12 @@ const IS_FILLED: Record<SectionName, (profile: Profile) => boolean> = {
   languages: ({ languages }) => languages.some((language) => hasText(language.name)),
 };
 
+export function missingText(missing: readonly SectionName[]): string {
+  return missing.length
+    ? `Still missing: ${missing.join(", ")}`
+    : "All sections filled in";
+}
+
 export function completeness(profile: Profile): {
   done: number;
   total: number;

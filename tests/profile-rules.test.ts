@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { completeness } from "@/lib/profile/completeness";
+import { completeness, missingText } from "@/lib/profile/completeness";
 import { addItem, moveItem, removeItem, updateItem } from "@/lib/profile/edit";
 import { emptyProfile } from "@/lib/profile/empty";
 import { formatDate, formatDateRange } from "@/lib/profile/format";
@@ -104,6 +104,18 @@ describe("completeness", () => {
       "experience",
       "skills",
     ]);
+  });
+});
+
+describe("missing sections text", () => {
+  test("names what is still missing", () => {
+    expect(missingText(["education", "languages"])).toBe(
+      "Still missing: education, languages",
+    );
+  });
+
+  test("says so when nothing is missing", () => {
+    expect(missingText([])).toBe("All sections filled in");
   });
 });
 
