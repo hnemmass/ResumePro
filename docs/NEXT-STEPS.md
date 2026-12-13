@@ -14,7 +14,7 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the b
 | 3 | Database | Done |
 | 4 | Sign-in | Done. Checking Google by hand needs step A |
 | 5 | Screens and account deletion | Done |
-| 6 | Automatic checks on GitHub | Next. Needs step C |
+| 6 | Automatic checks on GitHub | Written. Waiting for the first run on GitHub |
 | 7 | Put it online | Needs steps D, E, F |
 | 8 | Final review | Claude |
 

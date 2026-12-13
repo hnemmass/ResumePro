@@ -109,6 +109,22 @@ test("warns before replacing the signed-in account", async ({ page }) => {
   await expect(page.getByRole("main").getByRole("alert")).toContainText(first);
 });
 
+test("does not warn about a link for the signed-in account", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await signIn(page, email);
+  await page.context().clearCookies();
+  // Same account, typed with different capitals.
+  const link = await askForLink(page, email.toUpperCase().replace(".TEST", ".test"));
+  await signIn(page, email);
+
+  await page.goto(link);
+
+  await expect(page.getByRole("main")).toContainText("Sign in as");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+});
+
 test("offers a new link when the old one is used", async ({ page }) => {
   const link = await signIn(page, newEmail());
   await page.context().clearCookies();
