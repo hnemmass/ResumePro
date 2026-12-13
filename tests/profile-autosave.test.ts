@@ -1,0 +1,171 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createAutosaver,
+  SAVE_DELAY_MS,
+  type SaveOutcome,
+  type SaveState,
+} from "@/lib/profile/autosave";
+
+const saved = (updatedAt: string): SaveOutcome => ({ status: "saved", updatedAt });
+
+/** A save that stays in flight until the test answers it. */
+function setup(initialVersion: string | null = null) {
+  const calls: { data: string; version: string | null }[] = [];
+  const answers: ((outcome: SaveOutcome | Error | undefined) => void)[] = [];
+  const states: SaveState[] = [];
+  const saver = createAutosaver<string>({
+    version: initialVersion,
+    onState: (state) => states.push(state),
+    save: (data, version) => {
+      calls.push({ data, version });
+      return new Promise((resolve, reject) => {
+        answers.push((outcome) =>
+          outcome instanceof Error ? reject(outcome) : resolve(outcome),
+        );
+      });
+    },
+  });
+  const answer = async (outcome: SaveOutcome | Error | undefined) => {
+    answers.shift()?.(outcome);
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const wait = (ms = SAVE_DELAY_MS) => vi.advanceTimersByTimeAsync(ms);
+  const status = () => states.at(-1)?.status;
+
+  return { saver, calls, answer, wait, status, states };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("autosave", () => {
+  test("saves once, about 800 ms after typing stops", async () => {
+    const { saver, calls, wait } = setup();
+
+    saver.change("S");
+    await wait(500);
+    saver.change("Sam");
+    await wait(SAVE_DELAY_MS - 1);
+    expect(calls).toEqual([]);
+    await wait(1);
+
+    expect(calls).toEqual([{ data: "Sam", version: null }]);
+  });
+
+  test("reports unsaved, then saving, then saved", async () => {
+    const { saver, answer, wait, states } = setup();
+
+    saver.change("Sam");
+    await wait();
+    await answer(saved("v1"));
+
+    expect(states.map((state) => state.status)).toEqual(["unsaved", "saving", "saved"]);
+    expect(saver.hasUnsaved()).toBe(false);
+  });
+
+  test("sends the version returned by the save before", async () => {
+    const { saver, calls, answer, wait } = setup("v0");
+
+    saver.change("a");
+    await wait();
+    await answer(saved("v1"));
+    saver.change("b");
+    await wait();
+
+    expect(calls.map((call) => call.version)).toEqual(["v0", "v1"]);
+  });
+
+  test("runs one save at a time and then saves what was typed meanwhile", async () => {
+    const { saver, calls, answer, wait, status } = setup();
+
+    saver.change("a");
+    await wait();
+    saver.change("ab");
+    await wait();
+    expect(calls).toHaveLength(1);
+    await answer(saved("v1"));
+
+    expect(calls[1]).toEqual({ data: "ab", version: "v1" });
+    expect(status()).toBe("saving");
+    expect(saver.hasUnsaved()).toBe(true);
+  });
+
+  test("keeps the delay when typing continues as a save finishes", async () => {
+    const { saver, calls, answer, wait, status } = setup();
+
+    saver.change("a");
+    await wait();
+    saver.change("ab");
+    await answer(saved("v1"));
+    expect(calls).toHaveLength(1);
+    expect(status()).toBe("unsaved");
+    await wait();
+
+    expect(calls[1]).toEqual({ data: "ab", version: "v1" });
+  });
+
+  test.each([
+    ["a failed reply", { status: "failed", error: "Try again." } as const],
+    ["a network error", new Error("offline")],
+    ["no reply", undefined],
+  ])("keeps the text after %s and saves it on retry", async (_name, outcome) => {
+    const { saver, calls, answer, wait, status, states } = setup("v0");
+
+    saver.change("Sam");
+    await wait();
+    await answer(outcome);
+    expect(status()).toBe("failed");
+    expect(states.at(-1)?.error).toBeTruthy();
+    expect(saver.hasUnsaved()).toBe(true);
+    await wait();
+    expect(calls).toHaveLength(1);
+
+    saver.flush();
+    await answer(saved("v1"));
+
+    expect(calls[1]).toEqual({ data: "Sam", version: "v0" });
+    expect(status()).toBe("saved");
+  });
+
+  test("shows why a profile was refused and saves the next edit", async () => {
+    const { saver, calls, answer, wait, states } = setup();
+
+    saver.change("too long");
+    await wait();
+    await answer({ status: "invalid", error: "Too long." });
+    expect(states.at(-1)).toEqual({ status: "invalid", error: "Too long." });
+    saver.change("short");
+    await wait();
+
+    expect(calls.map((call) => call.data)).toEqual(["too long", "short"]);
+  });
+
+  test("stops saving once another tab has saved", async () => {
+    const { saver, calls, answer, wait, status, states } = setup("v0");
+
+    saver.change("a");
+    await wait();
+    await answer({ status: "conflict", error: "Changed elsewhere." });
+    saver.change("ab");
+    await wait();
+    saver.flush();
+
+    expect(calls).toHaveLength(1);
+    expect(status()).toBe("conflict");
+    expect(states.at(-1)?.error).toBe("Changed elsewhere.");
+    expect(saver.hasUnsaved()).toBe(true);
+  });
+
+  test("flush saves at once, and does nothing without changes", async () => {
+    const { saver, calls, wait } = setup();
+
+    saver.flush();
+    expect(calls).toEqual([]);
+    saver.change("Sam");
+    saver.flush();
+
+    expect(calls).toHaveLength(1);
+    await wait();
+    expect(calls).toHaveLength(1);
+  });
+});

@@ -1,0 +1,28 @@
+/** Turns what is typed in the editor's fields into profile values. */
+
+import { MAX_ENTRIES, MAX_NAME, type Profile } from "./schema";
+
+export function splitDate(value: string | undefined): { year: string; month: string } {
+  const [year = "", month = ""] = (value ?? "").split("-");
+  return { year, month };
+}
+
+/** No date until the year is complete: a half-typed one must not be stored. */
+export function joinDate(year: string, month: string): string | undefined {
+  const digits = year.trim();
+  if (!/^\d{4}$/.test(digits)) return undefined;
+  return month ? `${digits}-${month}` : digits;
+}
+
+export function parseLinks(value: string): string[] {
+  return value
+    .split("\n")
+    .map((link) => link.trim().slice(0, MAX_NAME))
+    .filter(Boolean)
+    .slice(0, MAX_ENTRIES);
+}
+
+export function setSummary(profile: Profile, text: string, newId: string): Profile {
+  const summary = text ? { id: profile.summary?.id ?? newId, text } : undefined;
+  return { ...profile, summary };
+}

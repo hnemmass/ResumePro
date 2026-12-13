@@ -21,6 +21,14 @@ export async function getProfile(userId: string): Promise<StoredProfile | null> 
   return { data: profileSchema.parse(row.data), updatedAt: row.updatedAt };
 }
 
+export async function hasProfile(userId: string): Promise<boolean> {
+  const row = await db.profile.findUnique({
+    where: { userId: requireId("userId", userId) },
+    select: { userId: true },
+  });
+  return row !== null;
+}
+
 async function createProfile(userId: string, data: Profile): Promise<SaveResult> {
   try {
     const { updatedAt } = await db.profile.create({ data: { userId, data } });

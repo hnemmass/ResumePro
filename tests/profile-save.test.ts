@@ -56,6 +56,15 @@ describe("loading and saving a profile", () => {
     expect(await getProfile(user.id)).toBeNull();
   });
 
+  test("knows whether a user has saved one, without reading it", async () => {
+    const [user, other] = [await newUser(), await newUser()];
+    await seed(other.id);
+
+    expect(await profileDb.hasProfile(user.id)).toBe(false);
+    expect(await profileDb.hasProfile(other.id)).toBe(true);
+    await expect(profileDb.hasProfile("")).rejects.toThrow("userId");
+  });
+
   test("the first save creates it", async () => {
     const user = await newUser();
 

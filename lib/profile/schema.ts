@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-const MAX_TEXT = 5000;
-const MAX_NAME = 200;
-const MAX_ENTRIES = 100;
+/** The editor's fields stop at these lengths too. */
+export const MAX_TEXT = 5000;
+export const MAX_NAME = 200;
+export const MAX_ENTRIES = 100;
 
 const id = z.string().min(1).max(64);
 /** Postgres rejects null bytes and half characters, which pasted text can hold. */
