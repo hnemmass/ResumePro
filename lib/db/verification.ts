@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { db } from "./client";
 import { requireId } from "./require-id";
 
@@ -20,5 +21,37 @@ export function holdsEmail(email: string) {
 export function countPendingLinks(email: string): Promise<number> {
   return db.verification.count({
     where: { ...holdsEmail(email), expiresAt: { gt: new Date() } },
+  });
+}
+
+/** How the library names the row for a token. */
+const linkIdentifier = (tokenHash: string) =>
+  `magic-link:${requireId("tokenHash", tokenHash)}`;
+
+const linkValue = z.object({ email: z.string() });
+
+/** The address in one unused, unexpired sign-in link. */
+export async function findLinkEmail(tokenHash: string): Promise<string | null> {
+  const row = await db.verification.findFirst({
+    where: {
+      identifier: linkIdentifier(tokenHash),
+      expiresAt: { gt: new Date() },
+    },
+    select: { value: true },
+  });
+  if (!row) return null;
+
+  try {
+    return linkValue.parse(JSON.parse(row.value)).email;
+  } catch {
+    // A row we cannot read is treated as no link; verifying rejects it too.
+    return null;
+  }
+}
+
+/** Removes one unused sign-in link, found by its token's hash. */
+export async function deleteLink(tokenHash: string): Promise<void> {
+  await db.verification.deleteMany({
+    where: { identifier: linkIdentifier(tokenHash) },
   });
 }

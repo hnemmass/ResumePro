@@ -1,17 +1,21 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { GET, POST } from "@/app/api/auth/[...all]/route";
+import { POST as CONFIRM } from "@/app/sign-in/confirm/verify/route";
 import { auth } from "@/lib/auth/auth";
 import { getCurrentUser, requireUser } from "@/lib/auth/require-user";
+import { pendingLinkEmail } from "@/lib/auth/link-token";
 import { deleteUser } from "@/lib/db/account";
 import { db } from "@/lib/db/client";
 
 const sent = vi.hoisted(() => [] as { email: string; url: string }[]);
 const request = vi.hoisted(() => ({ headers: new Headers() }));
+const mail = vi.hoisted(() => ({ down: false }));
 
 // The email service and Next's request scope are the only things faked.
 vi.mock("@/lib/auth/send-magic-link", () => ({
   createMagicLinkSender: () => async (link: { email: string; url: string }) => {
+    if (mail.down) throw new Error("email service is down");
     sent.push(link);
   },
 }));
@@ -47,8 +51,26 @@ function post(path: string, body: unknown, headers: HeadersInit = {}) {
 const askForLink = (email: string, ip = newIp()) =>
   post("/sign-in/magic-link", { email }, { "x-forwarded-for": ip });
 
-const followLink = (url: string) =>
-  GET(new Request(url, { headers: { "x-forwarded-for": newIp() } }));
+const tokenIn = (url: string) => new URL(url).searchParams.get("token") ?? "";
+
+/** What pressing the button on the confirm page sends. */
+function confirmLink(url: string, headers: Record<string, string> = {}) {
+  return CONFIRM(
+    new Request(`${ORIGIN}/sign-in/confirm/verify`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: ORIGIN,
+        "x-forwarded-for": newIp(),
+        ...headers,
+      },
+      body: new URLSearchParams({ token: tokenIn(url) }),
+    }),
+  );
+}
+
+const verifyUrl = (url: string) =>
+  `${ORIGIN}/api/auth/magic-link/verify?token=${tokenIn(url)}&callbackURL=/`;
 
 /** The cookies a browser would send back after this response. */
 const cookiesFrom = (response: Response) =>
@@ -65,11 +87,13 @@ async function linkFor(email: string): Promise<string> {
 }
 
 async function signIn(email: string): Promise<string> {
-  return cookiesFrom(await followLink(await linkFor(email)));
+  return cookiesFrom(await confirmLink(await linkFor(email)));
 }
 
 beforeEach(async () => {
   request.headers = new Headers();
+  mail.down = false;
+  vi.restoreAllMocks();
   await db.rateLimit.deleteMany();
 });
 
@@ -93,14 +117,13 @@ describe("email link", () => {
   });
 
   test("sets a cookie that scripts cannot read", async () => {
-    const response = await followLink(await linkFor(newEmail()));
+    const response = await confirmLink(await linkFor(newEmail()));
 
     expect(response.headers.getSetCookie().join()).toMatch(/HttpOnly/i);
   });
 
   test("does not store the token it sends", async () => {
-    const url = await linkFor(newEmail());
-    const token = new URL(url).searchParams.get("token") ?? "";
+    const token = tokenIn(await linkFor(newEmail()));
 
     const rows = await db.verification.findMany();
 
@@ -110,9 +133,9 @@ describe("email link", () => {
 
   test("works only once", async () => {
     const url = await linkFor(newEmail());
-    await followLink(url);
+    await confirmLink(url);
 
-    const second = await followLink(url);
+    const second = await confirmLink(url);
 
     expect(second.headers.get("location")).toContain("error=INVALID_TOKEN");
     expect(second.headers.getSetCookie()).toEqual([]);
@@ -126,24 +149,136 @@ describe("email link", () => {
       data: { expiresAt: new Date(Date.now() - PAST_MS) },
     });
 
-    const response = await followLink(url);
+    const response = await confirmLink(url);
 
     expect(response.headers.get("location")).toContain("error=");
     expect(response.headers.getSetCookie()).toEqual([]);
     expect(await db.user.findUnique({ where: { email } })).toBeNull();
   });
 
-  test("does not redirect to another site", async () => {
+  test("sends no link that would redirect to another site", async () => {
+    const email = newEmail();
+
     const response = await post("/sign-in/magic-link", {
-      email: newEmail(),
+      email,
       callbackURL: "https://attacker.example",
     });
 
-    // The request is taken, so the check has to hold when the link is followed.
-    const url = response.ok ? sent.at(-1)?.url : undefined;
-    const target = url ? await followLink(url) : response;
+    expect(response.status).toBe(403);
+    expect(sent.filter((item) => item.email === email)).toEqual([]);
+  });
 
-    expect(target.status).toBe(403);
+  test("lands on the applications screen", async () => {
+    const response = await confirmLink(await linkFor(newEmail()));
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/applications`);
+  });
+});
+
+describe("confirm page", () => {
+  test("is where the emailed link points", async () => {
+    const url = new URL(await linkFor(newEmail()));
+
+    expect(url.origin).toBe(ORIGIN);
+    expect(url.pathname).toBe("/sign-in/confirm");
+    expect(url.searchParams.get("token")).toBeTruthy();
+  });
+
+  test("cannot be skipped by opening the verify address", async () => {
+    const url = await linkFor(newEmail());
+
+    const response = await GET(
+      new Request(verifyUrl(url), { headers: { "x-forwarded-for": newIp() } }),
+    );
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+    const target = new URL(response.headers.get("location") ?? "");
+    expect(target.pathname).toBe("/sign-in/confirm");
+    expect(target.searchParams.get("token")).toBe(tokenIn(url));
+  });
+
+  test("leaves the link usable after it is only opened", async () => {
+    const url = await linkFor(newEmail());
+    await GET(new Request(verifyUrl(url)));
+
+    const response = await confirmLink(url);
+
+    expect(response.headers.getSetCookie()).not.toEqual([]);
+  });
+
+  test.each([
+    ["another site", "https://attacker.example"],
+    ["an unnamed page", "null"],
+    ["no origin", ""],
+  ])("refuses a button press from %s", async (_case, origin) => {
+    const url = await linkFor(newEmail());
+
+    const response = await confirmLink(url, { origin });
+
+    expect(response.status).toBe(403);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  test("sends a press with no token back to sign-in", async () => {
+    const response = await confirmLink(`${ORIGIN}/sign-in/confirm`);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=INVALID_TOKEN`,
+    );
+  });
+
+  test("sends a used link back to sign-in", async () => {
+    const url = await linkFor(newEmail());
+    await confirmLink(url);
+
+    const response = await confirmLink(url);
+
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=INVALID_TOKEN`,
+    );
+  });
+
+  test("is not locked by another site loading the verify address", async () => {
+    const url = await linkFor(newEmail());
+    const ip = { "x-forwarded-for": newIp() };
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await GET(new Request(verifyUrl(url), { headers: ip }));
+    }
+
+    const response = await confirmLink(url, ip);
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/applications`);
+  });
+
+  test("returns to sign-in when signing in fails on the server", async () => {
+    vi.spyOn(auth, "handler").mockResolvedValue(
+      new Response(null, { status: 500 }),
+    );
+    const written = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+
+    const response = await confirmLink(`${ORIGIN}/sign-in/confirm?token=x`);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=FAILED`,
+    );
+    expect(written.mock.calls.join()).toContain("sign-in failed");
+  });
+
+  test("limits repeated presses from one address", async () => {
+    const headers = { "x-forwarded-for": newIp() };
+    const url = `${ORIGIN}/sign-in/confirm?token=wrong`;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await confirmLink(url, headers);
+    }
+
+    const response = await confirmLink(url, headers);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=RATE_LIMITED`,
+    );
   });
 });
 
@@ -239,6 +374,78 @@ describe("per address limit", () => {
     await askForLink(email);
 
     expect(sentTo(email)).toBe(4);
+  });
+});
+
+describe("who a link signs in", () => {
+  test("is the address it was sent to, and asking does not use it up", async () => {
+    const email = newEmail();
+    const url = await linkFor(email);
+
+    expect(await pendingLinkEmail(tokenIn(url))).toBe(email);
+    expect((await confirmLink(url)).headers.getSetCookie()).not.toEqual([]);
+  });
+
+  test("is nobody once the link is used", async () => {
+    const url = await linkFor(newEmail());
+    await confirmLink(url);
+
+    expect(await pendingLinkEmail(tokenIn(url))).toBeNull();
+  });
+
+  test("is nobody once the link has expired", async () => {
+    const email = newEmail();
+    const url = await linkFor(email);
+    await db.verification.updateMany({
+      where: { value: { contains: email } },
+      data: { expiresAt: new Date(Date.now() - PAST_MS) },
+    });
+
+    expect(await pendingLinkEmail(tokenIn(url))).toBeNull();
+  });
+
+  test("is nobody for a made-up token", async () => {
+    expect(await pendingLinkEmail("made-up")).toBeNull();
+  });
+
+  test.each(["not json", "{}", '{"email":5}'])(
+    "is nobody when the stored row reads %s",
+    async (value) => {
+      const url = await linkFor(newEmail());
+      const token = tokenIn(url);
+      const hash = createHash("sha256").update(token).digest("base64url");
+      await db.verification.updateMany({
+        where: { identifier: `magic-link:${hash}` },
+        data: { value },
+      });
+
+      expect(await pendingLinkEmail(token)).toBeNull();
+    },
+  );
+});
+
+describe("when the email cannot be sent", () => {
+  test("says so and keeps no link behind", async () => {
+    const email = newEmail();
+    mail.down = true;
+
+    const response = await askForLink(email);
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(
+      await db.verification.count({ where: { value: { contains: email } } }),
+    ).toBe(0);
+  });
+
+  test("still sends once the service is back", async () => {
+    const email = newEmail();
+    mail.down = true;
+    for (let attempt = 0; attempt < 3; attempt += 1) await askForLink(email);
+    mail.down = false;
+
+    await askForLink(email);
+
+    expect(sent.filter((item) => item.email === email)).toHaveLength(1);
   });
 });
 
@@ -349,7 +556,7 @@ describe("account deletion", () => {
 
     const rows = await db.verification.findMany();
     expect(JSON.stringify(rows).toLowerCase()).not.toContain(email);
-    const response = await followLink(unused);
+    const response = await confirmLink(unused);
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
