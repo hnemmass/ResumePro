@@ -43,6 +43,7 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: "e2e-client-secret",
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
+      ANTHROPIC_API_KEY: "",
     },
   },
 });

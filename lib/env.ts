@@ -16,16 +16,18 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optional,
   RESEND_API_KEY: optional,
   EMAIL_FROM: optional,
+  ANTHROPIC_API_KEY: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;
 
-/** Optional on a developer's machine, required once people can sign in. */
+/** Optional on a developer's machine, required on the live site. */
 const PRODUCTION_ONLY = [
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
   "RESEND_API_KEY",
   "EMAIL_FROM",
+  "ANTHROPIC_API_KEY",
 ] as const;
 
 function invalid(names: readonly unknown[]): Error {

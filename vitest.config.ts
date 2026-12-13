@@ -20,6 +20,8 @@ export default defineConfig({
       BETTER_AUTH_URL: "http://localhost:3000",
       GOOGLE_CLIENT_ID: "test-client-id",
       GOOGLE_CLIENT_SECRET: "test-client-secret",
+      // The SDK is mocked. This keeps a real key in the shell out of tests.
+      ANTHROPIC_API_KEY: "test-only-key",
     },
     coverage: {
       provider: "v8",

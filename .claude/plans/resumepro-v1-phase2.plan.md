@@ -120,6 +120,8 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 6: AI client and cost
 - **Action**: `lib/ai/client.ts`, `pricing.ts`, `lib/db/usage.ts`, env variable. Every call writes a usage row, failed ones too. Refused and cut-off replies are errors.
 - **Validate**: Unit tests for cost, limit and failure paths with a mocked client; one live call with your key
+- **Status**: built 2026-12-13. The live call is **not done**: the key is added after the
+  rest of the import work, and the call is made then.
 
 ### Task 7: Extraction
 - **Action**: `lib/ai/import.ts`: prompt (copy, never infer or improve), output schema, mapping to a profile.
