@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -8,14 +7,12 @@ import { deleteLink } from "@/lib/db/verification";
 import { parseEnv } from "@/lib/env";
 import { confirmPageUrl, CONFIRMED_HEADER } from "./confirm-link";
 import { guardMagicLink } from "./link-request";
+import { hashLinkToken } from "./link-token";
 import { createMagicLinkSender } from "./send-magic-link";
 
 const LINK_LIFETIME_SECONDS = 5 * 60;
 /** Per client address, for asking for a link and for following one. */
 const LINK_RATE_LIMIT = { window: 60, max: 5 };
-
-const hashToken = (token: string) =>
-  createHash("sha256").update(token).digest("base64url");
 
 const env = parseEnv(process.env);
 const sendMagicLink = createMagicLinkSender(env, process.env.NODE_ENV);
@@ -79,7 +76,7 @@ export const auth = betterAuth({
     magicLink({
       expiresIn: LINK_LIFETIME_SECONDS,
       // Hashed here so a link that could not be sent can be found again.
-      storeToken: { type: "custom-hasher", hash: async (token) => hashToken(token) },
+      storeToken: { type: "custom-hasher", hash: async (token) => hashLinkToken(token) },
       rateLimit: LINK_RATE_LIMIT,
       sendMagicLink: async ({ email, token }) => {
         const url = confirmPageUrl(env.BETTER_AUTH_URL, token);
@@ -87,7 +84,7 @@ export const auth = betterAuth({
           await sendMagicLink({ email, url });
         } catch (error) {
           // Left behind, it would count toward the limit of unused links.
-          await deleteLink(hashToken(token));
+          await deleteLink(hashLinkToken(token));
           throw error;
         }
       },
