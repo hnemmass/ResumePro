@@ -42,9 +42,27 @@ describe("profileSchema", () => {
     expect(profileSchema.safeParse({ ...profile, summary }).success).toBe(false);
   });
 
-  test("rejects a date that is not year-month", () => {
-    const experience = [{ ...profile.experience[0], start: "March 2021" }];
+  test.each(["March 2021", "2021-13", "2021-3", "21", ""])(
+    "rejects %j as a date",
+    (start) => {
+      const experience = [{ ...profile.experience[0], start }];
 
-    expect(profileSchema.safeParse({ ...profile, experience }).success).toBe(false);
+      expect(profileSchema.safeParse({ ...profile, experience }).success).toBe(false);
+    },
+  );
+
+  test("accepts a year alone, so an import never has to invent a month", () => {
+    const experience = [{ ...profile.experience[0], start: "2019", end: "2021" }];
+
+    expect(profileSchema.parse({ ...profile, experience }).experience[0]).toMatchObject({
+      start: "2019",
+      end: "2021",
+    });
+  });
+
+  test("keeps the mark that a job is current", () => {
+    const experience = [{ ...profile.experience[0], current: true }];
+
+    expect(profileSchema.parse({ ...profile, experience }).experience[0].current).toBe(true);
   });
 });

@@ -7,7 +7,8 @@ const MAX_ENTRIES = 100;
 const id = z.string().min(1).max(64);
 const name = z.string().max(MAX_NAME);
 const text = z.string().max(MAX_TEXT);
-const yearMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+/** `2021` or `2021-03`: many resumes give no month, and none may be invented. */
+const partialDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/);
 const list = <T extends z.ZodType>(item: T) =>
   z.array(item).max(MAX_ENTRIES).default([]);
 
@@ -17,8 +18,9 @@ const experience = z.object({
   id,
   title: name,
   company: name,
-  start: yearMonth.optional(),
-  end: yearMonth.optional(),
+  start: partialDate.optional(),
+  end: partialDate.optional(),
+  current: z.boolean().optional(),
   bullets: list(line),
 });
 
@@ -38,14 +40,14 @@ const sections = z.object({
       id,
       school: name,
       qualification: name,
-      start: yearMonth.optional(),
-      end: yearMonth.optional(),
+      start: partialDate.optional(),
+      end: partialDate.optional(),
     }),
   ),
   skills: list(z.object({ id, name })),
   projects: list(z.object({ id, name, bullets: list(line) })),
   certifications: list(
-    z.object({ id, name, issuer: name.optional(), date: yearMonth.optional() }),
+    z.object({ id, name, issuer: name.optional(), date: partialDate.optional() }),
   ),
   languages: list(z.object({ id, name, level: name.optional() })),
 });
