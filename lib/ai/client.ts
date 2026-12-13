@@ -9,7 +9,9 @@ import { parseEnv } from "@/lib/env";
 import { log } from "@/lib/log";
 import { costUsd, type Model, type TokenUsage } from "./pricing";
 
-const REQUEST_TIMEOUT_MS = 60_000;
+export const REQUEST_TIMEOUT_MS = 60_000;
+/** Counting is quick, and the user is waiting for the call after it. */
+export const COUNT_TIMEOUT_MS = 10_000;
 /** A retry is a second paid request, so the user retries and it gets a row. */
 const MAX_RETRIES = 0;
 
@@ -18,6 +20,8 @@ export type AiFailure =
   | "limit"
   | "refused"
   | "cut_off"
+  | "too_long"
+  | "unreadable"
   | "failed";
 
 export class AiError extends Error {
@@ -83,6 +87,31 @@ async function record(
 }
 
 /** Names and status only: an API error message can repeat what was sent. */
+function logFailure(
+  message: string,
+  userId: string,
+  purpose: UsagePurpose,
+  model: Model,
+  error: unknown,
+): number | undefined {
+  // An error type and request id, never the message.
+  const { status, type, requestID } = error as {
+    status?: number;
+    type?: string | null;
+    requestID?: string | null;
+  };
+  log.error(message, {
+    userId,
+    purpose,
+    model,
+    cause: error instanceof Error ? error.name : "unknown",
+    status,
+    errorType: type,
+    requestID,
+  });
+  return status;
+}
+
 async function send(
   sdk: Anthropic,
   call: ClaudeCall,
@@ -90,19 +119,40 @@ async function send(
   try {
     return await sdk.messages.create(call.params);
   } catch (error) {
-    log.error("Claude request failed", {
-      userId: call.userId,
-      purpose: call.purpose,
-      model: call.params.model,
-      cause: error instanceof Error ? error.name : "unknown",
-      status: (error as { status?: number }).status,
-    });
+    const { userId, purpose, params } = call;
+    logFailure("Claude request failed", userId, purpose, params.model, error);
     throw new AiError("failed");
   }
 }
 
+/** The API's answers to a file it cannot open or that is too large for it. */
+const UNREADABLE_STATUS = [400, 413];
+
 /**
- * The only way to call Claude: it holds the per-user limit and writes a usage
+ * How large a request would be. Free, so it writes no usage row and is asked
+ * before anything is paid for.
+ */
+export async function countInputTokens(
+  { userId, purpose, params }: Omit<ClaudeCall, "limit">,
+  signal?: AbortSignal,
+): Promise<number> {
+  const sdk = createSdk();
+  const { model, system, messages, output_config } = params;
+  try {
+    const { input_tokens } = await sdk.messages.countTokens(
+      { model, system, messages, output_config },
+      { timeout: COUNT_TIMEOUT_MS, signal },
+    );
+    return input_tokens;
+  } catch (error) {
+    const status = logFailure("Claude token count failed", userId, purpose, model, error);
+    const unreadable = status !== undefined && UNREADABLE_STATUS.includes(status);
+    throw new AiError(unreadable ? "unreadable" : "failed");
+  }
+}
+
+/**
+ * The only way to pay for a call to Claude: it holds the per-user limit and writes a usage
  * row for every call. A call with no reply shows no cost, though it may be billed. A refused or cut-off reply is an error.
  */
 export async function callClaude(call: ClaudeCall): Promise<Anthropic.Message> {

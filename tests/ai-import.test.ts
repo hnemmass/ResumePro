@@ -10,7 +10,7 @@ const { create } = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@anthropic-ai/sdk")>()),
   default: class {
-    messages = { create };
+    messages = { create, countTokens: async () => ({ input_tokens: 3_000 }) };
   },
 }));
 

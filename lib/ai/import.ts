@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import type { UsageLimit } from "@/lib/db/usage";
+import { usageLimitReached, type UsageLimit } from "@/lib/db/usage";
 import { log } from "@/lib/log";
 import {
   MAX_TEXT,
@@ -12,12 +12,19 @@ import {
   profileSchema,
   type Profile,
 } from "@/lib/profile/schema";
-import { AiError, callClaude, type ClaudeCall } from "./client";
+import {
+  AiError,
+  callClaude,
+  countInputTokens,
+  type ClaudeCall,
+} from "./client";
 import { HAIKU } from "./pricing";
 
 const IMPORT_LIMIT: UsageLimit = { max: 5, windowMs: 24 * 60 * 60 * 1000 };
 /** Room for a long resume and the thinking before it. */
 const MAX_OUTPUT_TOKENS = 16_000;
+/** Well over a long LinkedIn export, so that one upload cannot cost much. */
+const MAX_INPUT_TOKENS = 60_000;
 
 const SYSTEM = `You copy a resume or a LinkedIn profile export into fields.
 
@@ -77,7 +84,6 @@ const importedSchema = z.object({
   notImported: z.array(z.string().max(MAX_TEXT)),
 });
 
-/** The upload route counts tokens on this before anything is paid for. */
 export function importParams(pdf: Uint8Array): ClaudeCall["params"] {
   return {
     model: HAIKU,
@@ -251,17 +257,25 @@ function replyOf(userId: string, message: Anthropic.Message): Reply {
   return reply.success ? reply.data : unusable(userId, "shape", reply.error);
 }
 
-/** Throws `AiError`, or a database error from counting the call. */
+/**
+ * Throws `AiError`, a database error from counting the call, or the signal's
+ * reason. Cancelling stops the import only until the paid call starts.
+ */
 export async function importResume(
   userId: string,
   pdf: Uint8Array,
+  signal?: AbortSignal,
 ): Promise<ImportedResume> {
-  const message = await callClaude({
-    userId,
-    purpose: "import",
-    limit: IMPORT_LIMIT,
-    params: importParams(pdf),
-  });
+  // Before the file is sent anywhere, the count included.
+  if (await usageLimitReached(userId, "import", IMPORT_LIMIT)) {
+    throw new AiError("limit");
+  }
+  const call = { userId, purpose: "import" as const, params: importParams(pdf) };
+  if ((await countInputTokens(call, signal)) > MAX_INPUT_TOKENS) {
+    throw new AiError("too_long");
+  }
+  signal?.throwIfAborted();
+  const message = await callClaude({ ...call, limit: IMPORT_LIMIT });
   const reply = replyOf(userId, message);
   const imported = importedSchema.safeParse({
     profile: toProfile(reply),

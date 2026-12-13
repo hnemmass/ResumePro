@@ -13,6 +13,28 @@ type Reservation = {
   limit: UsageLimit;
 };
 
+const usedSince = (userId: string, purpose: UsagePurpose, windowMs: number) => ({
+  where: {
+    userId,
+    purpose,
+    createdAt: { gte: new Date(Date.now() - windowMs) },
+  },
+});
+
+/**
+ * A look before doing any work for a call. `reserveUsage` is what holds the
+ * limit, as calls arriving together can all pass this.
+ */
+export async function usageLimitReached(
+  userId: string,
+  purpose: UsagePurpose,
+  limit: UsageLimit,
+): Promise<boolean> {
+  const id = requireId("userId", userId);
+  const used = await db.usageEvent.count(usedSince(id, purpose, limit.windowMs));
+  return used >= limit.max;
+}
+
 /**
  * Writes the row for a call before it is made, so that a call which fails or
  * never returns still counts. Returns null when the user is at the limit.
@@ -29,10 +51,9 @@ export async function reserveUsage({
   return db.$transaction(async (tx) => {
     // Held until commit, so calls arriving together are counted one by one.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
-    const since = new Date(Date.now() - limit.windowMs);
-    const used = await tx.usageEvent.count({
-      where: { userId: id, purpose, createdAt: { gte: since } },
-    });
+    const used = await tx.usageEvent.count(
+      usedSince(id, purpose, limit.windowMs),
+    );
     if (used >= limit.max) return null;
 
     const row = await tx.usageEvent.create({

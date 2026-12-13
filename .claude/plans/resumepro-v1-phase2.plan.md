@@ -132,6 +132,9 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 8: Upload route
 - **Action**: The six steps under Design.
 - **Validate**: Tests for signed-out, wrong origin, wrong type, too big, too long, sixth import, model failure
+- **Status**: built 2026-12-13. Also 10 tries a minute, a 60,000-token cap, and cancel
+  stopping the import until the paid call starts (`supportsCancellation` in `vercel.json`,
+  not yet seen on the live site). The token count is free and writes no usage row.
 
 ### Task 9: Upload screen
 - **Action**: Upload card, progress with Cancel, replace confirmation, "not imported" list, a line saying the file is sent to Anthropic to be read. An unreadable PDF leaves the form as it was.
