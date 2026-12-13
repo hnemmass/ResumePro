@@ -1,0 +1,128 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ResumeContent, type ResumeEntry, resumeContent } from "@/lib/profile/resume";
+import type { Profile } from "@/lib/profile/schema";
+
+/** A4 in points, so the lines break where they would on paper. */
+const PAGE_WIDTH = 595;
+const PAGE_HEIGHT = 842;
+const MARGIN = 48;
+const TEXT_WIDTH = PAGE_WIDTH - 2 * MARGIN;
+const TEXT_HEIGHT = PAGE_HEIGHT - 2 * MARGIN;
+/** From the start of one page's text to the start of the next. */
+const PAGE_STEP = TEXT_WIDTH + MARGIN;
+
+function Entry({ heading, detail, dates, bullets }: ResumeEntry) {
+  return (
+    <div className="mt-1">
+      <p className="break-inside-avoid">
+        <b>{heading}</b>
+        {heading && detail ? ", " : null}
+        {detail}
+        {dates ? <span className="block italic">{dates}</span> : null}
+      </p>
+      {bullets.length ? (
+        <ul className="list-disc pl-4">
+          {bullets.map((bullet) => (
+            <li key={bullet.id}>{bullet.text}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function ResumeText({ name, contact, sections }: ResumeContent) {
+  if (!name && !contact.length && !sections.length) {
+    return <p>Your resume appears here as you type.</p>;
+  }
+
+  return (
+    <>
+      {name ? <p className="text-[20px] font-bold">{name}</p> : null}
+      <p>{contact.join(" · ")}</p>
+      {sections.map((section) => (
+        <div key={section.title}>
+          <p className="mt-3 mb-1 break-after-avoid border-b border-foreground font-bold tracking-wide uppercase">
+            {section.title}
+          </p>
+          {section.text ? <p className="whitespace-pre-line">{section.text}</p> : null}
+          {section.entries.map((entry) => (
+            <Entry key={entry.id} {...entry} />
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The text runs in page-sized columns; each sheet is a window onto one of them,
+ * so the browser does the page breaking.
+ */
+export function ResumePreview({ profile }: { profile: Profile }) {
+  const content = resumeContent(profile);
+  const frame = useRef<HTMLDivElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState(1);
+  const [scale, setScale] = useState(1);
+
+  const measure = useCallback(() => {
+    // Zero while the preview is switched off: keep the last measurement.
+    if (!frame.current?.clientWidth || !flow.current) return;
+    setScale(frame.current.clientWidth / PAGE_WIDTH);
+    setPages(
+      Math.max(1, Math.round((flow.current.scrollWidth + MARGIN) / PAGE_STEP)),
+    );
+  }, []);
+
+  useLayoutEffect(measure);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(measure);
+    if (frame.current) observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  return (
+    <div ref={frame} className="mx-auto flex w-full max-w-[372px] flex-col gap-4">
+      {Array.from({ length: pages }, (_, page) => (
+        <div
+          key={page}
+          data-testid="sheet"
+          aria-hidden={page > 0 || undefined}
+          className="relative aspect-[595/842] w-full overflow-hidden border bg-card"
+        >
+          <div
+            className="absolute top-0 left-0 origin-top-left"
+            style={{
+              width: PAGE_WIDTH,
+              height: PAGE_HEIGHT,
+              padding: MARGIN,
+              transform: `scale(${scale})`,
+            }}
+          >
+            <div className="overflow-hidden" style={{ width: TEXT_WIDTH, height: TEXT_HEIGHT }}>
+              <div
+                ref={page === 0 ? flow : undefined}
+                className="text-[11px] leading-[1.45] wrap-anywhere"
+                style={{
+                  width: TEXT_WIDTH,
+                  height: TEXT_HEIGHT,
+                  columnWidth: TEXT_WIDTH,
+                  columnGap: MARGIN,
+                  columnFill: "auto",
+                  fontFamily: "Georgia, 'Times New Roman', serif",
+                  transform: `translateX(-${page * PAGE_STEP}px)`,
+                }}
+              >
+                <ResumeText {...content} />
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

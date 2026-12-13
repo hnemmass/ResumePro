@@ -36,7 +36,10 @@ test("keeps everything typed after a reload", async ({ page }) => {
   await expect(page.getByLabel("Location")).toHaveValue("Leeds");
   await expect(page.getByLabel("Links, one per line")).toHaveValue("a.example\nb.example");
   await expect(page.getByLabel("Summary")).toHaveValue("Operations coordinator.");
-  await expect(page.getByText("Coordinator, Northwind")).toBeVisible();
+  // The preview shows the same words, so look on the job's card.
+  await expect(page.getByRole("group", { name: "Job 1" })).toContainText(
+    "Coordinator, Northwind",
+  );
   await page.getByRole("button", { name: "Edit Coordinator" }).click();
   await expect(page.getByLabel("Start month")).toHaveValue("03");
   await expect(page.getByLabel("Start year")).toHaveValue("2021");
