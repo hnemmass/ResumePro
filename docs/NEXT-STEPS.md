@@ -16,17 +16,15 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is deployed at
 | 5 | Screens and account deletion | Done |
 | 6 | Automatic checks on GitHub | Done. Check the latest run is green |
 | 7 | Put it online | Deployed Dec 13. Your checks below are open |
-| 8 | Final review | Done. One fix waits to go live |
+| 8 | Final review | Done, and the fix is live |
 
-The review found one serious problem: anyone could stop sign-in emails to an address of
-their choice. It is fixed on the branch `fix/sign-in-email-block`, but **the live site
-still has it** until that branch is merged into `main`.
+The review's one serious problem (anyone could stop sign-in emails to a chosen address)
+was fixed, merged and confirmed on the live site on Dec 13.
 
 ## To finish Phase 1
 
-1. Say "push the fix". Claude pushes the branch; you merge the pull request on GitHub,
-   which deploys.
-2. On GitHub, open Actions and check the run is green.
+1. Merge `fix/www-home-redirect`: `www.resumepro.dev` does not yet redirect its home page.
+2. On GitHub, open Actions and check the run on `main` is green.
 3. On the live site: sign up with Google and with email, sign out, sign in, delete the
    account.
 4. In Vercel, check the firewall rule for `/api/auth/*` is published.
