@@ -6,7 +6,7 @@ import { db } from "@/lib/db/client";
 import { deleteLink } from "@/lib/db/verification";
 import { parseEnv } from "@/lib/env";
 import { confirmPageUrl, CONFIRMED_HEADER } from "./confirm-link";
-import { guardMagicLink } from "./link-request";
+import { guardSignIn } from "./link-request";
 import { hashLinkToken } from "./link-token";
 import { createMagicLinkSender } from "./send-magic-link";
 
@@ -60,7 +60,7 @@ export const auth = betterAuth({
     },
   },
   disabledPaths: UNUSED_PATHS,
-  hooks: { before: guardMagicLink },
+  hooks: { before: guardSignIn },
   // On in every environment, and in the database so instances share it.
   rateLimit: {
     enabled: true,

@@ -18,15 +18,23 @@ export function holdsEmail(email: string) {
   };
 }
 
+/** How the library starts the name of a sign-in link's row. */
+const LINK_PREFIX = "magic-link:";
+
+/** Other rows in this table also hold text a caller chose, so only links count. */
 export function countPendingLinks(email: string): Promise<number> {
   return db.verification.count({
-    where: { ...holdsEmail(email), expiresAt: { gt: new Date() } },
+    where: {
+      ...holdsEmail(email),
+      identifier: { startsWith: LINK_PREFIX },
+      expiresAt: { gt: new Date() },
+    },
   });
 }
 
 /** How the library names the row for a token. */
 const linkIdentifier = (tokenHash: string) =>
-  `magic-link:${requireId("tokenHash", tokenHash)}`;
+  `${LINK_PREFIX}${requireId("tokenHash", tokenHash)}`;
 
 const linkValue = z.object({ email: z.string() });
 

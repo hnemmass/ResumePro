@@ -377,6 +377,35 @@ describe("per address limit", () => {
   });
 });
 
+describe("rows that are not sign-in links", () => {
+  test("are refused when a caller tries to plant an address", async () => {
+    const response = await post("/sign-in/social", {
+      provider: "google",
+      additionalData: { email: newEmail() },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  test("do not count toward the limit for an address", async () => {
+    const email = newEmail();
+    for (let i = 0; i < 3; i++) {
+      await db.verification.create({
+        data: {
+          id: randomUUID(),
+          identifier: randomUUID(),
+          value: JSON.stringify({ email }),
+          expiresAt: new Date(Date.now() + PAST_MS),
+        },
+      });
+    }
+
+    await askForLink(email);
+
+    expect(sent.filter((link) => link.email === email)).toHaveLength(1);
+  });
+});
+
 describe("who a link signs in", () => {
   test("is the address it was sent to, and asking does not use it up", async () => {
     const email = newEmail();
