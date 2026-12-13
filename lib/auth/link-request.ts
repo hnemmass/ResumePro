@@ -6,7 +6,10 @@ import { confirmPageUrl, CONFIRMED_HEADER } from "./confirm-link";
 const MAX_PENDING_LINKS = 3;
 
 /**
- * Runs before both magic-link endpoints.
+ * Runs before the sign-in endpoints.
+ *
+ * Google: the library stores any `additionalData` a caller sends. Nothing here
+ * sends it, so it is refused.
  *
  * Verify: an address opened directly goes to the confirm page, so following a
  * link alone never signs anyone in.
@@ -14,7 +17,10 @@ const MAX_PENDING_LINKS = 3;
  * Request: the rate limit is per client address, so this is what stops many of
  * them flooding one inbox.
  */
-export const guardMagicLink = createAuthMiddleware(async (ctx) => {
+export const guardSignIn = createAuthMiddleware(async (ctx) => {
+  if (ctx.body?.additionalData !== undefined) {
+    throw new APIError("BAD_REQUEST", { message: "Unexpected field" });
+  }
   if (ctx.path === "/magic-link/verify" && !ctx.headers?.get(CONFIRMED_HEADER)) {
     throw ctx.redirect(
       confirmPageUrl(ctx.context.baseURL, String(ctx.query?.token ?? "")),
