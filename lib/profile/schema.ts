@@ -3,6 +3,8 @@ import { z } from "zod";
 /** The editor's fields stop at these lengths too. */
 export const MAX_TEXT = 5000;
 export const MAX_NAME = 200;
+/** Shared links often carry long tracking text. */
+export const MAX_LINK = 2000;
 export const MAX_ENTRIES = 100;
 
 const id = z.string().min(1).max(64);
@@ -36,7 +38,7 @@ const sections = z.object({
     email: name,
     phone: name.optional(),
     location: name.optional(),
-    links: list(name),
+    links: list(storable.max(MAX_LINK)),
   }),
   summary: line.optional(),
   experience: list(experience),

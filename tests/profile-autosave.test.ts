@@ -13,10 +13,14 @@ function setup(initialVersion: string | null = null) {
   const calls: { data: string; version: string | null }[] = [];
   const answers: ((outcome: SaveOutcome | Error | undefined) => void)[] = [];
   const states: SaveState[] = [];
+  const writers: { id: string; seq: number }[] = [];
+  const warnings: boolean[] = [];
   const saver = createAutosaver<string>({
     version: initialVersion,
     onState: (state) => states.push(state),
-    save: (data, version) => {
+    onUnsavedChange: (unsaved) => warnings.push(unsaved),
+    save: (data, version, writer) => {
+      writers.push(writer);
       calls.push({ data, version });
       return new Promise((resolve, reject) => {
         answers.push((outcome) =>
@@ -32,7 +36,7 @@ function setup(initialVersion: string | null = null) {
   const wait = (ms = SAVE_DELAY_MS) => vi.advanceTimersByTimeAsync(ms);
   const status = () => states.at(-1)?.status;
 
-  return { saver, calls, answer, wait, status, states };
+  return { saver, calls, answer, wait, status, states, writers, warnings };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -133,7 +137,11 @@ describe("autosave", () => {
     saver.change("too long");
     await wait();
     await answer({ status: "invalid", error: "Too long." });
-    expect(states.at(-1)).toEqual({ status: "invalid", error: "Too long." });
+    expect(states.at(-1)).toEqual({
+      status: "invalid",
+      problem: "invalid",
+      error: "Too long.",
+    });
     saver.change("short");
     await wait();
 
@@ -167,5 +175,57 @@ describe("autosave", () => {
     expect(calls).toHaveLength(1);
     await wait();
     expect(calls).toHaveLength(1);
+  });
+
+  test("warns about closing only while something is not saved", async () => {
+    const { saver, answer, wait, warnings } = setup();
+
+    saver.change("a");
+    saver.change("ab");
+    expect(warnings).toEqual([true]);
+    await wait();
+    await answer(new Error("offline"));
+    expect(warnings).toEqual([true]);
+    saver.flush();
+    await answer(saved("v1"));
+
+    expect(warnings).toEqual([true, false]);
+  });
+
+  test("keeps showing why nothing is saved until a save succeeds", async () => {
+    const { saver, answer, wait, states } = setup();
+
+    saver.change("a");
+    await wait();
+    await answer({ status: "failed", error: "Try again." });
+    saver.change("ab");
+    expect(states.at(-1)).toEqual({
+      status: "unsaved",
+      problem: "failed",
+      error: "Try again.",
+    });
+    await wait();
+    expect(states.at(-1)).toEqual({
+      status: "saving",
+      problem: "failed",
+      error: "Try again.",
+    });
+    await answer(saved("v1"));
+
+    expect(states.at(-1)).toEqual({ status: "saved" });
+  });
+
+  test("names itself and numbers each attempt", async () => {
+    const { saver, answer, wait, writers } = setup();
+
+    saver.change("a");
+    await wait();
+    await answer(new Error("offline"));
+    saver.flush();
+    await answer(saved("v1"));
+
+    expect(writers.map((writer) => writer.seq)).toEqual([1, 2]);
+    expect(writers[0].id).toBeTruthy();
+    expect(writers[1].id).toBe(writers[0].id);
   });
 });

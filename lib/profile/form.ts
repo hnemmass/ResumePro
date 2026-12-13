@@ -1,6 +1,6 @@
 /** Turns what is typed in the editor's fields into profile values. */
 
-import { MAX_ENTRIES, MAX_NAME, type Profile } from "./schema";
+import { MAX_ENTRIES, MAX_LINK, type Profile } from "./schema";
 
 export function splitDate(value: string | undefined): { year: string; month: string } {
   const [year = "", month = ""] = (value ?? "").split("-");
@@ -14,10 +14,20 @@ export function joinDate(year: string, month: string): string | undefined {
   return month ? `${digits}-${month}` : digits;
 }
 
+/**
+ * What an edit does to the stored date. `null` while it is unfinished, so a
+ * saved date is only removed when both fields are cleared.
+ */
+export function dateChange(year: string, month: string): { value: string | undefined } | null {
+  const value = joinDate(year, month);
+  if (value) return { value };
+  return year || month ? null : { value: undefined };
+}
+
 export function parseLinks(value: string): string[] {
   return value
     .split("\n")
-    .map((link) => link.trim().slice(0, MAX_NAME))
+    .map((link) => link.trim().slice(0, MAX_LINK))
     .filter(Boolean)
     .slice(0, MAX_ENTRIES);
 }

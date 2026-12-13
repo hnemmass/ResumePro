@@ -4,28 +4,55 @@ export const SAVE_DELAY_MS = 800;
 
 const FAILED = "We couldn't save your profile. Check your connection and try again.";
 
+type Problem = "conflict" | "invalid" | "failed" | "signed-out";
+
 export type SaveOutcome =
   | { status: "saved"; updatedAt: string }
-  | { status: "conflict" | "invalid" | "failed"; error: string };
+  | { status: Problem; error: string };
 
 export type SaveState = {
-  status: "idle" | "unsaved" | "saving" | "saved" | "conflict" | "invalid" | "failed";
+  status: "idle" | "unsaved" | "saving" | "saved" | Problem;
+  /** What stopped the last save, and why; both stay until a save succeeds. */
+  problem?: Problem;
   error?: string;
 };
+
+/** Lets the server recognise this editor's own save after a lost reply. */
+export type Writer = { id: string; seq: number };
 
 type Options<T> = {
   /** The version the editor loaded; `null` when there was no profile yet. */
   version: string | null;
-  save: (data: T, version: string | null) => Promise<SaveOutcome | undefined>;
+  save: (data: T, version: string | null, writer: Writer) => Promise<SaveOutcome | undefined>;
   onState: (state: SaveState) => void;
+  onUnsavedChange?: (unsaved: boolean) => void;
 };
 
-export function createAutosaver<T>({ version, save, onState }: Options<T>) {
+export function createAutosaver<T>({
+  version,
+  save,
+  onState,
+  onUnsavedChange,
+}: Options<T>) {
   let currentVersion = version;
   let waiting: { data: T } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saving = false;
   let conflicted = false;
+  let unsaved = false;
+  let failure: { problem: Problem; error: string } | undefined;
+  // Made on first use: the server renders this too.
+  let writerId: string | undefined;
+  let attempts = 0;
+
+  const setUnsaved = (next: boolean) => {
+    if (next === unsaved) return;
+    unsaved = next;
+    onUnsavedChange?.(next);
+  };
+
+  const report = (status: SaveState["status"]) =>
+    onState({ status, ...failure });
 
   const cancelTimer = () => {
     clearTimeout(timer);
@@ -42,8 +69,11 @@ export function createAutosaver<T>({ version, save, onState }: Options<T>) {
 
   async function send(data: T): Promise<SaveOutcome> {
     try {
-      // A server action that redirects, such as to sign-in, resolves to nothing.
-      return (await save(data, currentVersion)) ?? { status: "failed", error: FAILED };
+      writerId ??= crypto.randomUUID();
+      attempts += 1;
+      const writer = { id: writerId, seq: attempts };
+      // A reply can be missing if the action was cut off.
+      return (await save(data, currentVersion, writer)) ?? { status: "failed", error: FAILED };
     } catch {
       return { status: "failed", error: FAILED };
     }
@@ -54,15 +84,19 @@ export function createAutosaver<T>({ version, save, onState }: Options<T>) {
     const { data } = waiting;
     waiting = null;
     saving = true;
-    onState({ status: "saving" });
+    report("saving");
     const outcome = await send(data);
     saving = false;
 
     if (outcome.status === "saved") {
       currentVersion = outcome.updatedAt;
-      if (!waiting) return onState({ status: "saved" });
+      failure = undefined;
+      if (!waiting) {
+        setUnsaved(false);
+        return report("saved");
+      }
       // Still typing: the running timer will save.
-      if (timer) return onState({ status: "unsaved" });
+      if (timer) return report("unsaved");
       return run();
     }
 
@@ -70,14 +104,16 @@ export function createAutosaver<T>({ version, save, onState }: Options<T>) {
     waiting ??= { data };
     conflicted = outcome.status === "conflict";
     if (conflicted) cancelTimer();
-    onState({ status: outcome.status, error: outcome.error });
+    failure = { problem: outcome.status, error: outcome.error };
+    report(outcome.status);
   }
 
   return {
     change(data: T) {
       waiting = { data };
+      setUnsaved(true);
       if (conflicted) return;
-      if (!saving) onState({ status: "unsaved" });
+      if (!saving) report("unsaved");
       schedule();
     },
     /** Saves now: on retry, and when the screen is left. */

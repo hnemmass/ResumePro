@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { parseLinks, setSummary } from "@/lib/profile/form";
-import type { Profile } from "@/lib/profile/schema";
+import { MAX_LINK, type Profile } from "@/lib/profile/schema";
 import { TextBox, TextField } from "./fields";
 
 export function ContactSection({
@@ -49,6 +49,8 @@ export function ContactSection({
         />
         <TextBox
           label="Links, one per line"
+          // Room for several long ones; each is limited on its own.
+          maxLength={MAX_LINK * 10}
           value={links}
           onChange={(value) => {
             setLinks(value);

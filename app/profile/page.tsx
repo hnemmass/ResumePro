@@ -24,6 +24,7 @@ async function Profile() {
       {/* Keyed, so a kept-alive editor never carries over to another account. */}
       <ProfileEditor
         key={user.id}
+        ownerId={user.id}
         initial={stored?.data ?? emptyProfile()}
         updatedAt={stored?.updatedAt.toISOString() ?? null}
       />

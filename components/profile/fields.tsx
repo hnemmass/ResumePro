@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { joinDate, splitDate } from "@/lib/profile/form";
+import { dateChange, joinDate, splitDate } from "@/lib/profile/form";
 import { formatDate } from "@/lib/profile/format";
 import { MAX_NAME, MAX_TEXT } from "@/lib/profile/schema";
 
@@ -43,7 +43,13 @@ export function TextField({
   );
 }
 
-export function TextBox({ label, value, onChange, autoFocus }: FieldProps) {
+export function TextBox({
+  label,
+  value,
+  onChange,
+  autoFocus,
+  maxLength = MAX_TEXT,
+}: FieldProps & { maxLength?: number }) {
   const id = useId();
 
   return (
@@ -52,7 +58,7 @@ export function TextBox({ label, value, onChange, autoFocus }: FieldProps) {
       <Textarea
         id={id}
         autoFocus={autoFocus}
-        maxLength={MAX_TEXT}
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -79,7 +85,8 @@ export function DateField({
 
   const update = (next: typeof fields) => {
     setFields(next);
-    onChange(joinDate(next.year, next.month));
+    const change = dateChange(next.year, next.month);
+    if (change) onChange(change.value);
   };
 
   return (
@@ -116,7 +123,7 @@ export function DateField({
       </div>
       {incomplete ? (
         <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          Enter a four-digit year to keep this date.
+          Not saved yet: enter a four-digit year, or clear both to remove the date.
         </p>
       ) : null}
     </div>
@@ -136,11 +143,14 @@ export function ConfirmRemove({
   onRemove: () => void;
 }) {
   const [step, setStep] = useState<"idle" | "asking" | "kept">("idle");
+  const question = useId();
 
   if (step === "asking") {
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm">Remove for good?</span>
+      <div role="group" aria-labelledby={question} className="flex flex-wrap items-center gap-2">
+        <span id={question} className="text-sm">
+          Remove for good?
+        </span>
         <Button type="button" variant="outline" onClick={onRemove}>
           Confirm remove
         </Button>

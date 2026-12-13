@@ -158,3 +158,57 @@ test("does not overwrite what another tab saved", async ({ page, context }) => {
   await page.reload();
   await expect(fullName(page)).toHaveValue("From the first tab");
 });
+
+/** Whether the browser would be asked to confirm closing the tab now. */
+const warnsOnClose = (page: Page) =>
+  page.evaluate(() => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+
+test("still warns about unsaved text after leaving the screen", async ({ page }) => {
+  await signIn(page, newEmail());
+  await expect(fullName(page)).toBeEnabled();
+  expect(await warnsOnClose(page)).toBe(false);
+  // Every address: the save made on leaving is sent from the next screen's.
+  await page.route("**/*", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.fallback(),
+  );
+
+  await fullName(page).fill("Sam Rivera");
+  await expect(saveStatus(page)).toHaveText("Not saved");
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
+
+  expect(await warnsOnClose(page)).toBe(true);
+});
+
+test("keeps what was typed when the session has ended", async ({ page, context }) => {
+  await signIn(page, newEmail());
+  await expect(fullName(page)).toBeEnabled();
+  await context.clearCookies();
+
+  await fullName(page).fill("Sam Rivera");
+
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("signed out");
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(fullName(page)).toHaveValue("Sam Rivera");
+});
+
+test("keeps a saved date when its year is left unfinished", async ({ page }) => {
+  await signIn(page, newEmail());
+  await page.getByRole("button", { name: "Add experience" }).click();
+  await page.getByLabel("Job title").fill("Coordinator");
+  await page.getByLabel("Start month").selectOption("03");
+  await page.getByLabel("Start year").fill("2021");
+  await expect(saveStatus(page)).toHaveText("Saved");
+
+  await page.getByLabel("Start year").fill("20");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(saveStatus(page)).toHaveText("Saved");
+  await page.reload();
+  await page.getByRole("button", { name: "Edit Coordinator" }).click();
+
+  await expect(page.getByLabel("Start year")).toHaveValue("2021");
+});

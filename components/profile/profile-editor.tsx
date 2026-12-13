@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { saveProfileAction } from "@/app/profile/actions";
 import { ResumePreview } from "@/components/resume-preview";
 import { Button } from "@/components/ui/button";
@@ -28,17 +28,36 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]["value"];
 
+/**
+ * Asks before the tab closes while something is unsaved. Not tied to an effect:
+ * those stop when the screen is left, and the text may still be unsaved then.
+ */
+function closeWarning() {
+  const prevent = (event: BeforeUnloadEvent) => event.preventDefault();
+  return (unsaved: boolean) => {
+    if (unsaved) window.addEventListener("beforeunload", prevent);
+    else window.removeEventListener("beforeunload", prevent);
+  };
+}
+
 export function ProfileEditor({
+  ownerId,
   initial,
   updatedAt,
 }: {
+  ownerId: string;
   initial: Profile;
   updatedAt: string | null;
 }) {
   const [profile, setProfile] = useState(initial);
   const [save, setSave] = useState<SaveState>({ status: "idle" });
   const [saver] = useState(() =>
-    createAutosaver<Profile>({ version: updatedAt, save: saveProfileAction, onState: setSave }),
+    createAutosaver<Profile>({
+      version: updatedAt,
+      save: (data, version, writer) => saveProfileAction(data, version, writer, ownerId),
+      onState: setSave,
+      onUnsavedChange: closeWarning(),
+    }),
   );
   const hydrated = useHydrated();
   // Only matters below 900px, where there is room for one of the two.
@@ -50,40 +69,45 @@ export function ProfileEditor({
     saver.change(next);
   };
 
-  // Runs when the screen is left: pages are kept alive, not removed.
-  useLayoutEffect(() => () => saver.flush(), [saver]);
-
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (saver.hasUnsaved()) event.preventDefault();
+  // The cleanup runs when the screen is left: pages are kept alive, not removed.
+  useLayoutEffect(() => {
+    // A phone may discard a tab in the background without asking.
+    const saveWhenHidden = () => {
+      if (document.visibilityState === "hidden") saver.flush();
     };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", saveWhenHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", saveWhenHidden);
+      saver.flush();
+    };
   }, [saver]);
 
   return (
     <main className="mx-auto w-full max-w-[1200px] split:grid split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
       <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6">
-        <div className="flex gap-2 split:hidden">
-          {VIEWS.map(({ value, label }) => (
-            <Button
-              key={value}
-              type="button"
-              variant="outline"
-              aria-pressed={view === value}
-              className="aria-pressed:bg-accent"
-              disabled={!hydrated}
-              onClick={() => setView(value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-title font-semibold">Your profile</h1>
-          <span role="status" className="text-sm text-muted-foreground">
-            {STATUS_TEXT[save.status]}
-          </span>
+        {/* Stays in view, so "Not saved" is seen from anywhere in the form. */}
+        <div className="sticky top-0 z-10 -my-2 flex flex-col gap-4 bg-background py-2">
+          <div className="flex gap-2 split:hidden">
+            {VIEWS.map(({ value, label }) => (
+              <Button
+                key={value}
+                type="button"
+                variant="outline"
+                aria-pressed={view === value}
+                className="aria-pressed:bg-accent"
+                disabled={!hydrated}
+                onClick={() => setView(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-title font-semibold">Your profile</h1>
+            <span role="status" className="text-sm text-muted-foreground">
+              {save.error ? "Not saved" : STATUS_TEXT[save.status]}
+            </span>
+          </div>
         </div>
         {save.error ? (
           <div
@@ -94,16 +118,20 @@ export function ProfileEditor({
               <strong>Not saved.</strong> {save.error}
               {save.status === "conflict" ? " Copy anything you typed since first." : null}
             </p>
-            {save.status === "failed" ? (
-              <Button type="button" variant="outline" onClick={() => saver.flush()}>
-                Try again
-              </Button>
+            {save.problem === "signed-out" ? (
+              <a href="/sign-in" target="_blank" className="underline">
+                Sign in
+              </a>
             ) : null}
             {save.status === "conflict" ? (
               <Button type="button" variant="outline" onClick={() => window.location.reload()}>
                 Reload
               </Button>
-            ) : null}
+            ) : (
+              <Button type="button" variant="outline" onClick={() => saver.flush()}>
+                Try again
+              </Button>
+            )}
           </div>
         ) : null}
         {/* Hidden, not removed, so half-typed fields survive the switch. */}

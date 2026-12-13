@@ -66,7 +66,8 @@ export function ResumePreview({ profile }: { profile: Profile }) {
   const frame = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState(1);
-  const [scale, setScale] = useState(1);
+  // Unknown until measured in the browser.
+  const [scale, setScale] = useState<number>();
 
   const measure = useCallback(() => {
     // Zero while the preview is switched off: keep the last measurement.
@@ -100,7 +101,8 @@ export function ResumePreview({ profile }: { profile: Profile }) {
               width: PAGE_WIDTH,
               height: PAGE_HEIGHT,
               padding: MARGIN,
-              transform: `scale(${scale})`,
+              transform: `scale(${scale ?? 1})`,
+              visibility: scale ? undefined : "hidden",
             }}
           >
             <div className="overflow-hidden" style={{ width: TEXT_WIDTH, height: TEXT_HEIGHT }}>
