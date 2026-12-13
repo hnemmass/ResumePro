@@ -1,11 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useState } from "react";
 import { saveProfileAction } from "@/app/profile/actions";
 import { ResumePreview } from "@/components/resume-preview";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { createAutosaver, type SaveState } from "@/lib/profile/autosave";
+import { dropOtherWarnings, setCloseWarning } from "@/lib/profile/close-warning";
 import type { Profile } from "@/lib/profile/schema";
 import { CertificationsSection } from "./certifications-section";
 import { ContactSection } from "./contact-section";
@@ -28,18 +29,6 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]["value"];
 
-/**
- * Asks before the tab closes while something is unsaved. Not tied to an effect:
- * those stop when the screen is left, and the text may still be unsaved then.
- */
-function closeWarning() {
-  const prevent = (event: BeforeUnloadEvent) => event.preventDefault();
-  return (unsaved: boolean) => {
-    if (unsaved) window.addEventListener("beforeunload", prevent);
-    else window.removeEventListener("beforeunload", prevent);
-  };
-}
-
 export function ProfileEditor({
   ownerId,
   initial,
@@ -50,13 +39,15 @@ export function ProfileEditor({
   updatedAt: string | null;
 }) {
   const [profile, setProfile] = useState(initial);
+  // The preview may lag a moment, so typing stays quick in a long profile.
+  const previewed = useDeferredValue(profile);
   const [save, setSave] = useState<SaveState>({ status: "idle" });
   const [saver] = useState(() =>
     createAutosaver<Profile>({
       version: updatedAt,
       save: (data, version, writer) => saveProfileAction(data, version, writer, ownerId),
       onState: setSave,
-      onUnsavedChange: closeWarning(),
+      onUnsavedChange: (unsaved) => setCloseWarning(ownerId, unsaved),
     }),
   );
   const hydrated = useHydrated();
@@ -68,6 +59,8 @@ export function ProfileEditor({
     setProfile(next);
     saver.change(next);
   };
+
+  useLayoutEffect(() => dropOtherWarnings(ownerId), [ownerId]);
 
   // The cleanup runs when the screen is left: pages are kept alive, not removed.
   useLayoutEffect(() => {
@@ -180,7 +173,7 @@ export function ProfileEditor({
         className={`min-w-0 px-4 pb-8 split:border-l split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
       >
         <div className="split:sticky split:top-4 split:max-h-[calc(100dvh-2rem)] split:overflow-y-auto">
-          <ResumePreview profile={profile} />
+          <ResumePreview profile={previewed} />
         </div>
       </aside>
     </main>

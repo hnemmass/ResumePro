@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ResumeContent, type ResumeEntry, resumeContent } from "@/lib/profile/resume";
 import type { Profile } from "@/lib/profile/schema";
 
@@ -61,7 +61,8 @@ function ResumeText({ name, contact, sections }: ResumeContent) {
  * The text runs in page-sized columns; each sheet is a window onto one of them,
  * so the browser does the page breaking.
  */
-export function ResumePreview({ profile }: { profile: Profile }) {
+// Memoised, or deferring its profile would not spare any work.
+export const ResumePreview = memo(function ResumePreview({ profile }: { profile: Profile }) {
   const content = resumeContent(profile);
   const frame = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
@@ -127,4 +128,4 @@ export function ResumePreview({ profile }: { profile: Profile }) {
       ))}
     </div>
   );
-}
+});

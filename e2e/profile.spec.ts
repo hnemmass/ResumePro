@@ -212,3 +212,16 @@ test("keeps a saved date when its year is left unfinished", async ({ page }) => 
 
   await expect(page.getByLabel("Start year")).toHaveValue("2021");
 });
+
+test("brings the end date back when the current job box is unticked", async ({ page }) => {
+  await signIn(page, newEmail());
+  await page.getByRole("button", { name: "Add experience" }).click();
+  await page.getByLabel("End month").selectOption("06");
+  await page.getByLabel("End year").fill("2023");
+
+  await page.getByLabel("I work here now").check();
+  await page.getByLabel("I work here now").uncheck();
+
+  await expect(page.getByLabel("End month")).toHaveValue("06");
+  await expect(page.getByLabel("End year")).toHaveValue("2023");
+});

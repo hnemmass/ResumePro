@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { isBlank } from "@/lib/profile/form";
 import type { Profile } from "@/lib/profile/schema";
 import { Bullets } from "./bullets";
@@ -17,6 +18,19 @@ export function ExperienceSection({
   jobs: Job[];
   onChange: (jobs: Job[]) => void;
 }) {
+  // End dates set aside by "I work here now", to bring back if it is unticked.
+  // Not saved: a current job has no end.
+  const [setAside, setSetAside] = useState<Record<string, string | undefined>>({});
+
+  const setCurrent = (job: Job, current: boolean, update: (changes: Partial<Job>) => void) => {
+    if (current) setSetAside({ ...setAside, [job.id]: job.end });
+    update(
+      current
+        ? { current: true, end: undefined }
+        : { current: undefined, end: setAside[job.id] },
+    );
+  };
+
   return (
     <EntryList
       title="Experience"
@@ -56,13 +70,7 @@ export function ExperienceSection({
                   type="checkbox"
                   className="size-5 accent-primary"
                   checked={job.current ?? false}
-                  onChange={(event) =>
-                    row.update(
-                      event.target.checked
-                        ? { current: true, end: undefined }
-                        : { current: undefined },
-                    )
-                  }
+                  onChange={(event) => setCurrent(job, event.target.checked, row.update)}
                 />
                 I work here now
               </label>
