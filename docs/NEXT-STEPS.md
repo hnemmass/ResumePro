@@ -22,30 +22,18 @@ Phase 1 is finished when sign up, log in and log out work on the live address.
 
 ## Go live (task 7)
 
-1. **Code:** push `chore/phase-1-deploy`, wait for a green run, merge into `main`.
-2. **Domain:** buy one. With Cloudflare DNS, keep records "DNS only" (no proxy): the
-   sign-in rate limit needs the visitor's address straight from Vercel.
-3. **Neon:** Postgres 17 in AWS Frankfurt. Copy the pooled and the unpooled strings.
-4. **Resend:** verify the domain, then create an API key.
-5. **Google:** add origin `https://<domain>` and redirect
-   `https://<domain>/api/auth/callback/google`.
-6. **Vercel:** import the repository with these variables, Production only:
+Domain: `resumepro.dev` (Cloudflare DNS). Vercel project: `resumepro`. Database: Neon
+`resumepro-prod`, Frankfurt, Postgres 17. The first Neon project, `ResumePRO`, is unused.
 
-| Name | Value |
-|---|---|
-| `DATABASE_URL` | Neon pooled string |
-| `DIRECT_URL` | Neon unpooled string |
-| `BETTER_AUTH_SECRET` | New: `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | `https://<domain>` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google |
-| `RESEND_API_KEY` | From Resend |
-| `EMAIL_FROM` | `ResumePro <signin@<domain>>` |
-| `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
+Done: production variables except `RESEND_API_KEY`, both domains added in Vercel.
 
-7. **Domain in Vercel:** Settings, Domains. Redirect other addresses to the main one.
-8. **Firewall:** one rate limit rule, path starts with `/api/auth`, 30 requests per 60
-   seconds per IP.
-9. **Check by hand:** Google and email sign-up, sign out, sign in, delete account.
+1. Cloudflare DNS: CNAME `@` and `www` to the target Vercel shows, "DNS only".
+2. Vercel: Settings, Git, connect the GitHub repository.
+3. Google: add the `https://resumepro.dev` origin and callback.
+4. Resend: log in, verify the domain, set `RESEND_API_KEY` in Vercel.
+5. Publish the firewall rule.
+6. Merge to `main`, which deploys. Then check sign-up, sign out, sign in and account
+   deletion by hand.
 
 Before open sales: add a daily cap on sign-in emails; many addresses can still use up
 the Resend quota.
