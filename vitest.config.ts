@@ -20,10 +20,12 @@ export default defineConfig({
       BETTER_AUTH_URL: "http://localhost:3000",
       GOOGLE_CLIENT_ID: "test-client-id",
       GOOGLE_CLIENT_SECRET: "test-client-secret",
+      // The SDK is mocked. This keeps a real key in the shell out of tests.
+      ANTHROPIC_API_KEY: "test-only-key",
     },
     coverage: {
       provider: "v8",
-      include: ["lib/**/*.ts", "app/**/actions.ts"],
+      include: ["lib/**/*.ts", "app/**/actions.ts", "app/api/profile/**/route.ts"],
       // utils.ts is shadcn's one-line re-export; generated/ is Prisma output.
       exclude: ["lib/utils.ts", "lib/generated/**"],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

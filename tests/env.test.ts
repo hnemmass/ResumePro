@@ -13,6 +13,7 @@ const production = {
   GOOGLE_CLIENT_SECRET: "secret",
   RESEND_API_KEY: "key",
   EMAIL_FROM: "ResumePro <sign-in@example.test>",
+  ANTHROPIC_API_KEY: "key",
 };
 
 describe("parseEnv", () => {
@@ -81,6 +82,7 @@ describe("assertProductionEnv", () => {
     "GOOGLE_CLIENT_SECRET",
     "RESEND_API_KEY",
     "EMAIL_FROM",
+    "ANTHROPIC_API_KEY",
   ])("stops a production server without %s", (name) => {
     const env = parseEnv({ ...production, [name]: undefined });
 

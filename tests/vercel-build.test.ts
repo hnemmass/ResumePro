@@ -18,6 +18,7 @@ const live = {
   GOOGLE_CLIENT_SECRET: "secret",
   RESEND_API_KEY: "key",
   EMAIL_FROM: "ResumePro <hello@example.test>",
+  ANTHROPIC_API_KEY: "key",
 };
 
 describe("build on Vercel", () => {
@@ -33,6 +34,7 @@ describe("build on Vercel", () => {
     "GOOGLE_CLIENT_SECRET",
     "RESEND_API_KEY",
     "EMAIL_FROM",
+    "ANTHROPIC_API_KEY",
     "DIRECT_URL",
   ])("stops a production build before any step without %s", (name) => {
     expect(() => buildSteps({ ...live, [name]: "" })).toThrow(name);

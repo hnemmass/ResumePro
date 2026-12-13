@@ -3,6 +3,7 @@ import { db } from "./client";
 import { requireId } from "./require-id";
 
 export const profileSaveKey = (userId: string) => `profile-save:${userId}`;
+export const profileImportKey = (userId: string) => `profile-import:${userId}`;
 
 /** Counts one use of `key` and says whether it is within `max` for the window. */
 export async function withinLimit(

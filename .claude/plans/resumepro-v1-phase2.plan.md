@@ -120,14 +120,21 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 6: AI client and cost
 - **Action**: `lib/ai/client.ts`, `pricing.ts`, `lib/db/usage.ts`, env variable. Every call writes a usage row, failed ones too. Refused and cut-off replies are errors.
 - **Validate**: Unit tests for cost, limit and failure paths with a mocked client; one live call with your key
+- **Status**: built 2026-12-13. The live call is **not done**: the key is added after the
+  rest of the import work, and the call is made then.
 
 ### Task 7: Extraction
 - **Action**: `lib/ai/import.ts`: prompt (copy, never infer or improve), output schema, mapping to a profile.
 - **Validate**: Tests: missing values stay empty, ids are unique, over-long output is rejected
+- **Status**: built 2026-12-13, tested with a mocked client. No live call yet: how well
+  Haiku follows the prompt is checked once the key is in (task 10).
 
 ### Task 8: Upload route
 - **Action**: The six steps under Design.
 - **Validate**: Tests for signed-out, wrong origin, wrong type, too big, too long, sixth import, model failure
+- **Status**: built 2026-12-13. Also 10 tries a minute, a 60,000-token cap, and cancel
+  stopping the import until the paid call starts (`supportsCancellation` in `vercel.json`,
+  not yet seen on the live site). The token count is free and writes no usage row.
 
 ### Task 9: Upload screen
 - **Action**: Upload card, progress with Cancel, replace confirmation, "not imported" list, a line saying the file is sent to Anthropic to be read. An unreadable PDF leaves the form as it was.
