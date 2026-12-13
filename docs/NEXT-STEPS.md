@@ -1,39 +1,41 @@
 # Your next steps
 
-Updated Dec 13, 2026.
+Updated Dec 13, 2026, after the final review.
 
 ## Where we are
 
-Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the branch
-`chore/phase-1-deploy`.
+Phase 0 (brief and design) is done. Phase 1 (foundation) is deployed at
+<https://resumepro.dev> and its final review is done.
 
 | Task | What | State |
 |---|---|---|
 | 1 | App scaffold | Done |
 | 2 | Tests and startup checks | Done |
 | 3 | Database | Done |
-| 4 | Sign-in | Done. Checking Google by hand needs step A |
+| 4 | Sign-in | Done |
 | 5 | Screens and account deletion | Done |
-| 6 | Automatic checks on GitHub | Done |
-| 7 | Put it online | In progress. See "Go live" |
-| 8 | Final review | Claude |
+| 6 | Automatic checks on GitHub | Done. Check the latest run is green |
+| 7 | Put it online | Deployed Dec 13. Your checks below are open |
+| 8 | Final review | Done. One fix waits to go live |
+
+The review found one serious problem: anyone could stop sign-in emails to an address of
+their choice. It is fixed on the branch `fix/sign-in-email-block`, but **the live site
+still has it** until that branch is merged into `main`.
+
+## To finish Phase 1
+
+1. Say "push the fix". Claude pushes the branch; you merge the pull request on GitHub,
+   which deploys.
+2. On GitHub, open Actions and check the run is green.
+3. On the live site: sign up with Google and with email, sign out, sign in, delete the
+   account.
+4. In Vercel, check the firewall rule for `/api/auth/*` is published.
 
 Phase 1 is finished when sign up, log in and log out work on the live address.
 
-## Go live (task 7)
-
-Domain: `resumepro.dev` (Cloudflare DNS). Vercel project: `resumepro`. Database: Neon
-`resumepro-prod`, Frankfurt, Postgres 17. The first Neon project, `ResumePRO`, is unused.
-
-Done: production variables except `RESEND_API_KEY`, both domains added in Vercel.
-
-1. Cloudflare DNS: CNAME `@` and `www` to the target Vercel shows, "DNS only".
-2. Vercel: Settings, Git, connect the GitHub repository.
-3. Google: add the `https://resumepro.dev` origin and callback.
-4. Resend: log in, verify the domain, set `RESEND_API_KEY` in Vercel.
-5. Publish the firewall rule.
-6. Merge to `main`, which deploys. Then check sign-up, sign out, sign in and account
-   deletion by hand.
+The live setup: domain `resumepro.dev` (Cloudflare DNS), Vercel project `resumepro`,
+database Neon `resumepro-prod` (Frankfurt, Postgres 17). The first Neon project,
+`ResumePRO`, is unused.
 
 Before open sales: add a daily cap on sign-in emails; many addresses can still use up
 the Resend quota.

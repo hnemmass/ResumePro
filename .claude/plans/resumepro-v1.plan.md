@@ -146,6 +146,34 @@ Tasks 1 to 3 are done. Open items:
 - **Next Prisma update:** `pnpm audit` reports a high-severity ReDoS in `effect` through
   `prisma > @prisma/config`; no request reaches it.
 
+## Task 8 review (2026-12-13)
+
+Code and security reviews of all of Phase 1 at `4f4eab6`: no CRITICAL, one HIGH.
+
+**Fixed** (`fix/sign-in-email-block`): `/sign-in/social` stored a caller's
+`additionalData` in `verification`, and those rows counted toward an address's link limit.
+The field is now refused and only `magic-link:` rows are counted.
+
+**Open, MEDIUM:**
+
+- People are signed out 7 days after signing in, however often they return: server
+  components cannot renew the cookie (`lib/auth/require-user.ts`).
+- A stale or expired Google callback shows the library's error page; set
+  `onAPIError.errorURL` (`lib/auth/auth.ts`).
+- No test that deleting an `a_b` address removes its own unused link
+  (`lib/db/verification.ts`).
+- No daily cap on sign-in emails (also listed below).
+
+**Open, LOW:**
+
+- A malformed `DIRECT_URL` prints the password in the build log
+  (`scripts/vercel-build.mjs`).
+- The sign-in token is in a query string; check what Vercel's request logs keep.
+- Focus is lost after "Use a different email" and while an account is deleting.
+- Browser tests only run the dev server, never the production build.
+- The verified-email test checks the setting, and the deletion rollback is untested.
+- Confirm on the live site that `x-forwarded-for` holds a single address.
+
 ## Validation
 
 ```bash
@@ -166,6 +194,6 @@ pnpm lint && pnpm typecheck && pnpm test --coverage && pnpm build && pnpm e2e
 
 - [ ] Sign up, log in and log out work on the live URL
 - [ ] CI is green, coverage 80% or more
-- [ ] A user cannot reach another user's data
-- [ ] Deleting an account removes all its rows
-- [ ] No secrets in the repository
+- [x] A user cannot reach another user's data
+- [x] Deleting an account removes all its rows
+- [x] No secrets in the repository
