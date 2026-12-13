@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/require-user";
+import { hasProfile } from "@/lib/db/profile";
 
 export const metadata: Metadata = { title: "Applications · ResumePro" };
 
+const LINKS = [
+  { href: "/profile", label: "Profile" },
+  { href: "/account", label: "Account" },
+] as const;
+
 async function Applications() {
   const user = await requireUser();
+  // A new user starts with the profile: there is nothing to tailor without one.
+  if (!(await hasProfile(user.id))) redirect("/profile");
 
   return (
     <>
-      <AppBar email={user.email} link={{ href: "/account", label: "Account" }} />
+      <AppBar email={user.email} links={LINKS} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-title font-semibold">Applications</h1>
@@ -32,7 +41,7 @@ export default function ApplicationsPage() {
     <Suspense
       fallback={
         <>
-          <AppBar link={{ href: "/account", label: "Account" }} />
+          <AppBar links={LINKS} />
           <PlaceholderRows wide />
         </>
       }

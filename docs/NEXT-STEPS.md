@@ -4,8 +4,8 @@ Updated Dec 13, 2026, after the final review.
 
 ## Where we are
 
-Phase 0 (brief and design) is done. Phase 1 (foundation) is deployed at
-<https://resumepro.dev> and its final review is done.
+Phase 0 (brief and design) is done. Phase 1 (foundation) is finished and live at
+<https://resumepro.dev>.
 
 | Task | What | State |
 |---|---|---|
@@ -21,15 +21,13 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is deployed at
 The review's one serious problem (anyone could stop sign-in emails to a chosen address)
 was fixed, merged and confirmed on the live site on Dec 13.
 
-## To finish Phase 1
+## Next
 
-You checked the live site on Dec 13 and everything works. The firewall rule is published:
-30 requests a minute per address on `/api/auth`, then denied.
+Phase 1 is finished: you checked the live site, and the `www` redirect works (Dec 13).
+The firewall rule allows 30 requests a minute per address on `/api/auth`.
 
-1. Merge `fix/www-home-redirect`, so the `www` home page redirects to the main address.
-2. Dec 15: ask Claude to apply the Next.js security patch. It was not out on Dec 13.
-
-After that, start Phase 2.
+1. Dec 15: ask Claude to apply the Next.js security patch.
+2. Start Phase 2 (see "Prompts to copy").
 
 The live setup: domain `resumepro.dev` (Cloudflare DNS), Vercel project `resumepro`,
 database Neon `resumepro-prod` (Frankfurt, Postgres 17). The first Neon project,

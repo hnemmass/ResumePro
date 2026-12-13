@@ -1,43 +1,13 @@
-import { randomInt, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { SERVER_LOG } from "../playwright.config";
+import {
+  askForLink,
+  expectNoSidewaysScroll,
+  newEmail,
+  signIn,
+  giveOwnAddress,
+} from "./helpers";
 
-const LINK = /http:\/\/localhost:\d+\/sign-in\/confirm\?token=[\w-]+/g;
-
-const newEmail = () => `${randomUUID()}@example.test`;
-const printedLinks = () => readFileSync(SERVER_LOG, "utf8").match(LINK) ?? [];
-
-// Each test gets its own address, so the rate limit does not carry over.
-test.beforeEach(async ({ page }) => {
-  const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
-});
-
-async function askForLink(page: Page, email: string): Promise<string> {
-  const before = printedLinks().length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Email me a link" }).click();
-  await expect(page.getByRole("main").getByRole("status")).toContainText("Check your inbox");
-  await expect.poll(() => printedLinks().length).toBeGreaterThan(before);
-  return printedLinks().at(-1) as string;
-}
-
-async function signIn(page: Page, email: string): Promise<string> {
-  const link = await askForLink(page, email);
-  await page.goto(link);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/applications$/);
-  return link;
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
+giveOwnAddress();
 
 test("signs up, signs out, signs back in and deletes the account", async ({
   page,
@@ -45,9 +15,18 @@ test("signs up, signs out, signs back in and deletes the account", async ({
   const email = newEmail();
 
   await signIn(page, email);
+  // A new user starts on the profile.
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByLabel("Full name").fill("Sam Rivera");
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Saved");
+
+  await page.getByRole("link", { name: "Applications" }).click();
   await expect(page.getByRole("heading", { name: "Applications" })).toBeVisible();
   await expect(page.getByText("No applications yet")).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  // The profile is kept alive behind this page, with the same address on it.
+  await expect(page.getByText(email).filter({ visible: true })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("link", { name: "Account" }).click();
@@ -58,7 +37,7 @@ test("signs up, signs out, signs back in and deletes the account", async ({
   await page.goto("/applications");
   await expect(page).toHaveURL(/\/sign-in$/);
 
-  await signIn(page, email);
+  await signIn(page, email, /\/applications$/);
   await page.goto("/account");
   const remove = page.getByRole("button", { name: "Delete everything" });
   await expect(remove).toBeDisabled();
@@ -187,7 +166,7 @@ test("forgets a typed DELETE after leaving the screen", async ({ page }) => {
   await page.getByRole("link", { name: "Account" }).click();
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
 
-  await page.getByRole("link", { name: "Applications" }).click();
+  await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("link", { name: "Account" }).click();
 
   await expect(page.getByLabel("Type DELETE to confirm")).toHaveValue("");

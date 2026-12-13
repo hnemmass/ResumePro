@@ -3,3 +3,6 @@ allowBuilds:
   prisma: true
   sharp: false
   unrs-resolver: false
+overrides:
+  # GHSA-7589-6fvf-x4pw; Prisma still asks for an affected version.
+  effect: ^3.22.1

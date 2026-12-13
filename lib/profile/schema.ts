@@ -1,13 +1,21 @@
 import { z } from "zod";
 
-const MAX_TEXT = 5000;
-const MAX_NAME = 200;
-const MAX_ENTRIES = 100;
+/** The editor's fields stop at these lengths too. */
+export const MAX_TEXT = 5000;
+export const MAX_NAME = 200;
+/** Shared links often carry long tracking text. */
+export const MAX_LINK = 2000;
+export const MAX_ENTRIES = 100;
 
 const id = z.string().min(1).max(64);
-const name = z.string().max(MAX_NAME);
-const text = z.string().max(MAX_TEXT);
-const yearMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+/** Postgres rejects null bytes and half characters, which pasted text can hold. */
+const storable = z
+  .string()
+  .overwrite((value) => value.replaceAll("\u0000", "").toWellFormed());
+const name = storable.max(MAX_NAME);
+const text = storable.max(MAX_TEXT);
+/** `2021` or `2021-03`: many resumes give no month, and none may be invented. */
+const partialDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/);
 const list = <T extends z.ZodType>(item: T) =>
   z.array(item).max(MAX_ENTRIES).default([]);
 
@@ -17,8 +25,9 @@ const experience = z.object({
   id,
   title: name,
   company: name,
-  start: yearMonth.optional(),
-  end: yearMonth.optional(),
+  start: partialDate.optional(),
+  end: partialDate.optional(),
+  current: z.boolean().optional(),
   bullets: list(line),
 });
 
@@ -29,7 +38,7 @@ const sections = z.object({
     email: name,
     phone: name.optional(),
     location: name.optional(),
-    links: list(name),
+    links: list(storable.max(MAX_LINK)),
   }),
   summary: line.optional(),
   experience: list(experience),
@@ -38,14 +47,14 @@ const sections = z.object({
       id,
       school: name,
       qualification: name,
-      start: yearMonth.optional(),
-      end: yearMonth.optional(),
+      start: partialDate.optional(),
+      end: partialDate.optional(),
     }),
   ),
   skills: list(z.object({ id, name })),
   projects: list(z.object({ id, name, bullets: list(line) })),
   certifications: list(
-    z.object({ id, name, issuer: name.optional(), date: yearMonth.optional() }),
+    z.object({ id, name, issuer: name.optional(), date: partialDate.optional() }),
   ),
   languages: list(z.object({ id, name, level: name.optional() })),
 });

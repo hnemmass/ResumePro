@@ -9,12 +9,17 @@ import { DeleteAccountForm } from "./delete-account-form";
 
 export const metadata: Metadata = { title: "Account · ResumePro" };
 
+const LINKS = [
+  { href: "/profile", label: "Profile" },
+  { href: "/applications", label: "Applications" },
+] as const;
+
 async function Account() {
   const user = await requireUser();
 
   return (
     <>
-      <AppBar link={{ href: "/applications", label: "Applications" }} />
+      <AppBar links={LINKS} />
       <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-8">
         <h1 className="text-title font-semibold">Account</h1>
         <p className="break-words">{user.email} · Free plan</p>
@@ -32,7 +37,7 @@ export default function AccountPage() {
     <Suspense
       fallback={
         <>
-          <AppBar link={{ href: "/applications", label: "Applications" }} />
+          <AppBar links={LINKS} />
           <PlaceholderRows />
         </>
       }

@@ -77,6 +77,18 @@ describe("account deletion", () => {
     expect(counts).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
+  test("removes the save counter, which has no foreign key", async () => {
+    const { user } = await createUserWithData();
+    const key = `profile-save:${user.id}`;
+    await db.rateLimit.create({
+      data: { id: key, key, count: 1, lastRequest: BigInt(0) },
+    });
+
+    await deleteUser(user.id);
+
+    expect(await db.rateLimit.findUnique({ where: { key } })).toBeNull();
+  });
+
   test("every foreign key cascades, so new tables are not left behind", async () => {
     const rules = await db.$queryRaw<{ delete_rule: string }[]>`
       SELECT delete_rule FROM information_schema.referential_constraints`;

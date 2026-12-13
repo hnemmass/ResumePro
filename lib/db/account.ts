@@ -1,4 +1,5 @@
 import { db } from "./client";
+import { profileSaveKey } from "./rate-limit";
 import { requireId } from "./require-id";
 import { holdsEmail } from "./verification";
 
@@ -15,5 +16,6 @@ export async function deleteUser(userId: string): Promise<void> {
       select: { email: true },
     });
     await tx.verification.deleteMany({ where: holdsEmail(email) });
+    await tx.rateLimit.deleteMany({ where: { key: profileSaveKey(id) } });
   });
 }
