@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { GET, POST } from "@/app/api/auth/[...all]/route";
+import { POST as CONFIRM } from "@/app/sign-in/confirm/verify/route";
 import { auth } from "@/lib/auth/auth";
 import { getCurrentUser, requireUser } from "@/lib/auth/require-user";
 import { deleteUser } from "@/lib/db/account";
@@ -47,8 +48,26 @@ function post(path: string, body: unknown, headers: HeadersInit = {}) {
 const askForLink = (email: string, ip = newIp()) =>
   post("/sign-in/magic-link", { email }, { "x-forwarded-for": ip });
 
-const followLink = (url: string) =>
-  GET(new Request(url, { headers: { "x-forwarded-for": newIp() } }));
+const tokenIn = (url: string) => new URL(url).searchParams.get("token") ?? "";
+
+/** What pressing the button on the confirm page sends. */
+function confirmLink(url: string, headers: Record<string, string> = {}) {
+  return CONFIRM(
+    new Request(`${ORIGIN}/sign-in/confirm/verify`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: ORIGIN,
+        "x-forwarded-for": newIp(),
+        ...headers,
+      },
+      body: new URLSearchParams({ token: tokenIn(url) }),
+    }),
+  );
+}
+
+const verifyUrl = (url: string) =>
+  `${ORIGIN}/api/auth/magic-link/verify?token=${tokenIn(url)}&callbackURL=/`;
 
 /** The cookies a browser would send back after this response. */
 const cookiesFrom = (response: Response) =>
@@ -65,7 +84,7 @@ async function linkFor(email: string): Promise<string> {
 }
 
 async function signIn(email: string): Promise<string> {
-  return cookiesFrom(await followLink(await linkFor(email)));
+  return cookiesFrom(await confirmLink(await linkFor(email)));
 }
 
 beforeEach(async () => {
@@ -93,14 +112,13 @@ describe("email link", () => {
   });
 
   test("sets a cookie that scripts cannot read", async () => {
-    const response = await followLink(await linkFor(newEmail()));
+    const response = await confirmLink(await linkFor(newEmail()));
 
     expect(response.headers.getSetCookie().join()).toMatch(/HttpOnly/i);
   });
 
   test("does not store the token it sends", async () => {
-    const url = await linkFor(newEmail());
-    const token = new URL(url).searchParams.get("token") ?? "";
+    const token = tokenIn(await linkFor(newEmail()));
 
     const rows = await db.verification.findMany();
 
@@ -110,9 +128,9 @@ describe("email link", () => {
 
   test("works only once", async () => {
     const url = await linkFor(newEmail());
-    await followLink(url);
+    await confirmLink(url);
 
-    const second = await followLink(url);
+    const second = await confirmLink(url);
 
     expect(second.headers.get("location")).toContain("error=INVALID_TOKEN");
     expect(second.headers.getSetCookie()).toEqual([]);
@@ -126,24 +144,105 @@ describe("email link", () => {
       data: { expiresAt: new Date(Date.now() - PAST_MS) },
     });
 
-    const response = await followLink(url);
+    const response = await confirmLink(url);
 
     expect(response.headers.get("location")).toContain("error=");
     expect(response.headers.getSetCookie()).toEqual([]);
     expect(await db.user.findUnique({ where: { email } })).toBeNull();
   });
 
-  test("does not redirect to another site", async () => {
-    const response = await post("/sign-in/magic-link", {
-      email: newEmail(),
+  test("ignores a redirect address chosen by whoever asked for it", async () => {
+    const email = newEmail();
+    await post("/sign-in/magic-link", {
+      email,
       callbackURL: "https://attacker.example",
     });
+    const url = sent.findLast((item) => item.email === email)?.url ?? "";
 
-    // The request is taken, so the check has to hold when the link is followed.
-    const url = response.ok ? sent.at(-1)?.url : undefined;
-    const target = url ? await followLink(url) : response;
+    const response = await confirmLink(url);
 
-    expect(target.status).toBe(403);
+    expect(url).not.toContain("attacker");
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/applications`);
+  });
+});
+
+describe("confirm page", () => {
+  test("is where the emailed link points", async () => {
+    const url = new URL(await linkFor(newEmail()));
+
+    expect(url.origin).toBe(ORIGIN);
+    expect(url.pathname).toBe("/sign-in/confirm");
+    expect(url.searchParams.get("token")).toBeTruthy();
+  });
+
+  test("cannot be skipped by opening the verify address", async () => {
+    const url = await linkFor(newEmail());
+
+    const response = await GET(
+      new Request(verifyUrl(url), { headers: { "x-forwarded-for": newIp() } }),
+    );
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+    const target = new URL(response.headers.get("location") ?? "");
+    expect(target.pathname).toBe("/sign-in/confirm");
+    expect(target.searchParams.get("token")).toBe(tokenIn(url));
+  });
+
+  test("leaves the link usable after it is only opened", async () => {
+    const url = await linkFor(newEmail());
+    await GET(new Request(verifyUrl(url)));
+
+    const response = await confirmLink(url);
+
+    expect(response.headers.getSetCookie()).not.toEqual([]);
+  });
+
+  test.each([
+    ["another site", "https://attacker.example"],
+    ["an unnamed page", "null"],
+    ["no origin", ""],
+  ])("refuses a button press from %s", async (_case, origin) => {
+    const url = await linkFor(newEmail());
+
+    const response = await confirmLink(url, { origin });
+
+    expect(response.status).toBe(403);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  test("sends a press with no token back to sign-in", async () => {
+    const response = await confirmLink(`${ORIGIN}/sign-in/confirm`);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=INVALID_TOKEN`,
+    );
+  });
+
+  test("sends a used link back to sign-in", async () => {
+    const url = await linkFor(newEmail());
+    await confirmLink(url);
+
+    const response = await confirmLink(url);
+
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=INVALID_TOKEN`,
+    );
+  });
+
+  test("limits repeated presses from one address", async () => {
+    const headers = { "x-forwarded-for": newIp() };
+    const url = `${ORIGIN}/sign-in/confirm?token=wrong`;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await confirmLink(url, headers);
+    }
+
+    const response = await confirmLink(url, headers);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/sign-in?error=RATE_LIMITED`,
+    );
   });
 });
 
@@ -349,7 +448,7 @@ describe("account deletion", () => {
 
     const rows = await db.verification.findMany();
     expect(JSON.stringify(rows).toLowerCase()).not.toContain(email);
-    const response = await followLink(unused);
+    const response = await confirmLink(unused);
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
