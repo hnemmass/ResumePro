@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import pkg from "@/package.json";
 import vercel from "@/vercel.json";
 import { buildSteps } from "@/scripts/vercel-build.mjs";
 
@@ -64,5 +65,21 @@ describe("build on Vercel", () => {
 
   test("deploys only the main branch", () => {
     expect(vercel.git.deploymentEnabled).toEqual({ "**": false, main: true });
+  });
+
+  test("builds with the Node version the tests run on", () => {
+    expect(pkg.engines.node).toBe("24.x");
+  });
+
+  // Sign-in only works on one address, the one in BETTER_AUTH_URL.
+  test("sends the www address to the main one", () => {
+    expect(vercel.redirects).toEqual([
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.resumepro.dev" }],
+        destination: "https://resumepro.dev/:path*",
+        permanent: true,
+      },
+    ]);
   });
 });
