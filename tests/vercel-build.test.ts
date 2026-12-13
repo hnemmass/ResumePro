@@ -2,32 +2,59 @@ import { describe, expect, test } from "vitest";
 import vercel from "@/vercel.json";
 import { buildSteps } from "@/scripts/vercel-build.mjs";
 
+const generate = ["prisma", "generate"];
 const migrate = ["prisma", "migrate", "deploy"];
 const build = ["next", "build"];
-const directUrl = "postgresql://user:secret@db.example.test/resumepro";
+
+/** Made-up values with the shape of a complete production setup. */
+const live = {
+  VERCEL_ENV: "production",
+  DATABASE_URL: "postgresql://user:pw@ep-x-pooler.example.test/resumepro",
+  DIRECT_URL: "postgresql://user:pw@ep-x.example.test/resumepro",
+  BETTER_AUTH_SECRET: "made-up-secret-that-is-long-enough-to-pass",
+  BETTER_AUTH_URL: "https://resumepro.example.test",
+  GOOGLE_CLIENT_ID: "id",
+  GOOGLE_CLIENT_SECRET: "secret",
+  RESEND_API_KEY: "key",
+  EMAIL_FROM: "ResumePro <hello@example.test>",
+};
 
 describe("build on Vercel", () => {
-  test("migrates the live database before building for production", () => {
-    const steps = buildSteps({ VERCEL_ENV: "production", DIRECT_URL: directUrl });
-
-    expect(steps).toEqual([migrate, build]);
+  test("generates the client, migrates, then builds for production", () => {
+    expect(buildSteps(live)).toEqual([generate, migrate, build]);
   });
 
-  test.each([undefined, ""])(
-    "stops a production build when DIRECT_URL is %j",
-    (value) => {
-      const env = { VERCEL_ENV: "production", DIRECT_URL: value };
+  test.each([
+    "DATABASE_URL",
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+    "DIRECT_URL",
+  ])("stops a production build before any step without %s", (name) => {
+    expect(() => buildSteps({ ...live, [name]: "" })).toThrow(name);
+  });
 
-      expect(() => buildSteps(env)).toThrow("DIRECT_URL");
-    },
-  );
+  test("refuses a live address without https", () => {
+    const env = { ...live, BETTER_AUTH_URL: "http://resumepro.example.test" };
+
+    expect(() => buildSteps(env)).toThrow("BETTER_AUTH_URL");
+  });
+
+  test("refuses to migrate through the pooled connection", () => {
+    const env = { ...live, DIRECT_URL: live.DATABASE_URL };
+
+    expect(() => buildSteps(env)).toThrow("DIRECT_URL");
+  });
 
   test.each(["preview", "development", undefined])(
     "leaves the database alone when VERCEL_ENV is %j",
     (name) => {
-      const steps = buildSteps({ VERCEL_ENV: name, DIRECT_URL: directUrl });
+      const steps = buildSteps({ ...live, VERCEL_ENV: name });
 
-      expect(steps).toEqual([build]);
+      expect(steps).toEqual([generate, build]);
     },
   );
 

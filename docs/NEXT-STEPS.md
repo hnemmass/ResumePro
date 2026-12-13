@@ -5,7 +5,7 @@ Updated Dec 13, 2026.
 ## Where we are
 
 Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the branch
-`feat/phase-1-screens`.
+`chore/phase-1-deploy`.
 
 | Task | What | State |
 |---|---|---|
@@ -14,11 +14,41 @@ Phase 0 (brief and design) is done. Phase 1 (foundation) is in progress on the b
 | 3 | Database | Done |
 | 4 | Sign-in | Done. Checking Google by hand needs step A |
 | 5 | Screens and account deletion | Done |
-| 6 | Automatic checks on GitHub | Written. Waiting for the first run on GitHub |
-| 7 | Put it online | Needs steps D, E, F |
+| 6 | Automatic checks on GitHub | Done |
+| 7 | Put it online | In progress. See "Go live" |
 | 8 | Final review | Claude |
 
 Phase 1 is finished when sign up, log in and log out work on the live address.
+
+## Go live (task 7)
+
+1. **Code:** push `chore/phase-1-deploy`, wait for a green run, merge into `main`.
+2. **Domain:** buy one. With Cloudflare DNS, keep records "DNS only" (no proxy): the
+   sign-in rate limit needs the visitor's address straight from Vercel.
+3. **Neon:** Postgres 17 in AWS Frankfurt. Copy the pooled and the unpooled strings.
+4. **Resend:** verify the domain, then create an API key.
+5. **Google:** add origin `https://<domain>` and redirect
+   `https://<domain>/api/auth/callback/google`.
+6. **Vercel:** import the repository with these variables, Production only:
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Neon pooled string |
+| `DIRECT_URL` | Neon unpooled string |
+| `BETTER_AUTH_SECRET` | New: `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | `https://<domain>` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google |
+| `RESEND_API_KEY` | From Resend |
+| `EMAIL_FROM` | `ResumePro <signin@<domain>>` |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
+
+7. **Domain in Vercel:** Settings, Domains. Redirect other addresses to the main one.
+8. **Firewall:** one rate limit rule, path starts with `/api/auth`, 30 requests per 60
+   seconds per IP.
+9. **Check by hand:** Google and email sign-up, sign out, sign in, delete account.
+
+Before open sales: add a daily cap on sign-in emails; many addresses can still use up
+the Resend quota.
 
 ## Restarting Claude Code
 
