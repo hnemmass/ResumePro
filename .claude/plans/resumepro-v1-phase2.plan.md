@@ -126,6 +126,8 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 7: Extraction
 - **Action**: `lib/ai/import.ts`: prompt (copy, never infer or improve), output schema, mapping to a profile.
 - **Validate**: Tests: missing values stay empty, ids are unique, over-long output is rejected
+- **Status**: built 2026-12-13, tested with a mocked client. No live call yet: how well
+  Haiku follows the prompt is checked once the key is in (task 10).
 
 ### Task 8: Upload route
 - **Action**: The six steps under Design.

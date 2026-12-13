@@ -15,7 +15,7 @@ const storable = z
 const name = storable.max(MAX_NAME);
 const text = storable.max(MAX_TEXT);
 /** `2021` or `2021-03`: many resumes give no month, and none may be invented. */
-const partialDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/);
+export const partialDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2]))?$/);
 const list = <T extends z.ZodType>(item: T) =>
   z.array(item).max(MAX_ENTRIES).default([]);
 
