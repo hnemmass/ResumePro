@@ -2,6 +2,12 @@
 
 Final decisions. Newest first.
 
+## 2026-12-14: the writing model
+
+- Sonnet 5.5 writes the tailored resume. It costs less than Opus 5.5.
+- Chosen by the owner after live runs on one sample post, with a made-up profile and then a
+  real resume. The 20-job test set in `PLAN.md` has not been run, so the phase gate is open.
+
 ## 2026-12-14: limits and abuse
 
 - Imports: 5 a day per person, 100 a day for the whole app. Raise `appMax` in

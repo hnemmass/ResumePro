@@ -221,6 +221,8 @@ The one-time profile import on Haiku 5.5 costs about $0.002. Prompt caching cuts
 
 **Which model:** start with Opus 5.5 at medium effort for the best writing, then run the same 20 real job posts through Sonnet 5.5 and compare them side by side. Switch only if you can't tell them apart. The Batch API halves prices, but it is asynchronous, so it doesn't fit a user waiting for their resume.
 
+**Measured on 2026-12-14:** one Sonnet 5.5 tailoring of a one-page resume, with its fact check, cost $0.016. That is one run, well under the estimate above. Sonnet 5.5 was chosen (`DECISIONS.md`).
+
 ### Fixed monthly costs
 
 | Item | Cost |

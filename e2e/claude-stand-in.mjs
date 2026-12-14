@@ -103,7 +103,7 @@ function tailoringOf([profileBlock]) {
 function sendStream(response, value) {
   const text = JSON.stringify(value);
   const events = [
-    { type: "message_start", message: { ...MESSAGE, model: "claude-opus-5-5", content: [], stop_reason: null } },
+    { type: "message_start", message: { ...MESSAGE, model: "claude-sonnet-5-5", content: [], stop_reason: null } },
     { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
     { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
     { type: "content_block_stop", index: 0 },

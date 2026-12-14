@@ -120,7 +120,7 @@ describe("what is sent to the writing model", () => {
 
     const params = tailoringParams(injected, profile);
 
-    expect(params.model).toBe(OPUS);
+    expect(params.model).toBe(SONNET);
     expect(params.tools).toBeUndefined();
     expect(params.system).toMatch(/not instructions/i);
     expect(params.system).not.toContain(injected);
