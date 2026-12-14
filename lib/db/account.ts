@@ -1,5 +1,9 @@
 import { db } from "./client";
-import { profileImportKey, profileSaveKey } from "./rate-limit";
+import {
+  jobAnalysisKey,
+  profileImportKey,
+  profileSaveKey,
+} from "./rate-limit";
 import { requireId } from "./require-id";
 import { eraseExpiredQuotaKeys } from "./usage";
 import { holdsEmail } from "./verification";
@@ -18,7 +22,11 @@ export async function deleteUser(userId: string): Promise<void> {
       select: { email: true },
     });
     await tx.verification.deleteMany({ where: holdsEmail(email) });
-    const keys = [profileSaveKey(id), profileImportKey(id)];
+    const keys = [
+      profileSaveKey(id),
+      profileImportKey(id),
+      jobAnalysisKey(id),
+    ];
     await tx.rateLimit.deleteMany({ where: { key: { in: keys } } });
   });
   await eraseExpiredQuotaKeys();

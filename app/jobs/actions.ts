@@ -1,0 +1,136 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { analyzeJob, type JobAnalysis } from "@/lib/ai/analysis";
+import { AiError, type AiFailure } from "@/lib/ai/client";
+import { getCurrentUser } from "@/lib/auth/require-user";
+import { createJob, getJob, saveAnalysis } from "@/lib/db/jobs";
+import { getProfile } from "@/lib/db/profile";
+import { jobAnalysisKey, withinLimit } from "@/lib/db/rate-limit";
+import { clipName, readPost } from "@/lib/job/post";
+import { log } from "@/lib/log";
+import { emptyProfile } from "@/lib/profile/empty";
+
+export type AnalyzeOutcome =
+  | { status: "done"; jobId: string }
+  | { status: "failed"; error: string };
+
+/** The daily limit is on paid calls; this stops a flood of free ones. */
+const MAX_TRIES_PER_MINUTE = 10;
+
+const FAILED = "We couldn't analyse the job. Try again.";
+const TOO_MUCH =
+  "Your profile and this post are too long together. Shorten one of them.";
+
+const AI_ERRORS: Record<AiFailure, string> = {
+  not_configured: "Job analysis isn't available right now.",
+  limit: "You've used your 10 analyses in the last 24 hours. Try again later.",
+  busy: "Job analysis has reached its daily limit for everyone. Try again later.",
+  too_long: TOO_MUCH,
+  cut_off: TOO_MUCH,
+  over_limits: TOO_MUCH,
+  refused: "We couldn't analyse that post. Check that it's a job post.",
+  unreadable: FAILED,
+  failed: FAILED,
+};
+
+const POST_ERRORS = {
+  too_short: "Paste the whole job post: at least 200 characters.",
+  too_long: "That post is over 20,000 characters. Paste just the job post.",
+};
+
+const PROBLEMS = {
+  not_a_job: "That doesn't look like a job post. Check what you pasted.",
+  empty_profile: "Your profile is empty. Add your experience first.",
+};
+
+const inputSchema = z.object({
+  post: z.string(),
+  title: z.string(),
+  company: z.string(),
+});
+
+const failed = (error: string): AnalyzeOutcome => ({ status: "failed", error });
+
+/**
+ * Runs for the signed-in user, if the screen that asked is still theirs.
+ * Answered rather than redirected, so the typed text stays on screen.
+ */
+async function asOwner(
+  ownerId: unknown,
+  run: (userId: string) => Promise<AnalyzeOutcome>,
+): Promise<AnalyzeOutcome> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return failed("You're signed out. Sign in again in a new tab, then try again.");
+  }
+  if (ownerId !== user.id) {
+    return failed(
+      "You're signed in to a different account now. Reload the page and try again.",
+    );
+  }
+
+  try {
+    const key = jobAnalysisKey(user.id);
+    if (!(await withinLimit(key, MAX_TRIES_PER_MINUTE, 60_000))) {
+      return failed("Too many tries. Wait a minute, then try again.");
+    }
+    return await run(user.id);
+  } catch (error) {
+    if (error instanceof AiError) return failed(AI_ERRORS[error.reason]);
+    // A database error message can quote the post, so only its kind is logged.
+    const { name, code } = error as { name?: string; code?: string };
+    log.error("job analysis failed", { userId: user.id, errorName: name, code });
+    return failed(FAILED);
+  }
+}
+
+async function analyzeFor(userId: string, post: string): Promise<JobAnalysis> {
+  const stored = await getProfile(userId);
+  return analyzeJob(userId, post, stored?.data ?? emptyProfile());
+}
+
+/** Every argument comes from the browser, so none is trusted. */
+export async function analyzeJobAction(
+  input: unknown,
+  ownerId: unknown,
+): Promise<AnalyzeOutcome> {
+  return asOwner(ownerId, async (userId) => {
+    const parsed = inputSchema.safeParse(input);
+    if (!parsed.success) return failed("Reload the page and try again.");
+    const read = readPost(parsed.data.post);
+    if (!read.ok) return failed(POST_ERRORS[read.problem]);
+
+    const result = await analyzeFor(userId, read.post);
+    if (!result.ok) return failed(PROBLEMS[result.problem]);
+
+    const jobId = await createJob(userId, {
+      title: clipName(parsed.data.title) || result.title,
+      company: clipName(parsed.data.company) || result.company,
+      postText: read.post,
+      analysis: result.analysis,
+    });
+    revalidatePath("/applications");
+    return { status: "done", jobId };
+  });
+}
+
+/** Compares the saved post with the profile as it is now. */
+export async function reanalyzeJobAction(
+  jobId: unknown,
+  ownerId: unknown,
+): Promise<AnalyzeOutcome> {
+  return asOwner(ownerId, async (userId) => {
+    const id = z.string().min(1).max(64).safeParse(jobId);
+    const job = id.success ? await getJob(userId, id.data) : null;
+    if (!job) return failed("That job no longer exists.");
+
+    const result = await analyzeFor(userId, job.postText);
+    if (!result.ok) return failed(PROBLEMS[result.problem]);
+
+    await saveAnalysis(userId, job.id, result.analysis);
+    revalidatePath(`/jobs/${job.id}`);
+    return { status: "done", jobId: job.id };
+  });
+}

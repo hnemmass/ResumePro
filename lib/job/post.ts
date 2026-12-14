@@ -1,5 +1,7 @@
 /** A pasted job post. It is untrusted text. */
 
+import { MAX_NAME } from "@/lib/profile/schema";
+
 /** Shorter than this says too little about a job to analyse. */
 export const MIN_POST = 200;
 /** Well over a long post, so that one paste cannot cost much. */
@@ -21,3 +23,11 @@ export function readPost(pasted: string): PostRead {
 
   return { ok: true, post };
 }
+
+/** A title or company as it is stored: clean, and not too long. */
+export const clipName = (value: string) =>
+  value.replaceAll("\u0000", "").trim().slice(0, MAX_NAME).toWellFormed();
+
+/** How a saved job is named on screen. */
+export const jobName = ({ title, company }: { title: string; company: string }) =>
+  [title, company].filter(Boolean).join(", ") || "Untitled job";

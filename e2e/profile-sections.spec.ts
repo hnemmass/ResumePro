@@ -135,5 +135,5 @@ test("shows what is still missing as the profile fills up", async ({ page }) => 
 
   await expect(progress).toHaveAttribute("value", "1");
   await expect(main).not.toContainText("skills, projects");
-  await expect(page.getByRole("button", { name: "Add a job" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Add a job" })).toBeVisible();
 });

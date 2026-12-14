@@ -45,7 +45,7 @@ test("sits beside the editor from 900px, and behind a switch below", async ({
     expect(sheet!.x).toBeGreaterThan(editor!.x + editor!.width);
 
     // Sticky: still on screen after scrolling to the end of the editor.
-    await page.getByRole("button", { name: "Add a job" }).scrollIntoViewIfNeeded();
+    await page.getByRole("link", { name: "Add a job" }).scrollIntoViewIfNeeded();
     await expect(sheets(page).first()).toBeInViewport({ ratio: 0.9 });
   } else {
     await expect(preview(page)).toBeHidden();
