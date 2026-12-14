@@ -6,7 +6,7 @@ import { log } from "@/lib/log";
 import { db } from "./client";
 import { requireId } from "./require-id";
 
-export type UsagePurpose = "import" | "analysis" | "tailoring";
+export type UsagePurpose = "import" | "analysis" | "tailoring" | "fact_check";
 
 /** `max` is for one person and `appMax` for everyone together, per window. */
 export type UsageLimit = { max: number; appMax: number; windowMs: number };
@@ -29,7 +29,7 @@ type Reservation = {
 const GMAIL_DOMAINS = ["gmail.com", "googlemail.com"];
 
 /** Capitals and a `+tag` reach the same inbox, and at Gmail so do dots. */
-function inboxOf(email: string): string {
+export function inboxOf(email: string): string {
   const [name, domain] = email.trim().toLowerCase().split("@");
   const untagged = name.split("+")[0];
   return GMAIL_DOMAINS.includes(domain)

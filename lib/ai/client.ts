@@ -53,6 +53,8 @@ export type ClaudeCall = {
   purpose: UsagePurpose;
   limit: UsageLimit;
   params: Anthropic.MessageCreateParamsNonStreaming & { model: Model };
+  /** For a call that is not streamed and has less than the usual time. */
+  timeoutMs?: number;
 };
 
 function createSdk(): Anthropic {
@@ -216,11 +218,15 @@ type Started = Pick<Anthropic.Beta.BetaMessage, "model" | "usage">;
  */
 function request(
   sdk: Anthropic,
-  params: ClaudeCall["params"],
+  { params, timeoutMs }: ClaudeCall,
   onStart: (started: Started) => void,
 ): Promise<ClaudeReply> {
   const fallback = FALLBACKS[params.model];
-  if (!fallback) return sdk.messages.create(params);
+  if (!fallback) {
+    return timeoutMs
+      ? sdk.messages.create(params, { timeout: timeoutMs })
+      : sdk.messages.create(params);
+  }
 
   const stream = sdk.beta.messages.stream(
     { ...params, betas: [FALLBACK_BETA], fallbacks: [{ model: fallback }] },
@@ -240,7 +246,7 @@ async function send(
 ): Promise<ClaudeReply> {
   let started: Started | undefined;
   try {
-    return await request(sdk, call.params, (message) => {
+    return await request(sdk, call, (message) => {
       started = message;
     });
   } catch (error) {

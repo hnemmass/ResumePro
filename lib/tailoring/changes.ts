@@ -32,12 +32,23 @@ type Line = {
 
 type Item = { id: string; label: string };
 
-/** Storable text: Postgres rejects null bytes and half characters. */
-const clean = (value: string) =>
-  value.replaceAll("\u0000", "").toWellFormed().trim();
+/** Controls, and characters with nothing to see, which could hide words. */
+const UNSEEN = /(?!\n)[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
+
+/**
+ * A model's words as they will be read: nothing hidden, and storable, as
+ * Postgres rejects null bytes and half characters. On one line unless
+ * `keepLines`, so that a bullet cannot pose as several.
+ */
+export const visibleText = (value: string, keepLines = false) =>
+  value
+    .replace(keepLines ? /[^\S\n]+/g : /\s+/g, " ")
+    .replace(UNSEEN, "")
+    .toWellFormed()
+    .trim();
 
 const cleanReason = (value: string) =>
-  clean(value).slice(0, MAX_REASON).toWellFormed();
+  visibleText(value).slice(0, MAX_REASON).toWellFormed();
 
 const entries = (profile: Profile) => [
   ...profile.experience,
@@ -70,7 +81,8 @@ function rewriteChange(
 ): ProposedChange[] {
   const { targetId } = rewrite;
   const line = lines.get(targetId);
-  const after = clean(rewrite.text);
+  // Only the summary, which may use any line, has paragraphs.
+  const after = visibleText(rewrite.text, line?.allowed === null);
   const reason = cleanReason(rewrite.reason);
   // Text of blanks alone would empty the line without saying so.
   if (!line || !reason || !/[\p{L}\p{N}]/u.test(after)) return [];

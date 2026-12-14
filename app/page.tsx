@@ -9,6 +9,9 @@ export default function Home() {
       <Link className={buttonVariants({ className: "min-h-11 self-start" })} href="/sign-in">
         Sign in
       </Link>
+      <Link className="flex min-h-11 items-center self-start underline" href="/privacy">
+        Privacy
+      </Link>
     </main>
   );
 }

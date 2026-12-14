@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
@@ -44,6 +45,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
         <Suspense fallback={<PlaceholderRows />}>
           <SignIn searchParams={searchParams} />
         </Suspense>
+        <p className="mx-auto w-full max-w-md px-4">
+          <Link className="inline-flex min-h-11 items-center underline" href="/privacy">
+            Privacy
+          </Link>
+        </p>
       </main>
     </>
   );
