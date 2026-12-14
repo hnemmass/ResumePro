@@ -152,6 +152,15 @@ describe("what is sent to the writing model", () => {
 });
 
 describe("tailorResume", () => {
+  test("writes with the model asked for", async () => {
+    writes(JSON.stringify(written));
+    passes();
+
+    await tailorResume(await newUserId(), POST, profile, { model: SONNET });
+
+    expect(stream.mock.calls[0][0]).toMatchObject({ model: SONNET });
+  });
+
   test("returns checked changes and records both calls", async () => {
     const userId = await newUserId();
 
@@ -173,6 +182,12 @@ describe("tailorResume", () => {
       "fact_check",
       "tailoring",
     ]);
+  });
+
+  test("returns the reply as given and the model that wrote it", async () => {
+    const result = await tailorResume(await newUserId(), POST, profile);
+
+    expect(result).toMatchObject({ ok: true, reply: written, model: OPUS });
   });
 
   test("flags every rewrite when the checker fails", async () => {

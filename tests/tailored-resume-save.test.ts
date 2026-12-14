@@ -1,8 +1,13 @@
 import { afterAll, describe, expect, test } from "vitest";
 import { db } from "@/lib/db/client";
 import { getProfile } from "@/lib/db/profile";
-import { createTailoredResume, getTailoredResume } from "@/lib/db/resumes";
+import {
+  createTailoredResume,
+  getLatestTailoredResume,
+  getTailoredResume,
+} from "@/lib/db/resumes";
 import { profileSchema } from "@/lib/profile/schema";
+import { tailoringReplySchema } from "@/lib/tailoring/schema";
 import type { ProposedChange } from "@/lib/tailoring/changes";
 import { createUserWithData } from "./factories";
 
@@ -98,4 +103,36 @@ describe("createTailoredResume", () => {
       await db.tailoredResume.count({ where: { jobId: owner.job.id } }),
     ).toBe(1);
   });
+});
+
+describe("getLatestTailoredResume", () => {
+  test("gives the newest version of the job, with its changes in order", async () => {
+    const { user, job } = await createUserWithData();
+    await createTailoredResume(user.id, job.id, tailored);
+    const newest = await createTailoredResume(user.id, job.id, tailored);
+
+    const latest = await getLatestTailoredResume(user.id, job.id);
+
+    expect(latest?.id).toBe(newest);
+    expect(latest?.changes.map((row) => row.position)).toEqual([0, 1]);
+  });
+
+  test("gives nothing for another user's job", async () => {
+    const { job } = await createUserWithData();
+    const { user: other } = await createUserWithData();
+
+    expect(await getLatestTailoredResume(other.id, job.id)).toBeNull();
+  });
+});
+
+test("the reply's ids are made storable too", () => {
+  const bad = "b1\u0000\ud800";
+  const reply = tailoringReplySchema.parse({
+    rewrites: [{ targetId: bad, text: "x", sourceIds: [bad], reason: "x" }],
+    bulletOrders: [{ entryId: bad, ids: [bad], reason: "x" }],
+    skillOrder: { ids: [bad], reason: "x" },
+    projectOrder: { ids: [bad], reason: "x" },
+  });
+
+  expect(JSON.stringify(reply)).not.toMatch(/\\u0000|\\ud800/);
 });

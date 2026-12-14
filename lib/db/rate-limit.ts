@@ -5,6 +5,14 @@ import { requireId } from "./require-id";
 export const profileSaveKey = (userId: string) => `profile-save:${userId}`;
 export const profileImportKey = (userId: string) => `profile-import:${userId}`;
 export const jobAnalysisKey = (userId: string) => `job-analysis:${userId}`;
+export const tailoringKey = (userId: string) => `tailoring:${userId}`;
+/** Held while a tailoring is being written. */
+export const tailoringRunKey = (userId: string) => `tailoring-run:${userId}`;
+
+/** Gives back `key` before its window ends. */
+export async function releaseLimit(key: string): Promise<void> {
+  await db.rateLimit.deleteMany({ where: { key: requireId("key", key) } });
+}
 
 /** Counts one use of `key` and says whether it is within `max` for the window. */
 export async function withinLimit(

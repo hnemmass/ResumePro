@@ -4,6 +4,8 @@ import {
   jobAnalysisKey,
   profileImportKey,
   profileSaveKey,
+  tailoringKey,
+  tailoringRunKey,
 } from "./rate-limit";
 import { requireId } from "./require-id";
 import { eraseExpiredQuotaKeys } from "./usage";
@@ -27,6 +29,8 @@ export async function deleteUser(userId: string): Promise<void> {
       profileSaveKey(id),
       profileImportKey(id),
       jobAnalysisKey(id),
+      tailoringKey(id),
+      tailoringRunKey(id),
     ];
     await tx.rateLimit.deleteMany({ where: { key: { in: keys } } });
   });

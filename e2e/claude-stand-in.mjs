@@ -49,10 +49,10 @@ function send(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function contentOf(request) {
+async function bodyOf(request) {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
-  return JSON.parse(Buffer.concat(chunks).toString()).messages[0].content;
+  return JSON.parse(Buffer.concat(chunks).toString());
 }
 
 const reply = (value) => ({
@@ -75,9 +75,60 @@ function analysisOf([profileBlock, , postBlock]) {
   };
 }
 
+const jsonIn = (block, open) => JSON.parse(block.text.slice(block.text.indexOf(open)));
+
+/** A rewrite with a number the profile lacks, and one bullet left out. */
+function tailoringOf([profileBlock]) {
+  const [job] = jsonIn(profileBlock, "{").experience;
+  const [first] = job.bullets;
+  const none = { ids: [], reason: "" };
+  return {
+    rewrites: [
+      {
+        targetId: first.id,
+        text: "Coordinated weekly releases for 40 people.",
+        sourceIds: [first.id],
+        reason: "The post asks for coordination.",
+      },
+    ],
+    bulletOrders: [
+      { entryId: job.id, ids: [first.id], reason: "Keeps what the post asks for." },
+    ],
+    skillOrder: none,
+    projectOrder: none,
+  };
+}
+
+/** The writing call is streamed, so its reply is sent as events. */
+function sendStream(response, value) {
+  const text = JSON.stringify(value);
+  const events = [
+    { type: "message_start", message: { ...MESSAGE, model: "claude-opus-5-5", content: [], stop_reason: null } },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+    { type: "content_block_stop", index: 0 },
+    { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 200 } },
+    { type: "message_stop" },
+  ];
+  response.writeHead(200, { "Content-Type": "text/event-stream" });
+  for (const event of events) {
+    response.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+  }
+  response.end();
+}
+
+/** Passes every rewrite, so that only the code check flags anything. */
+const checksOf = ([, rewrites]) => ({
+  checks: jsonIn(rewrites, "[").map(({ targetId }) => ({ targetId, supported: true, problem: "" })),
+});
+
 createServer(async (request, response) => {
   if (request.method !== "POST") return send(response, 200, { ready: true });
-  const content = await contentOf(request);
+  const { messages, stream } = await bodyOf(request);
+  const content = messages[0].content;
+  if (content[1]?.text?.startsWith("The rewrites:")) {
+    return send(response, 200, reply(checksOf(content)));
+  }
   const isImport = content[0].type === "document";
   // What picks the answer: the uploaded file, or the job post.
   const file = isImport
@@ -91,5 +142,6 @@ createServer(async (request, response) => {
   }
   if (file.includes("OUTAGE")) return send(response, 500, apiError("api_error"));
   if (file.includes("SLOW")) await new Promise((done) => setTimeout(done, SLOW_MS));
+  if (stream) return sendStream(response, tailoringOf(content));
   send(response, 200, reply(isImport ? RESUME : analysisOf(content)));
 }).listen(port);

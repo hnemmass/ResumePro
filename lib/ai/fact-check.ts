@@ -28,7 +28,7 @@ export const FACT_CHECK_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_TOKENS = 8_000;
 const MAX_PROBLEM = 200;
 
-const NOT_CHECKED = "Not checked against your profile. Read it closely.";
+export const NOT_CHECKED = "Not checked against your profile. Read it closely.";
 const NOT_SUPPORTED = "Not supported by its source lines.";
 
 const SYSTEM = `You check rewritten resume lines for claims the person never made.

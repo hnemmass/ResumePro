@@ -6,6 +6,9 @@ const baseURL = `http://localhost:${PORT}`;
 const CLAUDE_PORT = 3101;
 /** The dev server prints sign-in links here, and the tests read them back. */
 export const SERVER_LOG = ".e2e/server.log";
+/** May tailor, one for each project. Deleted at the start of every run. */
+export const tailorEmail = (project: string) => `tailor-${project}@example.test`;
+const PROJECTS = ["desktop", "mobile"];
 
 const databaseUrl =
   process.env.E2E_DATABASE_URL ??
@@ -38,7 +41,7 @@ export default defineConfig({
     },
     {
       // Usage rows outlive their users, and would fill the app's limit over many runs.
-      command: `mkdir -p .e2e && pnpm prisma migrate deploy && echo 'DELETE FROM usage_event;' | pnpm prisma db execute --stdin && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
+      command: `mkdir -p .e2e && pnpm prisma migrate deploy && echo "DELETE FROM usage_event; DELETE FROM \\\"user\\\" WHERE email LIKE 'tailor-%@example.test';" | pnpm prisma db execute --stdin && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
       url: baseURL,
       reuseExistingServer: false,
       timeout: 120_000,
@@ -57,6 +60,7 @@ export default defineConfig({
         TURNSTILE_SECRET_KEY: "",
         ANTHROPIC_API_KEY: "e2e-made-up-key",
         ANTHROPIC_BASE_URL: `http://localhost:${CLAUDE_PORT}`,
+        TAILOR_EMAILS: PROJECTS.map(tailorEmail).join(","),
       },
     },
   ],

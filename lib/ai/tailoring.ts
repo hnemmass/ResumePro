@@ -4,7 +4,10 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { UsageLimit } from "@/lib/db/usage";
 import type { Profile } from "@/lib/profile/schema";
 import { toChanges, type ProposedChange } from "@/lib/tailoring/changes";
-import { tailoringReplySchema } from "@/lib/tailoring/schema";
+import {
+  tailoringReplySchema,
+  type TailoringReply,
+} from "@/lib/tailoring/schema";
 import { callWithinLimits, type ClaudeCall } from "./client";
 import { checkFacts } from "./fact-check";
 import { OPUS, SONNET } from "./pricing";
@@ -38,7 +41,14 @@ Give each change a reason of one short sentence, addressed to the person.`;
 const { type, schema } = zodOutputFormat(tailoringReplySchema);
 
 export type Tailoring =
-  | { ok: true; changes: ProposedChange[] }
+  | {
+      ok: true;
+      changes: ProposedChange[];
+      /** What the model sent, before anything was left out. */
+      reply: TailoringReply;
+      /** The model that answered, which may be the fallback. */
+      model: string;
+    }
   | { ok: false; problem: "empty_profile" };
 
 export function tailoringParams(
@@ -83,7 +93,7 @@ export async function tailorResume(
   userId: string,
   post: string,
   profile: Profile,
-  signal?: AbortSignal,
+  { signal, model }: { signal?: AbortSignal; model?: WritingModel } = {},
 ): Promise<Tailoring> {
   if (!canTailor(profile)) return { ok: false, problem: "empty_profile" };
 
@@ -92,7 +102,7 @@ export async function tailorResume(
       userId,
       purpose: "tailoring",
       limit: TAILORING_LIMIT,
-      params: tailoringParams(post, profile),
+      params: tailoringParams(post, profile, model),
     },
     MAX_INPUT_TOKENS,
     signal,
@@ -100,5 +110,10 @@ export async function tailorResume(
   const reply = readReply(userId, "tailoring", message, tailoringReplySchema);
   const changes = toChanges(reply, profile);
 
-  return { ok: true, changes: await checkFacts(userId, changes, profile) };
+  return {
+    ok: true,
+    changes: await checkFacts(userId, changes, profile),
+    reply,
+    model: message.model,
+  };
 }
