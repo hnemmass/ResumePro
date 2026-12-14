@@ -149,6 +149,11 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 10: Accuracy check, review, gate
 - **Action**: A script that imports made-up sample PDFs and lists any value not in the source. Then `/ecc:code-review`, security review of the upload and prompt, accessibility pass, verification-loop, open PR 2, update docs.
 - **Validate**: verification-loop PASS; nothing invented; you time a real import on the live site: under 5 minutes
+- **Status**: 2026-12-14. `pnpm accuracy` built (stand-in by default, `LIVE=1` pays), the three
+  reviews done and their code and accessibility findings fixed, verification-loop PASS.
+  Still open: the live accuracy run, real resumes, the live timing, PR 2, and two security
+  findings awaiting a decision: deleting an account resets the daily import limit and
+  erases its usage rows (high), and no daily cap across accounts (medium).
 
 ## Validation
 
