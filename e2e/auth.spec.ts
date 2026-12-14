@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { SERVER_LOG } from "../playwright.config";
 import {
   askForLink,
   expectNoSidewaysScroll,
@@ -49,6 +51,15 @@ test("signs up, signs out, signs back in and deletes the account", async ({
   expect(await page.context().cookies()).toEqual([]);
   await page.goto("/account");
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("renders the confirm page without a prerender error", async ({ page }) => {
+  await signIn(page, newEmail());
+
+  // Next only reports it in the dev server's log: the page still works.
+  expect(readFileSync(SERVER_LOG, "utf8")).not.toContain(
+    'Route "/sign-in/confirm": Next.js encountered',
+  );
 });
 
 test("opening the emailed link does not sign in by itself", async ({ page }) => {
