@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useDeferredValue, useLayoutEffect, useState } from "react";
 import { saveProfileAction } from "@/app/profile/actions";
 import { ResumePreview } from "@/components/resume-preview";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { createAutosaver, type SaveState } from "@/lib/profile/autosave";
 import { dropOtherWarnings, setCloseWarning } from "@/lib/profile/close-warning";
@@ -53,6 +55,7 @@ export function ProfileEditor({
     }),
   );
   const hydrated = useHydrated();
+  const router = useRouter();
   // Only matters below 900px, where there is room for one of the two.
   const [view, setView] = useState<View>("edit");
   const previewing = view === "preview";
@@ -72,6 +75,14 @@ export function ProfileEditor({
   const change = (next: Profile) => {
     setProfile(next);
     saver.change(next);
+  };
+
+  // The next screen reads the stored profile, so it is stored first.
+  const saveThenAddJob = async (event: { preventDefault: () => void }) => {
+    if (!saver.hasUnsaved()) return;
+    event.preventDefault();
+    // A failed save keeps the user here, with the message about it.
+    if (await saver.saveNow(profile)) router.push("/jobs/new");
   };
 
   const load = (draft: Profile) => {
@@ -193,15 +204,14 @@ export function ProfileEditor({
               onChange={(languages) => change({ ...profile, languages })}
             />
           </fieldset>
-          {/* Opens with job input in Phase 3. */}
-          <div className="flex flex-col items-start gap-1">
-            <Button type="button" disabled>
-              Add a job
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Adding a job post isn&apos;t ready yet.
-            </p>
-          </div>
+          <Link
+            href="/jobs/new"
+            data-slot="button"
+            className={buttonVariants({ className: "self-start" })}
+            onNavigate={(event) => void saveThenAddJob(event)}
+          >
+            Add a job
+          </Link>
         </div>
       </div>
       <aside

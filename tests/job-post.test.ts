@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { MAX_POST, MIN_POST, readPost } from "@/lib/job/post";
+import { jobName, MAX_POST, MIN_POST, readPost } from "@/lib/job/post";
 
 const ofLength = (length: number) => "a".repeat(length);
 
@@ -38,5 +38,15 @@ describe("readPost", () => {
     const result = readPost(`${ofLength(MIN_POST)}\r\nb\rc`);
 
     expect(result).toEqual({ ok: true, post: `${ofLength(MIN_POST)}\nb\nc` });
+  });
+});
+
+describe("jobName", () => {
+  test.each([
+    [{ title: "Planner", company: "Contoso" }, "Planner, Contoso"],
+    [{ title: "", company: "Contoso" }, "Contoso"],
+    [{ title: "", company: "" }, "Untitled job"],
+  ])("names %o", (job, name) => {
+    expect(jobName(job)).toBe(name);
   });
 });

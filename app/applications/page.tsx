@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
 import { PlaceholderRows } from "@/components/placeholder-rows";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/require-user";
+import { listJobs } from "@/lib/db/jobs";
 import { hasProfile } from "@/lib/db/profile";
+import { jobName } from "@/lib/job/post";
 
 export const metadata: Metadata = { title: "Applications · ResumePro" };
 
@@ -14,10 +17,36 @@ const LINKS = [
   { href: "/account", label: "Account" },
 ] as const;
 
+function JobList({ jobs }: { jobs: Awaited<ReturnType<typeof listJobs>> }) {
+  if (jobs.length === 0) return <p>No applications yet.</p>;
+
+  return (
+    <ul className="flex flex-col divide-y">
+      {jobs.map((job) => (
+        <li key={job.id} className="flex flex-wrap items-center gap-x-4">
+          <Link
+            href={`/jobs/${job.id}`}
+            className="wrap-anywhere mr-auto inline-flex min-h-11 min-w-0 items-center underline"
+          >
+            {jobName(job)}
+          </Link>
+          <time
+            dateTime={job.createdAt.toISOString()}
+            className="text-sm text-muted-foreground"
+          >
+            {job.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          </time>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 async function Applications() {
   const user = await requireUser();
   // A new user starts with the profile: there is nothing to tailor without one.
   if (!(await hasProfile(user.id))) redirect("/profile");
+  const jobs = await listJobs(user.id);
 
   return (
     <>
@@ -25,12 +54,11 @@ async function Applications() {
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-title font-semibold">Applications</h1>
-          <Button disabled>New job</Button>
+          <Link href="/jobs/new" data-slot="button" className={buttonVariants()}>
+            New job
+          </Link>
         </div>
-        <p>No applications yet.</p>
-        <p className="text-sm text-muted-foreground">
-          Adding a job is not available yet.
-        </p>
+        <JobList jobs={jobs} />
       </main>
     </>
   );

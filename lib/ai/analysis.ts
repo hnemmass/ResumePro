@@ -9,8 +9,9 @@ import {
   MAX_REQUIREMENTS,
   type Analysis,
 } from "@/lib/job/schema";
+import { clipName } from "@/lib/job/post";
 import { isBlankProfile } from "@/lib/profile/empty";
-import { MAX_NAME, type Profile } from "@/lib/profile/schema";
+import type { Profile } from "@/lib/profile/schema";
 import { callWithinLimits, type ClaudeCall } from "./client";
 import { HAIKU } from "./pricing";
 import { readReply } from "./reply";
@@ -87,13 +88,9 @@ export function analysisParams(
   };
 }
 
-/** Fit to store and to show: no characters Postgres refuses, and not too long. */
-const clip = (value: string) =>
-  value.replaceAll("\u0000", "").trim().slice(0, MAX_NAME).toWellFormed();
-
 function requirementsOf(reply: Reply, profile: Profile) {
   const claims = reply.requirements
-    .map((claim) => ({ ...claim, id: randomUUID(), text: clip(claim.text) }))
+    .map((claim) => ({ ...claim, id: randomUUID(), text: clipName(claim.text) }))
     .filter((claim) => claim.text)
     .slice(0, MAX_REQUIREMENTS);
 
@@ -127,8 +124,8 @@ export async function analyzeJob(
 
   return {
     ok: true,
-    title: clip(reply.title),
-    company: clip(reply.company),
+    title: clipName(reply.title),
+    company: clipName(reply.company),
     analysis: { version: 1, requirements },
   };
 }

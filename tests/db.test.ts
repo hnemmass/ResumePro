@@ -80,7 +80,7 @@ describe("account deletion", () => {
     expect(await db.usageEvent.count({ where: { userId: null } })).toBe(1);
   });
 
-  test.each(["profile-save", "profile-import"])(
+  test.each(["profile-save", "profile-import", "job-analysis"])(
     "removes the %s counter, which has no foreign key",
     async (name) => {
       const { user } = await createUserWithData();

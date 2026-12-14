@@ -1,0 +1,181 @@
+import { expect, type Page, test } from "@playwright/test";
+import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
+
+giveOwnAddress();
+
+const main = (page: Page) => page.getByRole("main");
+const post = (page: Page) => page.getByLabel("Job post");
+const analyse = (page: Page) => page.getByRole("button", { name: "Analyse job" });
+
+/** The words at the start tell the stand-in how to answer. */
+const jobPost = (words = "") =>
+  `${words} Contoso is hiring a project coordinator. ${"You will run releases. ".repeat(12)}`;
+
+/** A profile with one job, so there is something to compare a post with. */
+async function signInWithProfile(page: Page) {
+  await signIn(page, newEmail());
+  await page.getByRole("button", { name: "Add experience" }).click();
+  const job = page.getByRole("group", { name: "Job 1" });
+  await job.getByLabel("Job title").fill("Coordinator");
+  await job.getByRole("button", { name: "Add bullet" }).click();
+  await job.getByRole("textbox", { name: "Bullet 1" }).fill("Ran weekly releases.");
+  await expect(main(page).getByRole("status")).toHaveText("Saved");
+}
+
+async function openNewJob(page: Page) {
+  await page.getByRole("link", { name: "Add a job" }).click();
+  await expect(page).toHaveURL(/\/jobs\/new$/);
+  await expect(analyse(page)).toBeEnabled();
+}
+
+test("turns a pasted post into an analysis, saved under applications", async ({
+  page,
+}) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+  await expect(main(page)).toContainText("sent to Anthropic");
+  await expectNoSidewaysScroll(page);
+
+  await post(page).fill(jobPost());
+  await analyse(page).press("Enter");
+
+  await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
+  await expect(
+    page.getByRole("heading", { name: "Project coordinator, Contoso" }),
+  ).toBeVisible();
+  const must = page.getByRole("region", { name: "Must have" });
+  await expect(must).toContainText("Met");
+  await expect(must).toContainText("From your profile: Ran weekly releases.");
+  const nice = page.getByRole("region", { name: "Nice to have" });
+  await expect(nice).toContainText("Missing");
+  await expect(nice.getByRole("link", { name: "Add it to your profile" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: "Analyse again" }).click();
+  await expect(main(page).getByRole("status")).toContainText("Updated");
+
+  await page.getByRole("link", { name: "Applications" }).click();
+  await page.getByRole("link", { name: "Project coordinator, Contoso" }).click();
+  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Applications" }).click();
+  await page.getByRole("link", { name: "New job" }).click();
+  // The last post is not left in the form.
+  await expect(post(page)).toHaveValue("");
+});
+
+test("says why a post cannot be analysed, and keeps the text", async ({ page }) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+
+  await post(page).fill("Hiring.");
+  await analyse(page).click();
+  await expect(main(page).getByRole("alert")).toContainText("at least 200");
+  await expect(post(page)).toHaveValue("Hiring.");
+
+  await post(page).fill(jobPost("NOTAJOB"));
+  await analyse(page).click();
+  await expect(main(page).getByRole("alert")).toContainText("job post");
+  await expect(post(page)).toHaveValue(jobPost("NOTAJOB"));
+
+  await post(page).fill(jobPost("OUTAGE"));
+  await analyse(page).click();
+  await expect(main(page).getByRole("alert")).toContainText("couldn't analyse");
+});
+
+test("asks for a profile before a post", async ({ page }) => {
+  await signIn(page, newEmail());
+
+  await openNewJobLink(page);
+
+  await expect(main(page)).toContainText("Your profile is empty");
+  await expect(post(page)).toHaveCount(0);
+});
+
+async function openNewJobLink(page: Page) {
+  await page.getByRole("link", { name: "Add a job" }).click();
+  await expect(page).toHaveURL(/\/jobs\/new$/);
+}
+
+test("keeps a job to its owner", async ({ page, browser }) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+  await post(page).fill(jobPost());
+  await analyse(page).click();
+  await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
+  const address = page.url();
+
+  const other = await (await browser.newContext()).newPage();
+  await other.setExtraHTTPHeaders({ "x-forwarded-for": "10.9.8.7" });
+  await signIn(other, newEmail());
+  await other.goto(address);
+
+  await expect(other.getByText("Ran weekly releases.")).toHaveCount(0);
+  await expect(other.getByText(/could not be found/i)).toBeVisible();
+});
+
+test("saves what was just typed before comparing a job with it", async ({ page }) => {
+  await signIn(page, newEmail());
+  await page.getByRole("button", { name: "Add skill" }).click();
+  await page.getByRole("textbox", { name: "Skill 1" }).fill("Ticketing");
+
+  // Clicked straight away, before the autosave has run.
+  await openNewJobLink(page);
+
+  await expect(post(page)).toBeVisible();
+});
+
+test("does not pull the user back once they have left", async ({ page }) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+  await post(page).fill(jobPost("SLOW"));
+  await analyse(page).click();
+  await expect(main(page).getByRole("status")).toHaveText("Reading the post");
+
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  // Longer than the stand-in takes to answer.
+  await page.waitForTimeout(8_000);
+  await expect(page).toHaveURL(/\/profile$/);
+
+  await openNewJobLink(page);
+  await page.getByRole("link", { name: "See the analysis" }).click();
+  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+});
+
+test("drops an old message once the page is left", async ({ page }) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+  await post(page).fill(jobPost());
+  await analyse(page).click();
+  await page.getByRole("button", { name: "Analyse again" }).click();
+  await expect(main(page).getByRole("status")).toContainText("Updated");
+  // Still on the button, so a keyboard user carries on from here.
+  await expect(page.getByRole("button", { name: "Analyse again" })).toBeFocused();
+
+  await page.getByRole("link", { name: "Add it to your profile" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.goBack();
+
+  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+  await expect(main(page).getByRole("status")).not.toContainText("Updated");
+});
+
+test("stops calling a requirement met once its source is gone", async ({ page }) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+  await post(page).fill(jobPost());
+  await analyse(page).click();
+  const must = page.getByRole("region", { name: "Must have" });
+  await expect(must).toContainText("Met");
+  const address = page.url();
+
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  const job = page.getByRole("group", { name: "Job 1" });
+  await job.getByRole("textbox", { name: "Bullet 1" }).fill("");
+  await job.getByRole("button", { name: "Remove bullet 1" }).click();
+  await expect(main(page).getByRole("status")).toHaveText("Saved");
+  await page.goto(address);
+
+  await expect(must).toContainText("Unclear");
+});
