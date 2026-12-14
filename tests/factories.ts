@@ -52,6 +52,8 @@ export async function createUserWithData() {
       changes: {
         create: {
           position: 0,
+          kind: "REWRITE",
+          targetId: "b1",
           before: "Responsible for releases",
           after: "Coordinated releases",
           reason: "The post asks for release coordination",
