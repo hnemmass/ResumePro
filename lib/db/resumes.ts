@@ -19,6 +19,18 @@ export async function getTailoredResume(userId: string, resumeId: string) {
   });
 }
 
+/** The job's newest version, or null, also for someone else's job. */
+export async function getLatestTailoredResume(userId: string, jobId: string) {
+  return db.tailoredResume.findFirst({
+    where: {
+      jobId: requireId("jobId", jobId),
+      job: { userId: requireId("userId", userId) },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: { changes: { orderBy: { position: "asc" } } },
+  });
+}
+
 type NewTailoredResume = {
   /** The profile as it was tailored. The base profile is never written here. */
   snapshot: Profile;

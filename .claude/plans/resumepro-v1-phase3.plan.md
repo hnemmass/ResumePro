@@ -3,7 +3,7 @@
 **Source PRD**: `.claude/prds/resumepro-v1.prd.md`
 **Selected Milestone**: 3, Analysis and tailoring
 **Complexity**: Large
-**Status**: APPROVED 2026-12-14, with the recommendation on all four decisions. PR A (tasks 1 to 3) built 2026-12-14; the form uses a server action, not an API route.
+**Status**: APPROVED 2026-12-14, with the recommendation on all four decisions. PR A (tasks 1 to 3) built 2026-12-14; the form uses a server action, not an API route. PR B (tasks 4 to 8) built 2026-12-14; task 8 adds one tailoring at a time per person.
 
 ## Summary
 

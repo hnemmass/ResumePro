@@ -6,20 +6,22 @@
 import { z } from "zod";
 import { storable } from "@/lib/profile/schema";
 
+// The ids are the model's words too, and the whole reply is stored.
+
 /** Ids of one list, in their new order. Empty leaves the list as it is. */
-const order = z.object({ ids: z.array(z.string()), reason: storable });
+const order = z.object({ ids: z.array(storable), reason: storable });
 
 /** A closed shape, as structured output handles best. Checked after. */
 export const tailoringReplySchema = z.object({
   rewrites: z.array(
     z.object({
-      targetId: z.string(),
+      targetId: storable,
       text: storable,
-      sourceIds: z.array(z.string()),
+      sourceIds: z.array(storable),
       reason: storable,
     }),
   ),
-  bulletOrders: z.array(order.extend({ entryId: z.string() })),
+  bulletOrders: z.array(order.extend({ entryId: storable })),
   skillOrder: order,
   projectOrder: order,
 });

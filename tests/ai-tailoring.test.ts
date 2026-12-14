@@ -175,6 +175,12 @@ describe("tailorResume", () => {
     ]);
   });
 
+  test("returns the reply as given and the model that wrote it", async () => {
+    const result = await tailorResume(await newUserId(), POST, profile);
+
+    expect(result).toMatchObject({ ok: true, reply: written, model: OPUS });
+  });
+
   test("flags every rewrite when the checker fails", async () => {
     create.mockRejectedValue(new Error("down"));
 

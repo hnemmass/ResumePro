@@ -3,16 +3,22 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
 import { AnalyzeAgain } from "@/components/job/analyze-again";
+import { ChangeList } from "@/components/job/change-list";
 import { Requirements } from "@/components/job/requirements";
+import { TailorButton } from "@/components/job/tailor-button";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { PreviewSplit } from "@/components/preview-split";
 import { requireUser } from "@/lib/auth/require-user";
 import { getJob } from "@/lib/db/jobs";
 import { getProfile } from "@/lib/db/profile";
+import { getLatestTailoredResume } from "@/lib/db/resumes";
 import { jobName } from "@/lib/job/post";
 import { analysisSchema, checkSources } from "@/lib/job/schema";
 import { sourceLines } from "@/lib/job/sources";
 import { emptyProfile } from "@/lib/profile/empty";
+import { profileSchema } from "@/lib/profile/schema";
+import { mayTailor } from "@/lib/tailoring/access";
+import { reviewChanges } from "@/lib/tailoring/review";
 
 export const metadata: Metadata = { title: "Analysis · ResumePro" };
 
@@ -32,6 +38,9 @@ async function Job({ params }: { params: PageProps<"/jobs/[id]">["params"] }) {
 
   const profile = (await getProfile(user.id))?.data ?? emptyProfile();
   const analysis = analysisSchema.safeParse(job.analysis);
+  const tailored = await getLatestTailoredResume(user.id, job.id);
+  // The profile as it was then, which the changes point into.
+  const snapshot = profileSchema.safeParse(tailored?.profileSnapshot);
 
   return (
     <>
@@ -48,9 +57,23 @@ async function Job({ params }: { params: PageProps<"/jobs/[id]">["params"] }) {
           <p>This job has no analysis yet.</p>
         )}
         <AnalyzeAgain key={job.id} jobId={job.id} ownerId={user.id} />
-        <p className="text-sm text-muted-foreground">
-          Tailoring your resume to this job isn&apos;t available yet.
-        </p>
+        {mayTailor(user) ? (
+          <TailorButton
+            key={`tailor-${job.id}`}
+            jobId={job.id}
+            ownerId={user.id}
+            again={tailored !== null}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Tailoring your resume to this job isn&apos;t available yet.
+          </p>
+        )}
+        {tailored ? (
+          <ChangeList
+            changes={reviewChanges(tailored.changes, snapshot.data ?? null)}
+          />
+        ) : null}
       </PreviewSplit>
     </>
   );
