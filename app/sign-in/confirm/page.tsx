@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -14,6 +15,8 @@ async function Confirm({
   searchParams,
 }: Pick<PageProps<"/sign-in/confirm">, "searchParams">) {
   const { token } = await searchParams;
+  // The lookup reads the clock, which only a request may do.
+  await io();
   const email =
     typeof token === "string" && token ? await pendingLinkEmail(token) : null;
   // A used or expired link has nothing to confirm.
