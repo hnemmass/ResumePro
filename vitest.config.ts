@@ -22,6 +22,9 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: "test-client-secret",
       // The SDK is mocked. This keeps a real key in the shell out of tests.
       ANTHROPIC_API_KEY: "test-only-key",
+      // Tests that need these set their own.
+      TAILOR_EMAILS: "",
+      FREE_RESUME_SECRET: "",
     },
     coverage: {
       provider: "v8",

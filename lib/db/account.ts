@@ -1,3 +1,4 @@
+import { log } from "@/lib/log";
 import { db } from "./client";
 import {
   jobAnalysisKey,
@@ -30,4 +31,27 @@ export async function deleteUser(userId: string): Promise<void> {
     await tx.rateLimit.deleteMany({ where: { key: { in: keys } } });
   });
   await eraseExpiredQuotaKeys();
+}
+
+/** Longer than any window a request is counted over. */
+const COUNT_KEPT_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Erases expired sessions and old request counts, both of which hold IP
+ * addresses and are otherwise left behind. Never throws: what it misses, the
+ * next run takes. False when it failed.
+ */
+export async function eraseExpiredSignInRecords(): Promise<boolean> {
+  try {
+    const now = Date.now();
+    await db.session.deleteMany({ where: { expiresAt: { lt: new Date(now) } } });
+    await db.rateLimit.deleteMany({
+      where: { lastRequest: { lt: BigInt(now - COUNT_KEPT_MS) } },
+    });
+    return true;
+  } catch (error) {
+    const cause = error instanceof Error ? error.name : "unknown";
+    log.error("expired sign-in records not erased", { cause });
+    return false;
+  }
 }

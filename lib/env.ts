@@ -27,6 +27,13 @@ const envSchema = z.object({
   TURNSTILE_SECRET_KEY: pasted,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: pasted,
   CRON_SECRET: pasted,
+  // Who may tailor before export exists: email addresses, comma separated.
+  TAILOR_EMAILS: pasted,
+  // Scrambles the address kept when the free resume is used. Used for nothing else.
+  FREE_RESUME_SECRET: z.preprocess(
+    (value) => (typeof value === "string" ? value.trim() || undefined : value),
+    z.string().min(MIN_SECRET_LENGTH).optional(),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -41,6 +48,7 @@ const PRODUCTION_ONLY = [
   "TURNSTILE_SECRET_KEY",
   "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
   "CRON_SECRET",
+  "FREE_RESUME_SECRET",
 ] as const;
 
 function invalid(names: readonly unknown[]): Error {

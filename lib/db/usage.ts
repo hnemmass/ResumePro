@@ -29,7 +29,7 @@ type Reservation = {
 const GMAIL_DOMAINS = ["gmail.com", "googlemail.com"];
 
 /** Capitals and a `+tag` reach the same inbox, and at Gmail so do dots. */
-function inboxOf(email: string): string {
+export function inboxOf(email: string): string {
   const [name, domain] = email.trim().toLowerCase().split("@");
   const untagged = name.split("+")[0];
   return GMAIL_DOMAINS.includes(domain)

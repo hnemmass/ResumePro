@@ -62,6 +62,72 @@ describe("the daily cleanup", () => {
     expect(await keyOf(recent)).toBe("made-up-key");
   });
 
+  test("erases free-resume records over 24 months old", async () => {
+    const usedAt = new Date(Date.now() - 800 * DAY_MS);
+    await db.freeResume.create({ data: { emailKey: "old-made-up", usedAt } });
+
+    await call(`Bearer ${SECRET}`);
+
+    expect(await db.freeResume.count()).toBe(0);
+  });
+
+  test("still erases the keys when the other erase fails", async () => {
+    vi.spyOn(db.freeResume, "deleteMany").mockRejectedValueOnce(
+      new Error("down"),
+    );
+    const old = await rowAged(DAY_MS + 1000);
+
+    const response = await call(`Bearer ${SECRET}`);
+
+    expect(response.status).toBe(500);
+    expect(await keyOf(old)).toBeNull();
+  });
+
+  test("erases expired sessions, which hold an IP address", async () => {
+    const { user } = await createUserWithData();
+    await db.session.create({
+      data: {
+        id: "expired-session",
+        userId: user.id,
+        token: "expired-made-up-token",
+        expiresAt: new Date(Date.now() - 1000),
+        ipAddress: "203.0.113.7",
+      },
+    });
+
+    await call(`Bearer ${SECRET}`);
+
+    const left = await db.session.findMany({ where: { userId: user.id } });
+    expect(left.map((session) => session.id)).not.toContain("expired-session");
+    expect(left).toHaveLength(1);
+  });
+
+  test("erases request counts that are over a day old", async () => {
+    const counted = (id: string, ageMs: number) =>
+      db.rateLimit.create({
+        data: {
+          id,
+          key: `203.0.113.7|/${id}`,
+          count: 1,
+          lastRequest: BigInt(Date.now() - ageMs),
+        },
+      });
+    await db.rateLimit.deleteMany();
+    await counted("old", DAY_MS + 1000);
+    await counted("recent", 1000);
+
+    await call(`Bearer ${SECRET}`);
+
+    const left = await db.rateLimit.findMany();
+    expect(left.map((row) => row.id)).toEqual(["recent"]);
+  });
+
+  test("says so when old sign-in records are not erased", async () => {
+    vi.spyOn(db.session, "deleteMany").mockRejectedValueOnce(new Error("down"));
+
+    expect((await call(`Bearer ${SECRET}`)).status).toBe(500);
+  });
+
   test.each([
     ["no secret", undefined],
     ["the wrong secret", "Bearer not-the-secret"],

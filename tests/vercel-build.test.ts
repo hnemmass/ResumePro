@@ -22,6 +22,7 @@ const live = {
   TURNSTILE_SECRET_KEY: "key",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "key",
   CRON_SECRET: "made-up-cron-secret",
+  FREE_RESUME_SECRET: "made-up-free-resume-secret-32-chars-x",
 };
 
 describe("build on Vercel", () => {
@@ -41,6 +42,7 @@ describe("build on Vercel", () => {
     "TURNSTILE_SECRET_KEY",
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
     "CRON_SECRET",
+    "FREE_RESUME_SECRET",
     "DIRECT_URL",
   ])("stops a production build before any step without %s", (name) => {
     expect(() => buildSteps({ ...live, [name]: "" })).toThrow(name);

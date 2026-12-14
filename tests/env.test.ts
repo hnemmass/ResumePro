@@ -17,6 +17,7 @@ const production = {
   TURNSTILE_SECRET_KEY: "key",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "key",
   CRON_SECRET: "made-up-cron-secret",
+  FREE_RESUME_SECRET: "made-up-free-resume-secret-32-chars-x",
 };
 
 describe("parseEnv", () => {
@@ -50,6 +51,18 @@ describe("parseEnv", () => {
     const env = parseEnv({ ...valid, CRON_SECRET: "made-up-secret\n" });
 
     expect(env.CRON_SECRET).toBe("made-up-secret");
+  });
+
+  test("rejects a free-resume secret that is too short", () => {
+    expect(() =>
+      parseEnv({ ...valid, FREE_RESUME_SECRET: "short" }),
+    ).toThrow(/FREE_RESUME_SECRET/);
+  });
+
+  test("reads the list of who may tailor", () => {
+    const env = parseEnv({ ...valid, TAILOR_EMAILS: "sam@example.test\n" });
+
+    expect(env.TAILOR_EMAILS).toBe("sam@example.test");
   });
 
   test("never puts the rejected value in the error", () => {
@@ -95,6 +108,7 @@ describe("assertProductionEnv", () => {
     "TURNSTILE_SECRET_KEY",
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
     "CRON_SECRET",
+    "FREE_RESUME_SECRET",
   ])("stops a production server without %s", (name) => {
     const env = parseEnv({ ...production, [name]: undefined });
 
