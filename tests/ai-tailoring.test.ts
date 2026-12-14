@@ -152,6 +152,15 @@ describe("what is sent to the writing model", () => {
 });
 
 describe("tailorResume", () => {
+  test("writes with the model asked for", async () => {
+    writes(JSON.stringify(written));
+    passes();
+
+    await tailorResume(await newUserId(), POST, profile, { model: SONNET });
+
+    expect(stream.mock.calls[0][0]).toMatchObject({ model: SONNET });
+  });
+
   test("returns checked changes and records both calls", async () => {
     const userId = await newUserId();
 

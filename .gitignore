@@ -37,6 +37,9 @@ yarn-error.log*
 # local tool state
 .ecc/
 
+# tailoring reports, which quote profiles and job posts
+/.eval/
+
 # generated Prisma client
 /lib/generated/
 

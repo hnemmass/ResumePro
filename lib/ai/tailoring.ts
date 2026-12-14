@@ -93,7 +93,7 @@ export async function tailorResume(
   userId: string,
   post: string,
   profile: Profile,
-  signal?: AbortSignal,
+  { signal, model }: { signal?: AbortSignal; model?: WritingModel } = {},
 ): Promise<Tailoring> {
   if (!canTailor(profile)) return { ok: false, problem: "empty_profile" };
 
@@ -102,7 +102,7 @@ export async function tailorResume(
       userId,
       purpose: "tailoring",
       limit: TAILORING_LIMIT,
-      params: tailoringParams(post, profile),
+      params: tailoringParams(post, profile, model),
     },
     MAX_INPUT_TOKENS,
     signal,
