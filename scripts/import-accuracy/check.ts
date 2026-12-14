@@ -12,8 +12,8 @@ const DATE_KEYS = ["start", "end", "date"];
 /** "Now" and the like count only at the end of a range: "- now", "to current". */
 const ONGOING =
   /(?<!\p{L})(present|ongoing|to date)(?!\p{L})|(-|(?<!\p{L})to) ?(now|today|current|currently)(?!\p{L})/u;
-/** Written by the importer before a date the profile cannot hold. */
-const DATE_LABEL = /^Date for [^:]*: /;
+/** The importer's or the model's own words before what was copied. */
+const LINE_LABEL = /^[^:]{1,60}: /;
 
 const normalise = (value: string) =>
   value
@@ -83,9 +83,10 @@ export function inventedValues(
   result: ImportedResume,
   source: string,
 ): Finding[] {
-  // These lines join a heading to its text, so only their words are checked.
+  // These lines are not stored. They put a label before copied text, so only
+  // the words after it are checked.
   const lines = result.notImported.flatMap((line, index) => {
-    const words = line.replace(DATE_LABEL, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+    const words = line.replace(LINE_LABEL, "").match(/[\p{L}\p{N}]+/gu) ?? [];
     return words.every((word) => contains(source, word))
       ? []
       : [{ field: `notImported.${index}`, value: line }];

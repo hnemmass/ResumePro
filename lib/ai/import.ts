@@ -21,7 +21,12 @@ import {
 } from "./client";
 import { HAIKU } from "./pricing";
 
-const IMPORT_LIMIT: UsageLimit = { max: 5, windowMs: 24 * 60 * 60 * 1000 };
+/** Five a day for each person, and a hundred for everyone together. */
+const IMPORT_LIMIT: UsageLimit = {
+  max: 5,
+  appMax: 100,
+  windowMs: 24 * 60 * 60 * 1000,
+};
 /** Room for a long resume and the thinking before it. */
 const MAX_OUTPUT_TOKENS = 16_000;
 /** Well over a long LinkedIn export, so that one upload cannot cost much. */
@@ -266,9 +271,8 @@ export async function importResume(
   signal?: AbortSignal,
 ): Promise<ImportedResume> {
   // Before the file is sent anywhere, the count included.
-  if (await usageLimitReached(userId, "import", IMPORT_LIMIT)) {
-    throw new AiError("limit");
-  }
+  const reached = await usageLimitReached(userId, "import", IMPORT_LIMIT);
+  if (reached) throw new AiError(reached);
   const call = { userId, purpose: "import" as const, params: importParams(pdf) };
   if ((await countInputTokens(call, signal)) > MAX_INPUT_TOKENS) {
     throw new AiError("too_long");

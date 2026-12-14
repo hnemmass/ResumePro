@@ -128,6 +128,15 @@ describe("inventedValues", () => {
     ]);
   });
 
+  // Lines seen in a live run: the label is the model's, the rest is copied.
+  test.each([
+    "Headline: Project planner",
+    "Location (Contoso): sam@example.test",
+    "Duration (Contoso): 12 releases",
+  ])("ignores the label on the line %s", (line) => {
+    expect(inventedValues(imported({}, [line]), SOURCE)).toEqual([]);
+  });
+
   test("ignores the label the importer puts before a date it could not read", () => {
     const result = imported({}, ["Date for Project planner: 2018"]);
 

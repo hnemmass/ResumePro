@@ -37,7 +37,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `mkdir -p .e2e && pnpm prisma migrate deploy && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
+      // Usage rows outlive their users, and would fill the app's limit over many runs.
+      command: `mkdir -p .e2e && pnpm prisma migrate deploy && echo 'DELETE FROM usage_event;' | pnpm prisma db execute --stdin && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
       url: baseURL,
       reuseExistingServer: false,
       timeout: 120_000,

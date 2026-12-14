@@ -161,9 +161,12 @@ model Change {
   @@map("change")
 }
 
+// Kept when the account goes, so that deleting it resets no limit and no cost.
 model UsageEvent {
   id               String   @id @default(cuid())
-  userId           String
+  userId           String?
+  // Stands for the email address while a limit needs it, then is erased.
+  quotaKey         String?
   purpose          String
   model            String
   inputTokens      Int
@@ -172,8 +175,10 @@ model UsageEvent {
   cacheWriteTokens Int      @default(0)
   costUsd          Decimal  @db.Decimal(12, 6)
   createdAt        DateTime @default(now())
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  @@index([quotaKey, createdAt])
+  @@index([purpose, createdAt])
   @@map("usage_event")
 }

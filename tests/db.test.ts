@@ -59,6 +59,7 @@ describe("sign-in accounts", () => {
 describe("account deletion", () => {
   test("removes every row the user owns and no one else's", async () => {
     await db.user.deleteMany();
+    await db.usageEvent.deleteMany();
     const gone = await createUserWithData();
     await createUserWithData();
 
@@ -74,7 +75,9 @@ describe("account deletion", () => {
       db.change.count(),
       db.usageEvent.count(),
     ]);
-    expect(counts).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+    // Usage rows stay, with no user, so that limits and costs survive.
+    expect(counts).toEqual([1, 1, 1, 1, 1, 1, 1, 2]);
+    expect(await db.usageEvent.count({ where: { userId: null } })).toBe(1);
   });
 
   test.each(["profile-save", "profile-import"])(
@@ -92,11 +95,14 @@ describe("account deletion", () => {
     },
   );
 
-  test("every foreign key cascades, so new tables are not left behind", async () => {
-    const rules = await db.$queryRaw<{ delete_rule: string }[]>`
-      SELECT delete_rule FROM information_schema.referential_constraints`;
+  test("every foreign key but usage cascades, so new tables are not left behind", async () => {
+    const rules = await db.$queryRaw<{ name: string; delete_rule: string }[]>`
+      SELECT constraint_name AS name, delete_rule
+      FROM information_schema.referential_constraints`;
 
     expect(rules.length).toBeGreaterThan(0);
-    expect(rules.filter((rule) => rule.delete_rule !== "CASCADE")).toEqual([]);
+    expect(rules.filter((rule) => rule.delete_rule !== "CASCADE")).toEqual([
+      { name: "usage_event_userId_fkey", delete_rule: "SET NULL" },
+    ]);
   });
 });

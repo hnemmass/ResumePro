@@ -151,9 +151,13 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 - **Validate**: verification-loop PASS; nothing invented; you time a real import on the live site: under 5 minutes
 - **Status**: 2026-12-14. `pnpm accuracy` built (stand-in by default, `LIVE=1` pays), the three
   reviews done and their code and accessibility findings fixed, verification-loop PASS.
-  Still open: the live accuracy run, real resumes, the live timing, PR 2, and two security
-  findings awaiting a decision: deleting an account resets the daily import limit and
-  erases its usage rows (high), and no daily cap across accounts (medium).
+  Then fixed: usage rows outlive their account and a scrambled email keeps the daily limit,
+  and everyone together gets 100 imports a day (migration `usage_survives_deletion`).
+  Live accuracy run made once: 4 samples, about $0.003, no profile field invented or lost,
+  the hidden instruction not obeyed. It flagged five "not imported" lines for their labels;
+  the checker was fixed for that and not rerun live.
+  Still open: real resumes, the live timing, PR 2, a daily job to erase expired keys (now
+  done at the next import or deletion), and a sign-up bot check (20 accounts fill the cap).
 
 ## Validation
 

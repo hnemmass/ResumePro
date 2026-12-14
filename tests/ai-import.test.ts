@@ -74,7 +74,8 @@ const reads = (extracted: object) => replyWith(JSON.stringify(extracted));
 
 async function newUserId(): Promise<string> {
   const { user } = await createUserWithData();
-  await db.usageEvent.deleteMany({ where: { userId: user.id } });
+  // Every row counts towards the limit for the whole app.
+  await db.usageEvent.deleteMany();
   return user.id;
 }
 

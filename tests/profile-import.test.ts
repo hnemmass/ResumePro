@@ -93,7 +93,8 @@ function requestOf(
 
 async function signIn(): Promise<string> {
   const { user } = await createUserWithData();
-  await db.usageEvent.deleteMany({ where: { userId: user.id } });
+  // Every row counts towards the limit for the whole app.
+  await db.usageEvent.deleteMany();
   current.user = { id: user.id };
   return user.id;
 }
@@ -380,6 +381,25 @@ describe("an upload that Claude cannot take", () => {
     expect(create).not.toHaveBeenCalled();
     // Nor is the file sent to be counted.
     expect(countTokens).not.toHaveBeenCalled();
+  });
+
+  test("is refused once everyone together has had a hundred", async () => {
+    const userId = await signIn();
+    const { user: others } = await createUserWithData();
+    await db.usageEvent.createMany({
+      data: Array.from({ length: 100 }, () => ({
+        userId: others.id,
+        purpose: "import",
+        model: "test-model",
+        inputTokens: 1,
+        outputTokens: 1,
+        costUsd: 0,
+      })),
+    });
+
+    await expectRefused(await upload(), 429, /limit for everyone/);
+    expect(countTokens).not.toHaveBeenCalled();
+    await expect(rowsOf(userId)).resolves.toEqual([]);
   });
 
   test.each([

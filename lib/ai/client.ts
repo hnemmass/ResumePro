@@ -22,6 +22,7 @@ export type AiFailure =
   | "cut_off"
   | "too_long"
   | "over_limits"
+  | "busy"
   | "unreadable"
   | "failed";
 
@@ -153,21 +154,21 @@ export async function countInputTokens(
 }
 
 /**
- * The only way to pay for a call to Claude: it holds the per-user limit and writes a usage
+ * The only way to pay for a call to Claude: it holds the usage limits and writes a usage
  * row for every call. A call with no reply shows no cost, though it may be billed. A refused or cut-off reply is an error.
  */
 export async function callClaude(call: ClaudeCall): Promise<Anthropic.Message> {
   const sdk = createSdk();
-  const usageId = await reserveUsage({
+  const reservation = await reserveUsage({
     userId: call.userId,
     purpose: call.purpose,
     model: call.params.model,
     limit: call.limit,
   });
-  if (!usageId) throw new AiError("limit");
+  if ("reached" in reservation) throw new AiError(reservation.reached);
 
   const message = await send(sdk, call);
-  await record(call, usageId, message.usage);
+  await record(call, reservation.usageId, message.usage);
 
   const { stop_reason: stop } = message;
   if (stop === "refusal") throw new AiError("refused");

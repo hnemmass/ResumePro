@@ -1,11 +1,13 @@
 import { db } from "./client";
 import { profileImportKey, profileSaveKey } from "./rate-limit";
 import { requireId } from "./require-id";
+import { eraseExpiredQuotaKeys } from "./usage";
 import { holdsEmail } from "./verification";
 
 /**
- * Removes the user; the database cascades to everything they own. Unused
- * sign-in links are not tied to the user row but do hold the email address.
+ * Removes the user; the database cascades to everything they own, but keeps
+ * the usage rows with no user on them. Unused sign-in links are not tied to
+ * the user row but do hold the email address.
  */
 export async function deleteUser(userId: string): Promise<void> {
   const id = requireId("userId", userId);
@@ -19,4 +21,5 @@ export async function deleteUser(userId: string): Promise<void> {
     const keys = [profileSaveKey(id), profileImportKey(id)];
     await tx.rateLimit.deleteMany({ where: { key: { in: keys } } });
   });
+  await eraseExpiredQuotaKeys();
 }

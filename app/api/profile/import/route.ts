@@ -36,6 +36,10 @@ const AI_REFUSALS: Record<AiFailure, Refusal> = {
     status: 429,
     error: "You've used your 5 imports in the last 24 hours. Try again later.",
   },
+  busy: {
+    status: 429,
+    error: "Import has reached its daily limit for everyone. Try again later.",
+  },
   too_long: {
     status: 422,
     error: "That file is too long to import. Upload just your resume.",
