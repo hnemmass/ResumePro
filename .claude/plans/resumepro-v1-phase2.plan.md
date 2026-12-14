@@ -122,12 +122,14 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 - **Validate**: Unit tests for cost, limit and failure paths with a mocked client; one live call with your key
 - **Status**: built 2026-12-13. The live call is **not done**: the key is added after the
   rest of the import work, and the call is made then.
+  Done 2026-12-13: one real import of a made-up one-page PDF through `importResume` cost
+  $0.00043 (3,490 input and 161 output tokens) and copied every value without adding any.
 
 ### Task 7: Extraction
 - **Action**: `lib/ai/import.ts`: prompt (copy, never infer or improve), output schema, mapping to a profile.
 - **Validate**: Tests: missing values stay empty, ids are unique, over-long output is rejected
-- **Status**: built 2026-12-13, tested with a mocked client. No live call yet: how well
-  Haiku follows the prompt is checked once the key is in (task 10).
+- **Status**: built 2026-12-13, tested with a mocked client. One live call so far
+  (see task 6); accuracy on real resumes is still task 10.
 
 ### Task 8: Upload route
 - **Action**: The six steps under Design.
@@ -139,10 +141,23 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 9: Upload screen
 - **Action**: Upload card, progress with Cancel, replace confirmation, "not imported" list, a line saying the file is sent to Anthropic to be read. An unreadable PDF leaves the form as it was.
 - **Validate**: Playwright against the stand-in API: import, cancel, failure
+- **Status**: built 2026-12-13, tested against `e2e/claude-stand-in.mjs`.
+  Also: the profile is saved before the file is sent (no import if that fails), the route
+  refuses an upload from another account's screen, and closing the tab while a file is
+  being read asks first. The "not imported" list is lost on reload.
 
 ### Task 10: Accuracy check, review, gate
 - **Action**: A script that imports made-up sample PDFs and lists any value not in the source. Then `/ecc:code-review`, security review of the upload and prompt, accessibility pass, verification-loop, open PR 2, update docs.
 - **Validate**: verification-loop PASS; nothing invented; you time a real import on the live site: under 5 minutes
+- **Status**: 2026-12-14. `pnpm accuracy` built (stand-in by default, `LIVE=1` pays), the three
+  reviews done and their code and accessibility findings fixed, verification-loop PASS.
+  Then fixed: usage rows outlive their account and a scrambled email keeps the daily limit,
+  and everyone together gets 100 imports a day (migration `usage_survives_deletion`).
+  Live accuracy run made once: 4 samples, about $0.003, no profile field invented or lost,
+  the hidden instruction not obeyed. It flagged five "not imported" lines for their labels;
+  the checker was fixed for that and not rerun live.
+  Still open: real resumes, the live timing, PR 2, a daily job to erase expired keys (now
+  done at the next import or deletion), and a sign-up bot check (20 accounts fill the cap).
 
 ## Validation
 

@@ -6,6 +6,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { usageLimitReached, type UsageLimit } from "@/lib/db/usage";
 import { log } from "@/lib/log";
+import { isBlankProfile } from "@/lib/profile/empty";
 import {
   MAX_TEXT,
   partialDate,
@@ -20,7 +21,12 @@ import {
 } from "./client";
 import { HAIKU } from "./pricing";
 
-const IMPORT_LIMIT: UsageLimit = { max: 5, windowMs: 24 * 60 * 60 * 1000 };
+/** Five a day for each person, and a hundred for everyone together. */
+const IMPORT_LIMIT: UsageLimit = {
+  max: 5,
+  appMax: 100,
+  windowMs: 24 * 60 * 60 * 1000,
+};
 /** Room for a long resume and the thinking before it. */
 const MAX_OUTPUT_TOKENS = 16_000;
 /** Well over a long LinkedIn export, so that one upload cannot cost much. */
@@ -122,12 +128,17 @@ function optionalDate<K extends string>(key: K, value: string) {
   return optional(key, isDate(value) ? value : "");
 }
 
+/** An end with a year in it means the job is over, even if it cannot be read. */
+const isOngoing = ({ current, end }: { current: boolean; end: string }) =>
+  current && !/\d{4}/.test(end);
+
 /** Dates in a form the profile cannot hold are shown to the user, not guessed. */
 function unreadDates(reply: Reply): string[] {
   const written: [string, string[]][] = [
     ...reply.experience.map((job): [string, string[]] => [
       job.title || job.company,
-      [job.start, job.end],
+      // "Present" is kept as `current`, so it was not left out.
+      isOngoing(job) ? [job.start] : [job.start, job.end],
     ]),
     ...reply.education.map((entry): [string, string[]] => [
       entry.school || entry.qualification,
@@ -155,7 +166,7 @@ const linesOf = (values: string[]) =>
   filled(values).map((value) => ({ id: randomUUID(), text: value }));
 
 function experienceOf(reply: Reply): Profile["experience"] {
-  return reply.experience.flatMap(({ current, ...job }) => {
+  return reply.experience.flatMap((job) => {
     const entry = {
       id: randomUUID(),
       title: job.title,
@@ -165,8 +176,7 @@ function experienceOf(reply: Reply): Profile["experience"] {
       bullets: linesOf(job.bullets),
     };
     if (!hasContent(entry)) return [];
-    // An end with a year in it means the job is over, even if it cannot be read.
-    return [current && !/\d{4}/.test(job.end) ? { ...entry, current } : entry];
+    return [isOngoing(job) ? { ...entry, current: true } : entry];
   });
 }
 
@@ -221,25 +231,19 @@ function toProfile(reply: Reply): Profile {
   };
 }
 
-function isBlank({ version, contact, summary, ...lists }: Profile): boolean {
-  const { links, ...details } = contact;
-  return (
-    version === 1 &&
-    !summary &&
-    !links.length &&
-    Object.values(details).every((value) => !value) &&
-    Object.values(lists).every((list) => !list.length)
-  );
-}
-
 /** Field names only: the values are the user's resume. */
-function unusable(userId: string, problem: string, error?: z.ZodError): never {
+function unusable(
+  userId: string,
+  problem: string,
+  error?: z.ZodError,
+  reason: "failed" | "over_limits" = "failed",
+): never {
   log.error("import reply unusable", {
     userId,
     problem,
     fields: error?.issues.slice(0, 5).map((issue) => issue.path.join(".")),
   });
-  throw new AiError("failed");
+  throw new AiError(reason);
 }
 
 function replyOf(userId: string, message: Anthropic.Message): Reply {
@@ -267,9 +271,8 @@ export async function importResume(
   signal?: AbortSignal,
 ): Promise<ImportedResume> {
   // Before the file is sent anywhere, the count included.
-  if (await usageLimitReached(userId, "import", IMPORT_LIMIT)) {
-    throw new AiError("limit");
-  }
+  const reached = await usageLimitReached(userId, "import", IMPORT_LIMIT);
+  if (reached) throw new AiError(reached);
   const call = { userId, purpose: "import" as const, params: importParams(pdf) };
   if ((await countInputTokens(call, signal)) > MAX_INPUT_TOKENS) {
     throw new AiError("too_long");
@@ -281,9 +284,13 @@ export async function importResume(
     profile: toProfile(reply),
     notImported: [...filled(reply.notImported), ...unreadDates(reply)],
   });
-  if (!imported.success) unusable(userId, "too_long", imported.error);
+  if (!imported.success) {
+    const tooBig = imported.error.issues.every(({ code }) => code === "too_big");
+    // The same file would fail again, so the user is not told to try again.
+    unusable(userId, "invalid", imported.error, tooBig ? "over_limits" : "failed");
+  }
   // An empty draft would replace a profile with nothing.
-  if (isBlank(imported.data.profile)) unusable(userId, "nothing_read");
+  if (isBlankProfile(imported.data.profile)) unusable(userId, "nothing_read");
 
   return imported.data;
 }

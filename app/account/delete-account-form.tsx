@@ -21,6 +21,10 @@ export function DeleteAccountForm() {
       <p className="text-sm">
         Removes your profile, jobs and resumes. This cannot be undone.
       </p>
+      <p className="text-sm text-muted-foreground">
+        We keep a record of AI use without your name, and for a short time a scrambled form
+        of your email, so that the daily limit still works.
+      </p>
       <div className="flex flex-col gap-1">
         <Label htmlFor="confirmation">Type DELETE to confirm</Label>
         <Input

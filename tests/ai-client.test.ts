@@ -33,11 +33,12 @@ const reply = (stopReason: string, usage: object = {}) => ({
 
 async function newCall(): Promise<ClaudeCall> {
   const { user } = await createUserWithData();
-  await db.usageEvent.deleteMany({ where: { userId: user.id } });
+  // Every row counts towards the limit for the whole app.
+  await db.usageEvent.deleteMany();
   return {
     userId: user.id,
     purpose: "import",
-    limit: { max: 1, windowMs: 60_000 },
+    limit: { max: 1, appMax: 100, windowMs: 60_000 },
     params: {
       model: HAIKU,
       max_tokens: 1_000,
@@ -143,6 +144,15 @@ describe("a call to Claude", () => {
     create.mockClear();
 
     await expect(callClaude(call)).rejects.toMatchObject({ reason: "limit" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  test("sends nothing once the whole app is at its limit", async () => {
+    const call = await newCall();
+
+    await expect(
+      callClaude({ ...call, limit: { ...call.limit, appMax: 0 } }),
+    ).rejects.toMatchObject({ reason: "busy" });
     expect(create).not.toHaveBeenCalled();
   });
 

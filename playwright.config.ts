@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
+/** Answers in place of the Claude API. */
+const CLAUDE_PORT = 3101;
 /** The dev server prints sign-in links here, and the tests read them back. */
 export const SERVER_LOG = ".e2e/server.log";
 
@@ -28,22 +30,31 @@ export default defineConfig({
     { name: "desktop", use: { ...chrome, viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { ...chrome, viewport: { width: 390, height: 844 } } },
   ],
-  webServer: {
-    command: `mkdir -p .e2e && pnpm prisma migrate deploy && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    // Set here, these win over .env.local, so no live service is reached.
-    env: {
-      DATABASE_URL: databaseUrl,
-      DIRECT_URL: databaseUrl,
-      BETTER_AUTH_URL: baseURL,
-      BETTER_AUTH_SECRET: "e2e-only-secret-not-used-anywhere-else",
-      GOOGLE_CLIENT_ID: "e2e-client-id",
-      GOOGLE_CLIENT_SECRET: "e2e-client-secret",
-      RESEND_API_KEY: "",
-      EMAIL_FROM: "",
-      ANTHROPIC_API_KEY: "",
+  webServer: [
+    {
+      command: `node e2e/claude-stand-in.mjs ${CLAUDE_PORT}`,
+      url: `http://localhost:${CLAUDE_PORT}`,
+      reuseExistingServer: false,
     },
-  },
+    {
+      // Usage rows outlive their users, and would fill the app's limit over many runs.
+      command: `mkdir -p .e2e && pnpm prisma migrate deploy && echo 'DELETE FROM usage_event;' | pnpm prisma db execute --stdin && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      // Set here, these win over .env.local, so no live service is reached.
+      env: {
+        DATABASE_URL: databaseUrl,
+        DIRECT_URL: databaseUrl,
+        BETTER_AUTH_URL: baseURL,
+        BETTER_AUTH_SECRET: "e2e-only-secret-not-used-anywhere-else",
+        GOOGLE_CLIENT_ID: "e2e-client-id",
+        GOOGLE_CLIENT_SECRET: "e2e-client-secret",
+        RESEND_API_KEY: "",
+        EMAIL_FROM: "",
+        ANTHROPIC_API_KEY: "e2e-made-up-key",
+        ANTHROPIC_BASE_URL: `http://localhost:${CLAUDE_PORT}`,
+      },
+    },
+  ],
 });

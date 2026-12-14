@@ -229,3 +229,49 @@ describe("autosave", () => {
     expect(writers[1].id).toBe(writers[0].id);
   });
 });
+
+describe("saving at once, before something replaces the text", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test("saves even with nothing waiting, and says it worked", async () => {
+    const { saver, calls, answer } = setup("v1");
+
+    const done = saver.saveNow("as it is");
+    await answer(saved("v2"));
+
+    await expect(done).resolves.toBe(true);
+    expect(calls).toEqual([{ data: "as it is", version: "v1" }]);
+  });
+
+  test("waits for the save in flight, then saves the newest text", async () => {
+    const { saver, calls, answer, wait } = setup("v1");
+    saver.change("first");
+    await wait();
+
+    const done = saver.saveNow("second");
+    await answer(saved("v2"));
+    await answer(saved("v3"));
+
+    await expect(done).resolves.toBe(true);
+    expect(calls.map((call) => call.data)).toEqual(["first", "second"]);
+  });
+
+  test.each(["conflict", "failed"] as const)("says no after a %s", async (status) => {
+    const { saver, answer } = setup("v1");
+
+    const done = saver.saveNow("text");
+    await answer({ status, error: "no" });
+
+    await expect(done).resolves.toBe(false);
+  });
+
+  test("says no once there has been a conflict", async () => {
+    const { saver, calls, answer } = setup("v1");
+    saver.saveNow("first");
+    await answer({ status: "conflict", error: "no" });
+
+    await expect(saver.saveNow("second")).resolves.toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+});

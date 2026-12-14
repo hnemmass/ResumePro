@@ -24,6 +24,7 @@ export function setCloseWarning(
 /** Another account's editor is gone for good, and can no longer be saved. */
 export function dropOtherWarnings(ownerId: string, target: EventTarget = window): void {
   for (const other of [...warnings.keys()]) {
-    if (other !== ownerId) setCloseWarning(other, false, target);
+    // A key may name what is unfinished after the owner: "owner:import".
+    if (other.split(":")[0] !== ownerId) setCloseWarning(other, false, target);
   }
 }

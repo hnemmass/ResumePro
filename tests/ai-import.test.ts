@@ -74,7 +74,8 @@ const reads = (extracted: object) => replyWith(JSON.stringify(extracted));
 
 async function newUserId(): Promise<string> {
   const { user } = await createUserWithData();
-  await db.usageEvent.deleteMany({ where: { userId: user.id } });
+  // Every row counts towards the limit for the whole app.
+  await db.usageEvent.deleteMany();
   return user.id;
 }
 
@@ -252,12 +253,13 @@ describe("reading a resume", () => {
   });
 
   test("keeps a job current when the reply writes Present as its end", async () => {
-    const { profile } = await importOf({
+    const { profile, notImported } = await importOf({
       ...nothing,
       experience: [{ ...job, end: "Present", current: true }],
     });
 
     expect(profile.experience[0].current).toBe(true);
+    expect(notImported).toEqual([]);
   });
 
   test("keeps a long list of what was left out", async () => {
@@ -294,6 +296,16 @@ describe("a reply that cannot be used", () => {
     ["a field is longer than a profile holds", { ...resume, summary: tooLong }],
     ["a list is longer than a profile holds", { ...resume, skills: Array(101).fill("Go") }],
     ["what was left out is too long", { ...resume, notImported: [tooLong] }],
+  ])("says the profile cannot hold it when %s", async (_, extracted) => {
+    reads(extracted);
+
+    await expect(importResume(await newUserId(), PDF)).rejects.toMatchObject({
+      reason: "over_limits",
+    });
+    expect(logged).not.toContain("Sam Rivera");
+  });
+
+  test.each([
     ["it is not the shape asked for", { contact: "Sam Rivera" }],
     ["nothing was read", nothing],
     ["only null characters were read", { ...nothing, skills: ["\u0000"] }],

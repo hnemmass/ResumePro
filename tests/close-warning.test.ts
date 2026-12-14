@@ -38,3 +38,24 @@ describe("the warning before closing", () => {
     setCloseWarning("sam", false, target);
   });
 });
+
+describe("the warning while a resume is being read", () => {
+  test("stays when its owner's editor comes back", () => {
+    const target = new EventTarget();
+    setCloseWarning("sam:import", true, target);
+
+    dropOtherWarnings("sam", target);
+
+    expect(warns(target)).toBe(true);
+    setCloseWarning("sam:import", false, target);
+  });
+
+  test("is dropped when another account's editor opens", () => {
+    const target = new EventTarget();
+    setCloseWarning("sam:import", true, target);
+
+    dropOtherWarnings("alex", target);
+
+    expect(warns(target)).toBe(false);
+  });
+});
