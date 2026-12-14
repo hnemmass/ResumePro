@@ -59,18 +59,19 @@ const sections = z.object({
   languages: list(z.object({ id, name, level: name.optional() })),
 });
 
-function collectIds(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(collectIds);
+/** Every id in a profile: what a claim made from it may point at. */
+export function profileIds(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(profileIds);
   if (typeof value !== "object" || value === null) return [];
 
   return Object.entries(value).flatMap(([key, inner]) =>
-    key === "id" && typeof inner === "string" ? [inner] : collectIds(inner),
+    key === "id" && typeof inner === "string" ? [inner] : profileIds(inner),
   );
 }
 
 /** Each change in review points at a source id, so ids must be unique. */
 export const profileSchema = sections.superRefine((profile, context) => {
-  const ids = collectIds(profile);
+  const ids = profileIds(profile);
   if (new Set(ids).size !== ids.length) {
     context.addIssue({ code: "custom", message: "Profile ids must be unique" });
   }

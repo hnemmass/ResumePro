@@ -1,11 +1,9 @@
 /** Reads a PDF resume into a draft profile. The file is untrusted text. */
 
 import { randomUUID } from "node:crypto";
-import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { usageLimitReached, type UsageLimit } from "@/lib/db/usage";
-import { log } from "@/lib/log";
+import type { UsageLimit } from "@/lib/db/usage";
 import { isBlankProfile } from "@/lib/profile/empty";
 import {
   MAX_TEXT,
@@ -13,13 +11,9 @@ import {
   profileSchema,
   type Profile,
 } from "@/lib/profile/schema";
-import {
-  AiError,
-  callClaude,
-  countInputTokens,
-  type ClaudeCall,
-} from "./client";
+import { callWithinLimits, type ClaudeCall } from "./client";
 import { HAIKU } from "./pricing";
+import { readReply, unusable } from "./reply";
 
 /** Five a day for each person, and a hundred for everyone together. */
 const IMPORT_LIMIT: UsageLimit = {
@@ -231,36 +225,6 @@ function toProfile(reply: Reply): Profile {
   };
 }
 
-/** Field names only: the values are the user's resume. */
-function unusable(
-  userId: string,
-  problem: string,
-  error?: z.ZodError,
-  reason: "failed" | "over_limits" = "failed",
-): never {
-  log.error("import reply unusable", {
-    userId,
-    problem,
-    fields: error?.issues.slice(0, 5).map((issue) => issue.path.join(".")),
-  });
-  throw new AiError(reason);
-}
-
-function replyOf(userId: string, message: Anthropic.Message): Reply {
-  const written = message.content
-    .map((block) => (block.type === "text" ? block.text : ""))
-    .join("");
-  let json: unknown;
-  try {
-    json = JSON.parse(written);
-  } catch {
-    // The parser's message quotes the text, so it is not logged.
-    unusable(userId, "not_json");
-  }
-  const reply = replySchema.safeParse(json);
-  return reply.success ? reply.data : unusable(userId, "shape", reply.error);
-}
-
 /**
  * Throws `AiError`, a database error from counting the call, or the signal's
  * reason. Cancelling stops the import only until the paid call starts.
@@ -270,16 +234,17 @@ export async function importResume(
   pdf: Uint8Array,
   signal?: AbortSignal,
 ): Promise<ImportedResume> {
-  // Before the file is sent anywhere, the count included.
-  const reached = await usageLimitReached(userId, "import", IMPORT_LIMIT);
-  if (reached) throw new AiError(reached);
-  const call = { userId, purpose: "import" as const, params: importParams(pdf) };
-  if ((await countInputTokens(call, signal)) > MAX_INPUT_TOKENS) {
-    throw new AiError("too_long");
-  }
-  signal?.throwIfAborted();
-  const message = await callClaude({ ...call, limit: IMPORT_LIMIT });
-  const reply = replyOf(userId, message);
+  const message = await callWithinLimits(
+    {
+      userId,
+      purpose: "import",
+      limit: IMPORT_LIMIT,
+      params: importParams(pdf),
+    },
+    MAX_INPUT_TOKENS,
+    signal,
+  );
+  const reply = readReply(userId, "import", message, replySchema);
   const imported = importedSchema.safeParse({
     profile: toProfile(reply),
     notImported: [...filled(reply.notImported), ...unreadDates(reply)],
@@ -287,10 +252,11 @@ export async function importResume(
   if (!imported.success) {
     const tooBig = imported.error.issues.every(({ code }) => code === "too_big");
     // The same file would fail again, so the user is not told to try again.
-    unusable(userId, "invalid", imported.error, tooBig ? "over_limits" : "failed");
+    const reason = tooBig ? "over_limits" : "failed";
+    unusable(userId, "import", "invalid", imported.error, reason);
   }
   // An empty draft would replace a profile with nothing.
-  if (isBlankProfile(imported.data.profile)) unusable(userId, "nothing_read");
+  if (isBlankProfile(imported.data.profile)) unusable(userId, "import", "nothing_read");
 
   return imported.data;
 }
