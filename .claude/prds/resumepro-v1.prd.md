@@ -60,7 +60,7 @@ Match the phases in `PLAN.md` section 6.
 |---|---|---|---|---|
 | 1 | Foundation | Sign up, log in and log out work on the live URL; CI green | in-progress | `.claude/plans/resumepro-v1.plan.md` |
 | 2 | Profile and import | A new user gets a clean profile in under 5 minutes | in-progress | `.claude/plans/resumepro-v1-phase2.plan.md` |
-| 3 | Analysis and tailoring | 20-job test set passes with no invented facts; model chosen | pending | — |
+| 3 | Analysis and tailoring | 20-job test set passes with no invented facts; model chosen | in-progress | `.claude/plans/resumepro-v1-phase3.plan.md` |
 | 4 | Review and export | Job post to PDF works end to end | pending | — |
 | 5 | Billing and launch prep | A test payment unlocks the plan; scan and audit pass | pending | — |
 | 6 | Beta and first users | 3 or more paying users | pending | — |
