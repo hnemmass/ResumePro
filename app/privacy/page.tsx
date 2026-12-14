@@ -4,6 +4,8 @@ import { AppBar } from "@/components/app-bar";
 
 export const metadata: Metadata = { title: "Privacy · ResumePro" };
 
+const CONTACT = "resumepro_services@outlook.com";
+
 const SECTIONS = [
   {
     title: "What we keep",
@@ -55,6 +57,13 @@ export default function PrivacyPage() {
           <Link className="underline" href="/account">
             account page
           </Link>
+          .
+        </p>
+        <p>
+          Questions about your data? Email{" "}
+          <a className="break-all underline" href={`mailto:${CONTACT}`}>
+            {CONTACT}
+          </a>
           .
         </p>
       </main>
