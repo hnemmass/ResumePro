@@ -152,6 +152,8 @@ with behaviour starts with a failing test, one commit per task, pushed once chec
 - **Validate**: Tests: two requests at once get one free resume; delete and sign up again gets none; a failed tailoring spends nothing
 
 #### Task 8: Tailor button and change list
+- **Time**: a writing call may run 240 s, so the route needs `maxDuration = 300` and the fact
+  check must fit in what is left.
 - **Action**: Route and read-only list: before, after, reason, source line, flag.
 - **Validate**: Playwright against the stand-in. Code and security review, verification-loop, open PR B; you try it live
 

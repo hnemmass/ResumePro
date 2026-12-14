@@ -6,7 +6,7 @@ import { log } from "@/lib/log";
 import { db } from "./client";
 import { requireId } from "./require-id";
 
-export type UsagePurpose = "import" | "analysis";
+export type UsagePurpose = "import" | "analysis" | "tailoring";
 
 /** `max` is for one person and `appMax` for everyone together, per window. */
 export type UsageLimit = { max: number; appMax: number; windowMs: number };
@@ -154,7 +154,7 @@ export async function reserveUsage({
 export async function recordUsage(
   userId: string,
   usageId: string,
-  usage: TokenUsage & { costUsd: number },
+  usage: TokenUsage & { costUsd: number; model?: string },
 ): Promise<void> {
   const { count } = await db.usageEvent.updateMany({
     where: {
@@ -165,4 +165,25 @@ export async function recordUsage(
     data: usage,
   });
   if (count !== 1) throw new Error("No usage row to record against");
+}
+
+/**
+ * A model's attempt that was declined and handed on. Its purpose is its own, so
+ * that it counts towards cost and not towards a limit.
+ */
+export async function recordDeclinedAttempt(
+  userId: string,
+  purpose: UsagePurpose,
+  attempt: TokenUsage & { costUsd: number; model: string },
+): Promise<void> {
+  const id = requireId("userId", userId);
+  // No user when the account was deleted while the call was running.
+  const user = await db.user.findUnique({ where: { id }, select: { id: true } });
+  await db.usageEvent.create({
+    data: {
+      ...attempt,
+      userId: user?.id ?? null,
+      purpose: `${purpose}:declined`,
+    },
+  });
 }
