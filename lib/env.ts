@@ -8,6 +8,12 @@ const optional = z.preprocess(
   z.string().optional(),
 );
 
+/** A copied key often brings a line break with it. */
+const pasted = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim() || undefined : value),
+  z.string().optional(),
+);
+
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   BETTER_AUTH_SECRET: z.string().min(MIN_SECRET_LENGTH),
@@ -17,6 +23,10 @@ const envSchema = z.object({
   RESEND_API_KEY: optional,
   EMAIL_FROM: optional,
   ANTHROPIC_API_KEY: optional,
+  // The bot check on the sign-in email, and the daily cleanup's password.
+  TURNSTILE_SECRET_KEY: pasted,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: pasted,
+  CRON_SECRET: pasted,
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -28,6 +38,9 @@ const PRODUCTION_ONLY = [
   "RESEND_API_KEY",
   "EMAIL_FROM",
   "ANTHROPIC_API_KEY",
+  "TURNSTILE_SECRET_KEY",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+  "CRON_SECRET",
 ] as const;
 
 function invalid(names: readonly unknown[]): Error {

@@ -14,6 +14,9 @@ const production = {
   RESEND_API_KEY: "key",
   EMAIL_FROM: "ResumePro <sign-in@example.test>",
   ANTHROPIC_API_KEY: "key",
+  TURNSTILE_SECRET_KEY: "key",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "key",
+  CRON_SECRET: "made-up-cron-secret",
 };
 
 describe("parseEnv", () => {
@@ -41,6 +44,12 @@ describe("parseEnv", () => {
     expect(
       parseEnv({ ...valid, GOOGLE_CLIENT_ID: "", RESEND_API_KEY: "" }),
     ).toEqual(valid);
+  });
+
+  test("drops the line break a copied key brings with it", () => {
+    const env = parseEnv({ ...valid, CRON_SECRET: "made-up-secret\n" });
+
+    expect(env.CRON_SECRET).toBe("made-up-secret");
   });
 
   test("never puts the rejected value in the error", () => {
@@ -83,6 +92,9 @@ describe("assertProductionEnv", () => {
     "RESEND_API_KEY",
     "EMAIL_FROM",
     "ANTHROPIC_API_KEY",
+    "TURNSTILE_SECRET_KEY",
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "CRON_SECRET",
   ])("stops a production server without %s", (name) => {
     const env = parseEnv({ ...production, [name]: undefined });
 
