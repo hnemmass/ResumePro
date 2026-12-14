@@ -247,3 +247,43 @@ test("leaves the profile as it was", () => {
 
   expect(profile).toEqual(before);
 });
+
+describe("hidden text in a model's reply", () => {
+  // Zero width, a bidi override, and "hi" written in invisible tag characters.
+  const HIDDEN = "​‮\u{E0068}\u{E0069}";
+
+  test("drops characters nobody can see, from the text and the reason", () => {
+    const [change] = changesFor({
+      rewrites: [
+        {
+          ...rewrite,
+          text: `Coordinated weekly releases.${HIDDEN}`,
+          reason: `Clearer.${HIDDEN}`,
+        },
+      ],
+    });
+
+    expect(change).toMatchObject({
+      after: "Coordinated weekly releases.",
+      reason: "Clearer.",
+    });
+  });
+
+  test("keeps a rewritten bullet to one line", () => {
+    const [change] = changesFor({
+      rewrites: [
+        { ...rewrite, text: "Coordinated releases.\n\n• Wrote\tthe handbook." },
+      ],
+    });
+
+    expect(change.after).toBe("Coordinated releases. • Wrote the handbook.");
+  });
+
+  test("lets the summary keep its lines", () => {
+    const [change] = changesFor({
+      rewrites: [{ ...rewrite, targetId: "s1", text: "Operations.\nReleases." }],
+    });
+
+    expect(change.after).toBe("Operations.\nReleases.");
+  });
+});

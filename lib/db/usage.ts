@@ -6,7 +6,7 @@ import { log } from "@/lib/log";
 import { db } from "./client";
 import { requireId } from "./require-id";
 
-export type UsagePurpose = "import" | "analysis" | "tailoring";
+export type UsagePurpose = "import" | "analysis" | "tailoring" | "fact_check";
 
 /** `max` is for one person and `appMax` for everyone together, per window. */
 export type UsageLimit = { max: number; appMax: number; windowMs: number };
