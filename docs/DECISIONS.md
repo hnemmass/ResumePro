@@ -2,6 +2,17 @@
 
 Final decisions. Newest first.
 
+## 2026-12-14: limits and abuse
+
+- Imports: 5 a day per person, 100 a day for the whole app. Raise `appMax` in
+  `lib/ai/import.ts` as users grow.
+- The sign-in email is behind Cloudflare Turnstile. Google sign-in has Google's own checks.
+- Deleting an account keeps its usage rows with no name on them. A scrambled email is kept
+  until the daily limit no longer needs it.
+- To build with tailoring, not before: the free first resume is once per person. Keep a
+  scrambled email and the date, with its own secret, written only when the free resume is
+  used, erased after 24 months, and stated in the privacy text.
+
 ## 2026-12-12: Phase 1
 
 - Better Auth replaces Auth.js ([announcement](https://github.com/nextauthjs/next-auth/discussions/13252)).

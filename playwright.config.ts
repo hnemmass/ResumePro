@@ -52,6 +52,9 @@ export default defineConfig({
         GOOGLE_CLIENT_SECRET: "e2e-client-secret",
         RESEND_API_KEY: "",
         EMAIL_FROM: "",
+        // The bot check is Cloudflare's, so it is off here.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
+        TURNSTILE_SECRET_KEY: "",
         ANTHROPIC_API_KEY: "e2e-made-up-key",
         ANTHROPIC_BASE_URL: `http://localhost:${CLAUDE_PORT}`,
       },

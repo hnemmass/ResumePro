@@ -1,0 +1,27 @@
+/**
+ * Run daily by Vercel, so a scrambled address is not kept for long after the
+ * limit stops needing it, even when nobody imports or deletes an account.
+ */
+
+import { createHash, timingSafeEqual } from "node:crypto";
+import { eraseExpiredQuotaKeys } from "@/lib/db/usage";
+import { parseEnv } from "@/lib/env";
+
+const digest = (value: string) => createHash("sha256").update(value).digest();
+
+/** Vercel sends the secret this way. Compared without leaking its length. */
+function isFromCron(request: Request): boolean {
+  const secret = parseEnv(process.env).CRON_SECRET;
+  const sent = request.headers.get("authorization");
+  if (!secret || !sent) return false;
+  return timingSafeEqual(digest(sent), digest(`Bearer ${secret}`));
+}
+
+const answer = (success: boolean, status: number) =>
+  Response.json({ success }, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function GET(request: Request): Promise<Response> {
+  if (!isFromCron(request)) return answer(false, 401);
+  const erased = await eraseExpiredQuotaKeys();
+  return answer(erased, erased ? 200 : 500);
+}

@@ -5,6 +5,7 @@ import { AppBar } from "@/components/app-bar";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { getCurrentUser } from "@/lib/auth/require-user";
 import { signInErrorMessage } from "@/lib/auth/sign-in-error";
+import { turnstileKeys } from "@/lib/auth/turnstile";
 import { parseEnv } from "@/lib/env";
 import { SignInForm } from "./sign-in-form";
 
@@ -29,6 +30,7 @@ async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParam
       ) : null}
       <SignInForm
         googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)}
+        turnstileSiteKey={turnstileKeys(env)?.siteKey ?? null}
       />
     </div>
   );

@@ -5,6 +5,7 @@
   "functions": {
     "app/api/profile/import/route.ts": { "supportsCancellation": true }
   },
+  "crons": [{ "path": "/api/cron/erase-quota-keys", "schedule": "0 3 * * *" }],
   "redirects": [
     {
       "source": "/",

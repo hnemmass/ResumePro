@@ -76,9 +76,9 @@ async function countUsage(
 /**
  * Forgets the addresses that no limit needs any more. Run outside any other
  * transaction, where it could deadlock with a deletion. Never throws: what it
- * misses, the next run takes.
+ * misses, the next run takes. False when it failed.
  */
-export async function eraseExpiredQuotaKeys(): Promise<void> {
+export async function eraseExpiredQuotaKeys(): Promise<boolean> {
   try {
     await db.usageEvent.updateMany({
       where: {
@@ -87,9 +87,11 @@ export async function eraseExpiredQuotaKeys(): Promise<void> {
       },
       data: { quotaKey: null },
     });
+    return true;
   } catch (error) {
     const cause = error instanceof Error ? error.name : "unknown";
     log.error("expired quota keys not erased", { cause });
+    return false;
   }
 }
 

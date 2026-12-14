@@ -19,6 +19,9 @@ const live = {
   RESEND_API_KEY: "key",
   EMAIL_FROM: "ResumePro <hello@example.test>",
   ANTHROPIC_API_KEY: "key",
+  TURNSTILE_SECRET_KEY: "key",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "key",
+  CRON_SECRET: "made-up-cron-secret",
 };
 
 describe("build on Vercel", () => {
@@ -35,6 +38,9 @@ describe("build on Vercel", () => {
     "RESEND_API_KEY",
     "EMAIL_FROM",
     "ANTHROPIC_API_KEY",
+    "TURNSTILE_SECRET_KEY",
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "CRON_SECRET",
     "DIRECT_URL",
   ])("stops a production build before any step without %s", (name) => {
     expect(() => buildSteps({ ...live, [name]: "" })).toThrow(name);

@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { captcha } from "better-auth/plugins/captcha";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/lib/db/client";
 import { deleteLink } from "@/lib/db/verification";
@@ -9,6 +10,7 @@ import { confirmPageUrl, CONFIRMED_HEADER } from "./confirm-link";
 import { guardSignIn } from "./link-request";
 import { hashLinkToken } from "./link-token";
 import { createMagicLinkSender } from "./send-magic-link";
+import { turnstileKeys } from "./turnstile";
 
 const LINK_LIFETIME_SECONDS = 5 * 60;
 /** Per client address, for asking for a link and for following one. */
@@ -29,6 +31,18 @@ const google =
         },
       }
     : {};
+
+const turnstile = turnstileKeys(env);
+/** Stops scripts asking for links by the thousand. Google has its own check. */
+const botCheck = turnstile
+  ? [
+      captcha({
+        provider: "cloudflare-turnstile",
+        secretKey: turnstile.secretKey,
+        endpoints: ["/sign-in/magic-link"],
+      }),
+    ]
+  : [];
 
 /** Nothing uses these, and they would widen what a stolen session can read. */
 const UNUSED_PATHS = [
@@ -73,6 +87,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    ...botCheck,
     magicLink({
       expiresIn: LINK_LIFETIME_SECONDS,
       // Hashed here so a link that could not be sent can be found again.
