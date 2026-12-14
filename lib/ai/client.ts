@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   recordUsage,
   reserveUsage,
+  usageLimitReached,
   type UsageLimit,
   type UsagePurpose,
 } from "@/lib/db/usage";
@@ -176,4 +177,24 @@ export async function callClaude(call: ClaudeCall): Promise<Anthropic.Message> {
     throw new AiError("cut_off");
   }
   return message;
+}
+
+/**
+ * `callClaude` for a request whose size the user sets: nothing is sent when a
+ * limit is reached, and nothing is paid for when it is too large. Cancelling
+ * stops it only until the paid call starts.
+ */
+export async function callWithinLimits(
+  call: ClaudeCall,
+  maxInputTokens: number,
+  signal?: AbortSignal,
+): Promise<Anthropic.Message> {
+  // Before anything is sent, the free count included.
+  const reached = await usageLimitReached(call.userId, call.purpose, call.limit);
+  if (reached) throw new AiError(reached);
+  if ((await countInputTokens(call, signal)) > maxInputTokens) {
+    throw new AiError("too_long");
+  }
+  signal?.throwIfAborted();
+  return callClaude(call);
 }
