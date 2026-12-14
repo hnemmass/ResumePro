@@ -144,10 +144,20 @@ enum ChangeDecision {
   REJECTED
 }
 
+enum ChangeKind {
+  REWRITE
+  ORDER_BULLETS
+  ORDER_SKILLS
+  ORDER_PROJECTS
+}
+
 model Change {
   id               String         @id @default(cuid())
   tailoredResumeId String
   position         Int
+  kind             ChangeKind
+  // The line rewritten, or the list reordered: an entry's id, "skills" or "projects".
+  targetId         String
   before           String
   after            String
   reason           String
@@ -159,6 +169,16 @@ model Change {
 
   @@unique([tailoredResumeId, position])
   @@map("change")
+}
+
+// The free first resume, once a person. Has no user, so that it outlives one.
+model FreeResume {
+  // Stands for the email address.
+  emailKey String   @id
+  usedAt   DateTime @default(now())
+
+  @@index([usedAt])
+  @@map("free_resume")
 }
 
 // Kept when the account goes, so that deleting it resets no limit and no cost.

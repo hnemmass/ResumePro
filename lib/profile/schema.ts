@@ -9,7 +9,7 @@ export const MAX_ENTRIES = 100;
 
 const id = z.string().min(1).max(64);
 /** Postgres rejects null bytes and half characters, which pasted text can hold. */
-const storable = z
+export const storable = z
   .string()
   .overwrite((value) => value.replaceAll("\u0000", "").toWellFormed());
 const name = storable.max(MAX_NAME);

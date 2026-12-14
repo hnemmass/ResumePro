@@ -70,6 +70,10 @@ be invented. Jobs stay in their order. Contact details are not sent to the model
    not in its source lines is flagged.
 2. Haiku 5.5: inflated scope or seniority ("helped with" to "led"), and new claims in words.
 
+Layer 1 cannot see three things, so layer 2 must be told to check them and task 9 must plant
+each: a tool written in lowercase ("kubernetes"), a number that now counts something else
+("team of 4" to "4 releases"), and a summary that moves an achievement to another job.
+
 If layer 2 fails, every rewrite is flagged "not checked". A flagged change is never accepted
 in bulk.
 
