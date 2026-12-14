@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { requestImport } from "@/lib/profile/import-request";
 import type { Profile } from "@/lib/profile/schema";
@@ -27,8 +27,18 @@ type Options = {
   onReadingChange: (reading: boolean) => void;
 };
 
-function useImport({ ownerId, prepare, hasContent, onImported, onReadingChange }: Options) {
+/** False once the user has moved to something else on the page. */
+function focusIsFree(card: HTMLElement | null): boolean {
+  const { activeElement, body } = document;
+  return activeElement === body || Boolean(card?.contains(activeElement));
+}
+
+function useImport(
+  { ownerId, prepare, hasContent, onImported, onReadingChange }: Options,
+  card: RefObject<HTMLElement | null>,
+) {
   const [state, setState] = useState<State>({ step: "idle" });
+  const [takeFocus, setTakeFocus] = useState(true);
   // Kept through later tries: it is the only record of what was left out.
   const [notImported, setNotImported] = useState<string[]>([]);
   const running = useRef<AbortController | null>(null);
@@ -36,11 +46,13 @@ function useImport({ ownerId, prepare, hasContent, onImported, onReadingChange }
   async function read(file: File) {
     const controller = new AbortController();
     running.current = controller;
+    setTakeFocus(true);
     setState({ step: "reading" });
     onReadingChange(true);
     const result = (await prepare())
       ? await requestImport(file, ownerId, controller.signal)
       : ({ status: "failed", error: UNSAVED } as const);
+    setTakeFocus(focusIsFree(card.current));
     onReadingChange(false);
 
     if (result.status === "cancelled") return setState({ step: "cancelled" });
@@ -53,6 +65,7 @@ function useImport({ ownerId, prepare, hasContent, onImported, onReadingChange }
   return {
     state,
     notImported,
+    takeFocus,
     read,
     choose: (file: File) => (hasContent ? setState({ step: "asking", file }) : void read(file)),
     keep: () => setState({ step: "kept" }),
@@ -72,7 +85,7 @@ function Replace({ name, disabled, onReplace, onKeep }: ReplaceProps) {
 
   return (
     <div role="group" aria-labelledby={question} className="flex flex-col items-start gap-2">
-      <p id={question} className="min-w-0 break-words text-sm">
+      <p id={question} className="wrap-anywhere text-sm">
         Replace your whole profile with what&apos;s in {name}?
       </p>
       <div className="flex flex-wrap gap-2">
@@ -116,22 +129,29 @@ function NotImported({ lines }: { lines: string[] }) {
   );
 }
 
+/** The list itself is not announced, so the result says there is one. */
+function doneMessage(leftOut: number): string {
+  const items = leftOut === 1 ? "1 item wasn't" : `${leftOut} items weren't`;
+  const note = leftOut ? `${items} fully copied; see Not imported. ` : "";
+  return `Imported. ${note}Check every field before you use it.`;
+}
+
 const MESSAGES: Partial<Record<State["step"], string>> = {
   reading: "Reading your resume. This can take a minute.",
-  done: "Imported. Check every field before you use it.",
   // A call that had started is finished and counted.
   cancelled: "Import cancelled. It may still count as one of your 5 a day.",
 };
 
 /** Fills the profile from a resume or a LinkedIn export. */
 export function ImportCard({ disabled, ...options }: Options & { disabled: boolean }) {
-  const { state, notImported, read, choose, keep, cancel } = useImport(options);
+  const card = useRef<HTMLElement>(null);
+  const { state, notImported, takeFocus, read, choose, keep, cancel } = useImport(options, card);
   const input = useRef<HTMLInputElement>(null);
   const title = useId();
   const busy = state.step === "asking" || state.step === "reading";
 
   return (
-    <section aria-labelledby={title} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <section ref={card} aria-labelledby={title}className="flex flex-col gap-3 rounded-lg border bg-card p-4">
       <h2 id={title} className="sr-only">
         Import a resume
       </h2>
@@ -154,7 +174,7 @@ export function ImportCard({ disabled, ...options }: Options & { disabled: boole
         }}
       />
       <p aria-live="polite" className="text-sm empty:absolute">
-        {MESSAGES[state.step]}
+        {state.step === "done" ? doneMessage(notImported.length) : MESSAGES[state.step]}
       </p>
       {state.step === "failed" ? (
         <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
@@ -177,8 +197,10 @@ export function ImportCard({ disabled, ...options }: Options & { disabled: boole
           variant="outline"
           className="self-start"
           disabled={disabled}
+          // So that focus can land here after a save conflict.
+          focusableWhenDisabled
           // Focus comes back here once the question or the reading is over.
-          autoFocus={state.step !== "idle" || undefined}
+          autoFocus={(state.step !== "idle" && takeFocus) || undefined}
           onClick={() => input.current?.click()}
         >
           Upload PDF

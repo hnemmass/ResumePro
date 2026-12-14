@@ -110,7 +110,8 @@ export function ProfileEditor({
                 variant="outline"
                 aria-pressed={view === value}
                 className="aria-pressed:bg-accent"
-                disabled={!hydrated}
+                // Hiding the card would silence its progress and result.
+                disabled={!hydrated || (reading && value === "preview")}
                 onClick={() => setView(value)}
               >
                 {label}

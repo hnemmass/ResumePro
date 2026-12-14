@@ -9,11 +9,11 @@ const card = (page: Page) => page.getByRole("region", { name: "Import a resume" 
 const uploadButton = (page: Page) => card(page).getByRole("button", { name: "Upload PDF" });
 
 /** The words after the header tell the stand-in how to answer. */
-const choose = (page: Page, words = "", header = "%PDF-1.7") =>
+const choose = (page: Page, words = "", header = "%PDF-1.7", name = "resume.pdf") =>
   card(page)
     .getByLabel("Resume PDF")
     .setInputFiles({
-      name: "resume.pdf",
+      name,
       mimeType: "application/pdf",
       buffer: Buffer.from(`${header}\n${words}`),
     });
@@ -34,6 +34,8 @@ test("fills an empty profile from a PDF and saves it", async ({ page }) => {
     "Project planner, Contoso",
   );
   await expect(card(page)).toContainText("Volunteering: food bank");
+  // Said with the result, as the list is not itself announced.
+  await expect(card(page)).toContainText("1 item wasn't fully copied");
   await expect(saveStatus(page)).toHaveText("Saved");
   await expectNoSidewaysScroll(page);
   await page.reload();
@@ -123,6 +125,8 @@ test("does not send the file when the profile cannot be saved", async ({ page, c
   await expect(card(page).getByRole("alert")).toContainText("nothing was imported");
   await expect(page.getByRole("main")).toContainText("changed somewhere else");
   await expect(uploadButton(page)).toBeDisabled();
+  // Focus is not dropped to the top of the page.
+  await expect(uploadButton(page)).toBeFocused();
   expect(sent).toBe(0);
 });
 
@@ -139,4 +143,37 @@ test("warns before closing while the file is being read", async ({ page }) => {
   await expect.poll(warns).toBe(true);
   await card(page).getByRole("button", { name: "Cancel" }).click();
   await expect.poll(warns).toBe(false);
+});
+
+test("keeps the card in view while the file is being read", async ({ page }, info) => {
+  test.skip(info.project.name === "desktop", "Both columns show on a wide screen");
+  const preview = page.getByRole("button", { name: "Preview" });
+
+  await choose(page, "SLOW");
+
+  // Hiding the card would silence its progress and result messages.
+  await expect(preview).toBeDisabled();
+  await card(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(preview).toBeEnabled();
+});
+
+test("leaves focus where the user moved it during the read", async ({ page }) => {
+  const elsewhere = page.getByRole("banner").getByRole("link").first();
+  await choose(page, "SLOW");
+  await expect(card(page).getByRole("button", { name: "Cancel" })).toBeFocused();
+
+  await elsewhere.focus();
+  await expect(card(page)).toContainText("Imported.");
+
+  await expect(elsewhere).toBeFocused();
+});
+
+test("wraps a long file name on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await fullName(page).fill("Sam Rivera");
+
+  await choose(page, "", "%PDF-1.7", `${"Firstname_Lastname_Resume_final_".repeat(3)}.pdf`);
+
+  await expect(card(page)).toContainText("Replace your whole profile");
+  await expectNoSidewaysScroll(page);
 });

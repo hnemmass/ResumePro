@@ -44,6 +44,11 @@ const AI_REFUSALS: Record<AiFailure, Refusal> = {
     status: 422,
     error: "That file is too long to import. Upload just your resume.",
   },
+  over_limits: {
+    status: 422,
+    error:
+      "Your resume has more entries or longer text than a profile holds, so it wasn't imported. Shorten it, then upload it again.",
+  },
   unreadable: {
     status: 422,
     error: "We couldn't open that PDF. It may be damaged, too long or locked with a password.",

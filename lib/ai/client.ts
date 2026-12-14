@@ -21,6 +21,7 @@ export type AiFailure =
   | "refused"
   | "cut_off"
   | "too_long"
+  | "over_limits"
   | "unreadable"
   | "failed";
 
