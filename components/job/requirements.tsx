@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useId } from "react";
+import { matchPercentage } from "@/lib/job/match";
 import type { Requirement } from "@/lib/job/schema";
 
 const STATUS = { met: "Met", missing: "Missing", unclear: "Unclear" };
@@ -67,11 +68,18 @@ export function Requirements({
   requirements: Requirement[];
   sources: Sources;
 }) {
-  return GROUPS.map(({ importance, heading }) => {
-    const claims = requirements.filter((claim) => claim.importance === importance);
-    if (claims.length === 0) return null;
-    return (
-      <Group key={importance} heading={heading} claims={claims} sources={sources} />
-    );
-  });
+  const match = matchPercentage(requirements);
+
+  return (
+    <>
+      {match === null ? null : <p className="font-semibold">{match}% match</p>}
+      {GROUPS.map(({ importance, heading }) => {
+        const claims = requirements.filter((claim) => claim.importance === importance);
+        if (claims.length === 0) return null;
+        return (
+          <Group key={importance} heading={heading} claims={claims} sources={sources} />
+        );
+      })}
+    </>
+  );
 }
