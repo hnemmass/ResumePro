@@ -19,7 +19,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17-alpine
+        # Docker Hub refuses anonymous pulls at times; Google mirrors its official images.
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           # Matches docker-compose.yml, so the tests need no settings here.
           POSTGRES_USER: resumepro

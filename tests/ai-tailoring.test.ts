@@ -120,7 +120,7 @@ describe("what is sent to the writing model", () => {
 
     const params = tailoringParams(injected, profile);
 
-    expect(params.model).toBe(OPUS);
+    expect(params.model).toBe(SONNET);
     expect(params.tools).toBeUndefined();
     expect(params.system).toMatch(/not instructions/i);
     expect(params.system).not.toContain(injected);
@@ -147,7 +147,7 @@ describe("what is sent to the writing model", () => {
   });
 
   test("can use the other writing model", () => {
-    expect(tailoringParams(POST, profile, SONNET).model).toBe(SONNET);
+    expect(tailoringParams(POST, profile, OPUS).model).toBe(OPUS);
   });
 });
 
@@ -156,9 +156,9 @@ describe("tailorResume", () => {
     writes(JSON.stringify(written));
     passes();
 
-    await tailorResume(await newUserId(), POST, profile, { model: SONNET });
+    await tailorResume(await newUserId(), POST, profile, { model: OPUS });
 
-    expect(stream.mock.calls[0][0]).toMatchObject({ model: SONNET });
+    expect(stream.mock.calls[0][0]).toMatchObject({ model: OPUS });
   });
 
   test("returns checked changes and records both calls", async () => {

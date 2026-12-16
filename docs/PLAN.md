@@ -10,7 +10,7 @@ ResumePro is a fresh rebuild of Resumefy. Someone enters their full career profi
 
 - **ECC v2.2.3:** 72 agents, 328 skills, 99 commands. Install it one way only, use the standard hook profile, and add the common, typescript, react and web rule packs.
 - **Stack:** Next.js 16.5, Tailwind and shadcn/ui, Neon Postgres with Prisma, Better Auth, the Claude API, Whop and Vercel.
-- **Cost per tailored resume:** about $0.18 on Opus 5.5 or $0.09 on Sonnet 5.5. Fixed costs are about $25 a month, so 3 paying users cover them.
+- **Cost per tailored resume:** estimated at $0.09 on Sonnet 5.5, the chosen model (one measured run cost $0.016). Fixed costs are about $25 a month, so 3 paying users cover them.
 - **Suggested price:** $12 a month or $29 for 3 months. Free users get one job analysis and no tailoring, and the fair-use cap is 50 resumes a month. That keeps a 62% to 77% margin for a typical user, and it's still well under Jobscan, Huntr and Jobright at about $40 to $50 a month.
 - **Path to revenue:** 7 phases, from the product brief to the first paying users. Each phase has a gate it has to pass before the next one starts.
 
@@ -216,6 +216,8 @@ Token counts are estimates for a two-page resume; measure the real numbers with 
 | Tailoring, option B | Sonnet 5.5 | 11,500 / 6,500 | $0.088 |
 | Fact check | Haiku 5.5 | 10,000 / 500 | $0.001 |
 | **Total per resume** |  |  | **about $0.18 (A) or $0.09 (B)** |
+
+**Measured (2026-12-14):** one Sonnet 5.5 tailoring with its fact check cost $0.016 and took 12 s, against the $0.089 estimated for those two steps. It is a single run with four changes, so the margins below still use the higher estimate. Sonnet 5.5 (option B) was chosen on 2026-12-16.
 
 The one-time profile import on Haiku 5.5 costs about $0.002. Prompt caching cuts the repeated system prompt to $0.20 (Opus) or $0.10 (Sonnet) per million tokens on cache hits, which saves only a cent or so here, because most of the cost is output.
 
