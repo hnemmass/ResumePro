@@ -67,8 +67,7 @@ mkdir -p "$HOME/resumepro-posts"
 2. Optional: put a resume PDF outside the project, for example
    `"$HOME/resumepro-profile/resume.pdf"`. Without it, the made-up person is used.
 3. Check the spend limit in the Anthropic Console. The plan estimates about $6 for the run.
-4. Make sure the local database is up and its test database exists. See the one-time step in
-   `docs/CONTRIBUTING.md`. Then, in a terminal:
+4. In a terminal:
 
 ```bash
 cd ~/ResumePRO
