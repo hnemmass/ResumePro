@@ -34,7 +34,8 @@ async function rowAged(ageMs: number): Promise<string> {
 const keyOf = async (id: string) =>
   (await db.usageEvent.findUniqueOrThrow({ where: { id } })).quotaKey;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await db.freeAnalysis.deleteMany();
   vi.stubEnv("CRON_SECRET", SECRET);
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 });
@@ -62,17 +63,17 @@ describe("the daily cleanup", () => {
     expect(await keyOf(recent)).toBe("made-up-key");
   });
 
-  test("erases free-resume records over 24 months old", async () => {
+  test("erases free-analysis records over 24 months old", async () => {
     const usedAt = new Date(Date.now() - 800 * DAY_MS);
-    await db.freeResume.create({ data: { emailKey: "old-made-up", usedAt } });
+    await db.freeAnalysis.create({ data: { emailKey: "old-made-up", usedAt } });
 
     await call(`Bearer ${SECRET}`);
 
-    expect(await db.freeResume.count()).toBe(0);
+    expect(await db.freeAnalysis.count()).toBe(0);
   });
 
   test("still erases the keys when the other erase fails", async () => {
-    vi.spyOn(db.freeResume, "deleteMany").mockRejectedValueOnce(
+    vi.spyOn(db.freeAnalysis, "deleteMany").mockRejectedValueOnce(
       new Error("down"),
     );
     const old = await rowAged(DAY_MS + 1000);

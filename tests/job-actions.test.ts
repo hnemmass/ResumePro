@@ -7,7 +7,9 @@ import { saveProfile } from "@/lib/db/profile";
 import { emptyProfile } from "@/lib/profile/empty";
 import { profileSchema } from "@/lib/profile/schema";
 
-const current = vi.hoisted(() => ({ user: null as { id: string } | null }));
+const current = vi.hoisted(() => ({
+  user: null as { id: string; email: string; emailVerified: boolean } | null,
+}));
 const { create, revalidatePath } = vi.hoisted(() => ({
   create: vi.fn(),
   revalidatePath: vi.fn(),
@@ -50,13 +52,14 @@ function answers(overrides: object = {}) {
   });
 }
 
-async function signedIn({ withProfile = true } = {}) {
+/** `paid` puts the address on the list, so the free analysis does not apply. */
+async function signedIn({ withProfile = true, paid = true } = {}) {
   const id = randomUUID();
-  await db.user.create({
-    data: { id, name: "Sam", email: `${id}@example.test` },
-  });
+  const email = `${id}@example.test`;
+  await db.user.create({ data: { id, name: "Sam", email } });
   if (withProfile) await saveProfile(id, profile, null);
-  current.user = { id };
+  vi.stubEnv("TAILOR_EMAILS", paid ? email : "");
+  current.user = { id, email, emailVerified: true };
   // Every row counts towards the limit for the whole app.
   await db.usageEvent.deleteMany();
   return id;
@@ -74,8 +77,10 @@ async function savedJob() {
   return result.jobId;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   current.user = null;
+  vi.stubEnv("FREE_RESUME_SECRET", "made-up-free-resume-secret-for-tests");
+  await db.freeAnalysis.deleteMany();
   create.mockReset();
   revalidatePath.mockReset();
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
@@ -83,9 +88,11 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 afterAll(async () => {
+  await db.freeAnalysis.deleteMany();
   await db.user.deleteMany();
   await db.$disconnect();
 });
@@ -267,5 +274,77 @@ describe("reanalyzeJobAction", () => {
     expect(result.status).toBe("failed");
     const [job] = await jobsOf(userId);
     expect(job.analysis).toMatchObject({ requirements: [{ text: "Ticketing" }] });
+  });
+});
+
+describe("the one free analysis", () => {
+  const USED = { status: "failed", error: expect.stringMatching(/free analysis/) };
+
+  test("allows one job, then pays for no more", async () => {
+    const userId = await signedIn({ paid: false });
+    await savedJob();
+    create.mockClear();
+
+    const result = await send();
+
+    expect(result).toEqual(USED);
+    expect(create).not.toHaveBeenCalled();
+    expect(await jobsOf(userId)).toHaveLength(1);
+  });
+
+  test("redraws the screen that still offers it", async () => {
+    await signedIn({ paid: false });
+    await savedJob();
+    revalidatePath.mockClear();
+
+    await send();
+
+    expect(revalidatePath).toHaveBeenCalledWith("/jobs", "layout");
+  });
+
+  test("does not allow analysing that job again", async () => {
+    const userId = await signedIn({ paid: false });
+    const jobId = await savedJob();
+    create.mockClear();
+
+    const result = await reanalyzeJobAction(jobId, userId);
+
+    expect(result).toEqual(USED);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  test("gives one job to two requests arriving together", async () => {
+    const userId = await signedIn({ paid: false });
+    answers();
+
+    const results = await Promise.all([send(), send()]);
+
+    expect(results.map((r) => r.status).sort()).toEqual(["done", "failed"]);
+    expect(results).toContainEqual(USED);
+    expect(await jobsOf(userId)).toHaveLength(1);
+  });
+
+  test.each([
+    ["a text that is not a job post", () => answers({ isJobPost: false })],
+    ["a failed call", () => create.mockRejectedValueOnce(new Error("down"))],
+  ])("is not spent by %s", async (_case, arrange) => {
+    await signedIn({ paid: false });
+    arrange();
+    expect((await send()).status).toBe("failed");
+    answers();
+
+    const result = await send();
+
+    expect(result.status).toBe("done");
+  });
+
+  test("does not hold a listed address to it", async () => {
+    const userId = await signedIn();
+    await savedJob();
+
+    await savedJob();
+
+    expect(await jobsOf(userId)).toHaveLength(2);
+    expect(await db.freeAnalysis.count({})).toBe(0);
   });
 });

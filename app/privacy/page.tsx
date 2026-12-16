@@ -13,6 +13,7 @@ const SECTIONS = [
       "Your email address and name. If you sign in with Google, also your picture address, your Google account number, an encrypted key from Google and what it lets us read.",
       "Your profile, the job posts you paste, what we find in them and your tailored resumes.",
       "A record of each AI request: when it was made, its size and its cost.",
+      "When you use your free analysis, a scrambled form of your email address and the date.",
       "Your IP address and browser with each sign-in, to keep your account safe. They are erased when you sign out, or within about a day after the sign-in expires.",
       "A short count of requests from your IP address, to stop abuse. It is erased within two days.",
     ],
@@ -31,7 +32,7 @@ const SECTIONS = [
       "Your profile, job posts and resumes are deleted.",
       "The record of AI requests is kept with no name on it.",
       "A scrambled form of your email address is kept for up to two days, so that signing up again does not reset the daily limits.",
-      "If you used your free resume, a scrambled form of your email address and the date are kept for 24 months from the day you used it, so that it is not given twice in that time.",
+      "If you used your free analysis, a scrambled form of your email address and the date are kept for 24 months from the day you used it, so that it is not given twice in that time.",
     ],
   },
 ] as const;

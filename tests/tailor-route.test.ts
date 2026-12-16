@@ -222,8 +222,8 @@ describe("tailoring a job", () => {
     ]);
     const stored = await db.profile.findUniqueOrThrow({ where: { userId } });
     expect(stored.data).toEqual(profile);
-    // Allowlisted people have no free-resume limit.
-    expect(await db.freeResume.count()).toBe(0);
+    // Tailoring is paid only, so it spends no free allowance.
+    expect(await db.freeAnalysis.count()).toBe(0);
   });
 
   test("lets the work finish and be saved if the browser goes away", async () => {
@@ -273,12 +273,10 @@ describe("tailoring a job", () => {
 
   test("logs only the kind of an error saving a paid tailoring", async () => {
     const { jobId } = await signedIn();
-    const real = db.$transaction.bind(db) as typeof db.$transaction;
-    // The two calls' usage rows are written; saving the resume then fails.
-    vi.spyOn(db, "$transaction")
-      .mockImplementationOnce(real)
-      .mockImplementationOnce(real)
-      .mockRejectedValueOnce(new Error("Northwind secret"));
+    // Both calls are made and counted; saving the resume then fails.
+    vi.spyOn(db.tailoredResume, "create").mockRejectedValueOnce(
+      new Error("Northwind secret"),
+    );
 
     await expectRefused(await tailor(jobId), 500, /try again/i);
     expect(stream).toHaveBeenCalled();

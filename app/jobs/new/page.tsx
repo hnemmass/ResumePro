@@ -7,6 +7,7 @@ import { PlaceholderRows } from "@/components/placeholder-rows";
 import { PreviewSplit } from "@/components/preview-split";
 import { requireUser } from "@/lib/auth/require-user";
 import { getProfile } from "@/lib/db/profile";
+import { analysisAllowance } from "@/lib/job/allowance";
 import { emptyProfile, isBlankProfile } from "@/lib/profile/empty";
 
 export const metadata: Metadata = { title: "New job · ResumePro" };
@@ -22,6 +23,7 @@ const LINKS = [
 async function NewJob() {
   const user = await requireUser();
   const profile = (await getProfile(user.id))?.data ?? emptyProfile();
+  const allowance = await analysisAllowance(user);
 
   return (
     <>
@@ -38,7 +40,7 @@ async function NewJob() {
           </p>
         ) : (
           // Keyed, so typed text never carries over to another account.
-          <NewJobForm key={user.id} ownerId={user.id} />
+          <NewJobForm key={user.id} ownerId={user.id} allowance={allowance} />
         )}
       </PreviewSplit>
     </>
