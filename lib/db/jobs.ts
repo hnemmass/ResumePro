@@ -1,5 +1,6 @@
 import type { Analysis } from "@/lib/job/schema";
 import { db } from "./client";
+import { spendFreeAnalysis } from "./free-analysis";
 import { requireId } from "./require-id";
 
 const LIST_LIMIT = 100;
@@ -31,25 +32,45 @@ type NewJob = {
   analysis: Analysis;
 };
 
-export async function createJob(userId: string, job: NewJob): Promise<string> {
-  const { id } = await db.job.create({
-    data: { ...job, userId: requireId("userId", userId) },
-    select: { id: true },
+/** `usesFreeAnalysis` is false for someone not held to the one free analysis. */
+type Allowance = { usesFreeAnalysis: boolean };
+
+/** Throws `FreeAnalysisUsedError`, saving nothing, when it is already used. */
+export async function createJob(
+  userId: string,
+  job: NewJob,
+  { usesFreeAnalysis }: Allowance,
+): Promise<string> {
+  const owner = requireId("userId", userId);
+
+  // Together, so it is spent only on an analysis that was saved.
+  return db.$transaction(async (tx) => {
+    if (usesFreeAnalysis) await spendFreeAnalysis(tx, owner);
+    const { id } = await tx.job.create({
+      data: { ...job, userId: owner },
+      select: { id: true },
+    });
+    return id;
   });
-  return id;
 }
 
-/** Changes nothing for a job that is missing or someone else's. */
+/**
+ * Changes and spends nothing for a job that is missing or someone else's.
+ * Throws `FreeAnalysisUsedError`, changing nothing, when it is already used.
+ */
 export async function saveAnalysis(
   userId: string,
   jobId: string,
   analysis: Analysis,
+  { usesFreeAnalysis }: Allowance,
 ): Promise<void> {
-  await db.job.updateMany({
-    where: {
-      id: requireId("jobId", jobId),
-      userId: requireId("userId", userId),
-    },
-    data: { analysis },
+  const where = {
+    id: requireId("jobId", jobId),
+    userId: requireId("userId", userId),
+  };
+
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.job.updateMany({ where, data: { analysis } });
+    if (count === 1 && usesFreeAnalysis) await spendFreeAnalysis(tx, userId);
   });
 }

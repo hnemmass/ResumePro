@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { paidEmail } from "../playwright.config";
 import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
 
 giveOwnAddress();
@@ -6,14 +7,17 @@ giveOwnAddress();
 const main = (page: Page) => page.getByRole("main");
 const post = (page: Page) => page.getByLabel("Job post");
 const analyse = (page: Page) => page.getByRole("button", { name: "Analyse job" });
+/** A listed address also gets the Tailor button, which has a status of its own. */
+const updated = (page: Page) =>
+  main(page).getByRole("status").filter({ hasText: "Updated" });
 
 /** The words at the start tell the stand-in how to answer. */
 const jobPost = (words = "") =>
   `${words} Contoso is hiring a project coordinator. ${"You will run releases. ".repeat(12)}`;
 
 /** A profile with one job, so there is something to compare a post with. */
-async function signInWithProfile(page: Page) {
-  await signIn(page, newEmail());
+async function signInWithProfile(page: Page, email = newEmail()) {
+  await signIn(page, email);
   await page.getByRole("button", { name: "Add experience" }).click();
   const job = page.getByRole("group", { name: "Job 1" });
   await job.getByLabel("Job title").fill("Coordinator");
@@ -30,8 +34,8 @@ async function openNewJob(page: Page) {
 
 test("turns a pasted post into an analysis, saved under applications", async ({
   page,
-}) => {
-  await signInWithProfile(page);
+}, { project }) => {
+  await signInWithProfile(page, paidEmail(project.name, "again"));
   await openNewJob(page);
   await expect(main(page)).toContainText("sent to Anthropic");
   await expectNoSidewaysScroll(page);
@@ -52,7 +56,7 @@ test("turns a pasted post into an analysis, saved under applications", async ({
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("button", { name: "Analyse again" }).click();
-  await expect(main(page).getByRole("status")).toContainText("Updated");
+  await expect(updated(page)).toBeVisible();
 
   await page.getByRole("link", { name: "Applications" }).click();
   await page.getByRole("link", { name: "Project coordinator, Contoso" }).click();
@@ -143,13 +147,15 @@ test("does not pull the user back once they have left", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
 });
 
-test("drops an old message once the page is left", async ({ page }) => {
-  await signInWithProfile(page);
+test("drops an old message once the page is left", async ({ page }, {
+  project,
+}) => {
+  await signInWithProfile(page, paidEmail(project.name, "message"));
   await openNewJob(page);
   await post(page).fill(jobPost());
   await analyse(page).click();
   await page.getByRole("button", { name: "Analyse again" }).click();
-  await expect(main(page).getByRole("status")).toContainText("Updated");
+  await expect(updated(page)).toBeVisible();
   // Still on the button, so a keyboard user carries on from here.
   await expect(page.getByRole("button", { name: "Analyse again" })).toBeFocused();
 
@@ -158,7 +164,7 @@ test("drops an old message once the page is left", async ({ page }) => {
   await page.goBack();
 
   await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
-  await expect(main(page).getByRole("status")).not.toContainText("Updated");
+  await expect(updated(page)).toHaveCount(0);
 });
 
 test("stops calling a requirement met once its source is gone", async ({ page }) => {
@@ -178,4 +184,24 @@ test("stops calling a requirement met once its source is gone", async ({ page })
   await page.goto(address);
 
   await expect(must).toContainText("Unclear");
+});
+
+test("gives one analysis free, and says when it is used", async ({ page }) => {
+  await signInWithProfile(page);
+  await openNewJob(page);
+  await expect(main(page)).toContainText("Your first analysis is free");
+  await post(page).fill(jobPost());
+  await analyse(page).click();
+
+  await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
+  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+  await expect(main(page)).toContainText("used your free analysis");
+  await expect(page.getByRole("button", { name: "Analyse again" })).toBeDisabled();
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("link", { name: "Applications" }).click();
+  await page.getByRole("link", { name: "New job" }).click();
+  await expect(main(page)).toContainText("used your free analysis");
+  await expect(analyse(page)).toBeDisabled();
+  await expectNoSidewaysScroll(page);
 });

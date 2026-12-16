@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { getJob } from "@/lib/db/jobs";
 import { getProfile } from "@/lib/db/profile";
 import { getLatestTailoredResume } from "@/lib/db/resumes";
+import { analysisAllowance } from "@/lib/job/allowance";
 import { jobName } from "@/lib/job/post";
 import { analysisSchema, checkSources } from "@/lib/job/schema";
 import { sourceLines } from "@/lib/job/sources";
@@ -38,6 +39,7 @@ async function Job({ params }: { params: PageProps<"/jobs/[id]">["params"] }) {
 
   const profile = (await getProfile(user.id))?.data ?? emptyProfile();
   const analysis = analysisSchema.safeParse(job.analysis);
+  const allowance = await analysisAllowance(user);
   const tailored = await getLatestTailoredResume(user.id, job.id);
   // The profile as it was then, which the changes point into.
   const snapshot = profileSchema.safeParse(tailored?.profileSnapshot);
@@ -56,7 +58,12 @@ async function Job({ params }: { params: PageProps<"/jobs/[id]">["params"] }) {
         ) : (
           <p>This job has no analysis yet.</p>
         )}
-        <AnalyzeAgain key={job.id} jobId={job.id} ownerId={user.id} />
+        <AnalyzeAgain
+          key={job.id}
+          jobId={job.id}
+          ownerId={user.id}
+          allowance={allowance}
+        />
         {mayTailor(user) ? (
           <TailorButton
             key={`tailor-${job.id}`}

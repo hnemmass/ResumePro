@@ -1,13 +1,13 @@
 /**
  * Run daily by Vercel, so a scrambled address is not kept for long after the
  * limit stops needing it, even when nobody imports or deletes an account. Also
- * erases free-resume records after 24 months, expired sessions and old request
+ * erases free-analysis records after 24 months, expired sessions and old request
  * counts.
  */
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eraseExpiredSignInRecords } from "@/lib/db/account";
-import { eraseExpiredFreeResumes } from "@/lib/db/free-resume";
+import { eraseExpiredFreeAnalyses } from "@/lib/db/free-analysis";
 import { eraseExpiredQuotaKeys } from "@/lib/db/usage";
 import { parseEnv } from "@/lib/env";
 
@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
   // Each runs even when another fails.
   const results = await Promise.all([
     eraseExpiredQuotaKeys(),
-    eraseExpiredFreeResumes(),
+    eraseExpiredFreeAnalyses(),
     eraseExpiredSignInRecords(),
   ]);
   const erased = results.every(Boolean);

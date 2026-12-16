@@ -106,8 +106,6 @@ async function tailorAndSave(userId: string, jobId: string): Promise<Response> {
     result: tailoring.reply,
     model: tailoring.model,
     changes: tailoring.changes,
-    // Only allowlisted people get this far, and they have no free-resume limit.
-    usesFreeResume: false,
   });
   if (!resumeId) return refuse(GONE);
 

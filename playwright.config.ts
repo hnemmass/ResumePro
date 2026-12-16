@@ -9,6 +9,10 @@ export const SERVER_LOG = ".e2e/server.log";
 /** May tailor, one for each project. Deleted at the start of every run. */
 export const tailorEmail = (project: string) => `tailor-${project}@example.test`;
 const PROJECTS = ["desktop", "mobile"];
+/** Listed too, so not held to the one free analysis, for tests that need two. */
+const PAID_TESTS = ["again", "message"] as const;
+export const paidEmail = (project: string, test: (typeof PAID_TESTS)[number]) =>
+  `paid-${test}-${project}@example.test`;
 
 const databaseUrl =
   process.env.E2E_DATABASE_URL ??
@@ -41,7 +45,7 @@ export default defineConfig({
     },
     {
       // Usage rows outlive their users, and would fill the app's limit over many runs.
-      command: `mkdir -p .e2e && pnpm prisma migrate deploy && echo "DELETE FROM usage_event; DELETE FROM \\\"user\\\" WHERE email LIKE 'tailor-%@example.test';" | pnpm prisma db execute --stdin && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
+      command: `mkdir -p .e2e && pnpm prisma migrate deploy && echo "DELETE FROM usage_event; DELETE FROM \\\"user\\\" WHERE email LIKE 'tailor-%@example.test' OR email LIKE 'paid-%@example.test';" | pnpm prisma db execute --stdin && pnpm dev --port ${PORT} > ${SERVER_LOG} 2>&1`,
       url: baseURL,
       reuseExistingServer: false,
       timeout: 120_000,
@@ -60,7 +64,11 @@ export default defineConfig({
         TURNSTILE_SECRET_KEY: "",
         ANTHROPIC_API_KEY: "e2e-made-up-key",
         ANTHROPIC_BASE_URL: `http://localhost:${CLAUDE_PORT}`,
-        TAILOR_EMAILS: PROJECTS.map(tailorEmail).join(","),
+        TAILOR_EMAILS: PROJECTS.flatMap((project) => [
+          tailorEmail(project),
+          ...PAID_TESTS.map((test) => paidEmail(project, test)),
+        ]).join(","),
+        FREE_RESUME_SECRET: "e2e-only-free-analysis-secret-32-chars",
       },
     },
   ],

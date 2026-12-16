@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useHydrated } from "@/components/use-hydrated";
+import type { AnalysisAllowance } from "@/lib/job/allowance";
+import { FREE_ANALYSIS_USED } from "@/lib/job/free-text";
 import { MAX_NAME } from "@/lib/profile/schema";
 
 const EMPTY = { post: "", title: "", company: "" };
@@ -82,7 +84,16 @@ function NameField({ label, value, onChange }: NameProps) {
   );
 }
 
-export function NewJobForm({ ownerId }: { ownerId: string }) {
+const ALLOWANCE_NOTES: Record<AnalysisAllowance, string | null> = {
+  paid: null,
+  free: "Your first analysis is free. Tailoring is paid, and isn't available yet.",
+  used: FREE_ANALYSIS_USED,
+};
+
+type Props = { ownerId: string; allowance: AnalysisAllowance };
+
+// Stays mounted once the free analysis is used, as it may hold a link to it.
+export function NewJobForm({ ownerId, allowance }: Props) {
   const id = useId();
   const hydrated = useHydrated();
   const { fields, set, error, waiting, isPending, submit } = useNewJob(ownerId);
@@ -107,10 +118,13 @@ export function NewJobForm({ ownerId }: { ownerId: string }) {
           {error}
         </p>
       ) : null}
+      {ALLOWANCE_NOTES[allowance] ? (
+        <p className="text-sm">{ALLOWANCE_NOTES[allowance]}</p>
+      ) : null}
       {/* Keeps the focus while it waits, for someone using a keyboard. */}
       <Button
         type="submit"
-        disabled={!hydrated || isPending}
+        disabled={!hydrated || isPending || allowance === "used"}
         focusableWhenDisabled={isPending}
       >
         Analyse job

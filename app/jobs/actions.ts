@@ -5,9 +5,12 @@ import { z } from "zod";
 import { analyzeJob, type JobAnalysis } from "@/lib/ai/analysis";
 import { AiError, type AiFailure } from "@/lib/ai/client";
 import { getCurrentUser } from "@/lib/auth/require-user";
+import { FreeAnalysisUsedError } from "@/lib/db/free-analysis";
 import { createJob, getJob, saveAnalysis } from "@/lib/db/jobs";
 import { getProfile } from "@/lib/db/profile";
 import { jobAnalysisKey, withinLimit } from "@/lib/db/rate-limit";
+import { analysisAllowance } from "@/lib/job/allowance";
+import { FREE_ANALYSIS_USED } from "@/lib/job/free-text";
 import { clipName, readPost } from "@/lib/job/post";
 import { log } from "@/lib/log";
 import { emptyProfile } from "@/lib/profile/empty";
@@ -53,13 +56,19 @@ const inputSchema = z.object({
 
 const failed = (error: string): AnalyzeOutcome => ({ status: "failed", error });
 
+/** The screen that asked may still offer the analysis, so it is drawn again. */
+function usedUp(): AnalyzeOutcome {
+  revalidatePath("/jobs", "layout");
+  return failed(FREE_ANALYSIS_USED);
+}
+
 /**
  * Runs for the signed-in user, if the screen that asked is still theirs.
  * Answered rather than redirected, so the typed text stays on screen.
  */
 async function asOwner(
   ownerId: unknown,
-  run: (userId: string) => Promise<AnalyzeOutcome>,
+  run: (userId: string, usesFreeAnalysis: boolean) => Promise<AnalyzeOutcome>,
 ): Promise<AnalyzeOutcome> {
   const user = await getCurrentUser();
   if (!user) {
@@ -76,8 +85,12 @@ async function asOwner(
     if (!(await withinLimit(key, MAX_TRIES_PER_MINUTE, 60_000))) {
       return failed("Too many tries. Wait a minute, then try again.");
     }
-    return await run(user.id);
+    // A look before paying for the call. Saving is what holds the limit.
+    const allowance = await analysisAllowance(user);
+    if (allowance === "used") return usedUp();
+    return await run(user.id, allowance === "free");
   } catch (error) {
+    if (error instanceof FreeAnalysisUsedError) return usedUp();
     if (error instanceof AiError) return failed(AI_ERRORS[error.reason]);
     // A database error message can quote the post, so only its kind is logged.
     const { name, code } = error as { name?: string; code?: string };
@@ -96,7 +109,7 @@ export async function analyzeJobAction(
   input: unknown,
   ownerId: unknown,
 ): Promise<AnalyzeOutcome> {
-  return asOwner(ownerId, async (userId) => {
+  return asOwner(ownerId, async (userId, usesFreeAnalysis) => {
     const parsed = inputSchema.safeParse(input);
     if (!parsed.success) return failed("Reload the page and try again.");
     const read = readPost(parsed.data.post);
@@ -105,12 +118,13 @@ export async function analyzeJobAction(
     const result = await analyzeFor(userId, read.post);
     if (!result.ok) return failed(PROBLEMS[result.problem]);
 
-    const jobId = await createJob(userId, {
+    const job = {
       title: clipName(parsed.data.title) || result.title,
       company: clipName(parsed.data.company) || result.company,
       postText: read.post,
       analysis: result.analysis,
-    });
+    };
+    const jobId = await createJob(userId, job, { usesFreeAnalysis });
     revalidatePath("/applications");
     return { status: "done", jobId };
   });
@@ -121,7 +135,7 @@ export async function reanalyzeJobAction(
   jobId: unknown,
   ownerId: unknown,
 ): Promise<AnalyzeOutcome> {
-  return asOwner(ownerId, async (userId) => {
+  return asOwner(ownerId, async (userId, usesFreeAnalysis) => {
     const id = z.string().min(1).max(64).safeParse(jobId);
     const job = id.success ? await getJob(userId, id.data) : null;
     if (!job) return failed("That job no longer exists.");
@@ -129,7 +143,7 @@ export async function reanalyzeJobAction(
     const result = await analyzeFor(userId, job.postText);
     if (!result.ok) return failed(PROBLEMS[result.problem]);
 
-    await saveAnalysis(userId, job.id, result.analysis);
+    await saveAnalysis(userId, job.id, result.analysis, { usesFreeAnalysis });
     revalidatePath(`/jobs/${job.id}`);
     return { status: "done", jobId: job.id };
   });

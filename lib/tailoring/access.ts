@@ -3,8 +3,8 @@ import { parseEnv } from "@/lib/env";
 type Account = { email: string; emailVerified: boolean };
 
 /**
- * Until a resume can be exported, only the addresses in `TAILOR_EMAILS` may
- * tailor, with no free-resume limit. Daily limits still apply.
+ * Until payment exists, the addresses in `TAILOR_EMAILS` are treated as paying:
+ * they may tailor and are not held to one analysis. Daily limits still apply.
  */
 export function mayTailor({ email, emailVerified }: Account): boolean {
   if (!emailVerified) return false;

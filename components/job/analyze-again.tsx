@@ -5,6 +5,8 @@ import { useLayoutEffect, useState } from "react";
 import { reanalyzeJobAction } from "@/app/jobs/actions";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
+import type { AnalysisAllowance } from "@/lib/job/allowance";
+import { FREE_ANALYSIS_USED } from "@/lib/job/free-text";
 
 type State =
   | { step: "idle" }
@@ -14,7 +16,15 @@ type State =
 
 const UNREACHED = "We couldn't reach the server. Try again.";
 
-export function AnalyzeAgain({ jobId, ownerId }: { jobId: string; ownerId: string }) {
+const ALLOWANCE_NOTES: Record<AnalysisAllowance, string | null> = {
+  paid: null,
+  free: "Analysing again uses your one free analysis.",
+  used: FREE_ANALYSIS_USED,
+};
+
+type Props = { jobId: string; ownerId: string; allowance: AnalysisAllowance };
+
+export function AnalyzeAgain({ jobId, ownerId, allowance }: Props) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [state, setState] = useState<State>({ step: "idle" });
@@ -47,12 +57,15 @@ export function AnalyzeAgain({ jobId, ownerId }: { jobId: string; ownerId: strin
       <Button
         type="button"
         variant="outline"
-        disabled={!hydrated || state.step === "reading"}
-        focusableWhenDisabled={state.step === "reading"}
+        disabled={!hydrated || state.step === "reading" || allowance === "used"}
+        focusableWhenDisabled={state.step === "reading" || state.step === "done"}
         onClick={() => void analyse()}
       >
         Analyse again
       </Button>
+      {ALLOWANCE_NOTES[allowance] ? (
+        <p className="text-sm">{ALLOWANCE_NOTES[allowance]}</p>
+      ) : null}
       <p role="status" className="text-sm text-muted-foreground">
         {state.step === "reading" ? "Reading the post" : null}
         {state.step === "done" ? "Updated from your profile." : null}

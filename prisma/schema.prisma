@@ -171,8 +171,9 @@ model Change {
   @@map("change")
 }
 
-// The free first resume, once a person. Has no user, so that it outlives one.
-model FreeResume {
+// The one free analysis, once a person. Has no user, so that it outlives one.
+// The table keeps its first name, from when the free thing was a resume.
+model FreeAnalysis {
   // Stands for the email address.
   emailKey String   @id
   usedAt   DateTime @default(now())

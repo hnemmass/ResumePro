@@ -42,7 +42,6 @@ const tailored = {
   },
   model: "test-model",
   changes: [change("Coordinated releases"), change("Owned releases")],
-  usesFreeResume: false,
 };
 
 describe("createTailoredResume", () => {
