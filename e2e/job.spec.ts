@@ -47,6 +47,8 @@ test("turns a pasted post into an analysis, saved under applications", async ({
   await expect(
     page.getByRole("heading", { name: "Project coordinator, Contoso" }),
   ).toBeVisible();
+  // A met must-have and a missing nice-to-have: 2 of 3.
+  await expect(main(page)).toContainText("66% match");
   const must = page.getByRole("region", { name: "Must have" });
   await expect(must).toContainText("Met");
   await expect(must).toContainText("From your profile: Ran weekly releases.");
@@ -184,6 +186,7 @@ test("stops calling a requirement met once its source is gone", async ({ page })
   await page.goto(address);
 
   await expect(must).toContainText("Unclear");
+  await expect(main(page)).toContainText("33% match");
 });
 
 test("gives one analysis free, and says when it is used", async ({ page }) => {
