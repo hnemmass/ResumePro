@@ -72,7 +72,7 @@ Approved and applied to `PLAN.md` on Dec 12, 2026.
 | Job input by URL | Move to 1.1 | Paste is already the fallback; fetching adds SSRF risk and blocked sites |
 | Three tailoring levels | Ship "balanced" only | Fewer prompts to write and test |
 | Three templates | Ship one | One good ATS-safe template tests the thesis |
-| Match score | Show met and missing requirements, no number | A score invites the keyword chasing section 3 criticises |
+| Match score | Show met and missing requirements, no number. **Replaced 2026-12-16:** a percentage is shown (`DECISIONS.md`) | A score invites the keyword chasing section 3 criticises |
 | Account and data deletion | Add to v1 | Risk 6 |
 
 ## Recommendation: go, with one check first

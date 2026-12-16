@@ -167,6 +167,28 @@ with behaviour starts with a failing test, one commit per task, pushed once chec
 - **Action**: Record the model in `docs/DECISIONS.md`, set the real cost beside the estimate in `PLAN.md`, update PRD status.
 - **Validate**: verification-loop PASS, CI green
 
+## Added 2026-12-16: free tier and match score
+
+Decided in `docs/DECISIONS.md`. Build before task 10 closes the phase, each task starting
+with a failing test.
+
+#### Task 11: One free analysis
+- **Action**: A person not in `TAILOR_EMAILS` gets one successful analysis. Reuse the
+  once-per-person record built for the free resume (scrambled email, 24 months,
+  `FREE_RESUME_SECRET`); remove the free-resume path, as tailoring is paid only. Say so on
+  New job and Analysis, and update `/privacy`.
+- **Mirror**: `lib/db/free-resume.ts`, `lib/tailoring/access.ts`
+- **Validate**: Tests: two requests at once get one analysis; delete and sign up again gets
+  none; a failed call or a non-job text spends nothing; an allowlisted email is not held to
+  it. Security review.
+
+#### Task 12: Match percentage
+- **Action**: A pure function over the requirements (must-have weight 2, nice-to-have 1; met
+  1, unclear a half, missing 0), shown on the analysis screen. No new Claude call.
+- **Mirror**: `lib/job/schema.ts`
+- **Validate**: Tests: all met is 100, none is 0, mixed weights and rounding, and it falls
+  when a source line is removed. Playwright at 390px.
+
 ## Validation
 
 ```bash

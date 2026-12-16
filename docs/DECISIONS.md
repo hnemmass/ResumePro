@@ -2,6 +2,20 @@
 
 Final decisions. Newest first.
 
+## 2026-12-16: free tier and match score
+
+These replace the free first resume and the "no match score" cut below.
+
+- A person who has not paid gets **one job analysis** and no tailoring. Tailoring is paid only.
+- The one analysis is once per person in 24 months, even after deleting the account. Only a
+  successful analysis uses it: a text that is not a job post, or a failed call, does not.
+- The analysis shows a **match percentage**: how much of what the post asks the profile
+  shows. It is worked out in code from the requirements, not asked of the model. A must-have
+  counts twice a nice-to-have; "met" counts in full, "unclear" half, "missing" nothing. It is
+  not an ATS score and the screen does not call it one.
+- Until payment exists (Phase 5), the emails in `TAILOR_EMAILS` are treated as paying. The
+  daily limits stay as they are.
+
 ## 2026-12-14: limits and abuse
 
 - Imports: 5 a day per person, 100 a day for the whole app. Raise `appMax` in

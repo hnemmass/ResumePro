@@ -3,7 +3,7 @@
 ```
 Landing -> Sign in -> Profile (import or type) -> New job (paste) -> Analysis
         -> Review changes -> Export PDF -> Applications
-                 second resume on the free plan -> Plan (paywall)
+                 free user: Tailor, or a second analysis -> Plan (paywall)
 Account (from any signed-in screen): sign out, delete account and data
 Admin: usage and cost per user
 ```
@@ -18,7 +18,7 @@ A returning user starts at Applications and goes straight to New job.
 | 2 | Sign in | Email me a link | Button shows "Sending" | n/a | Bad or expired link: send a new one | n/a | "Check your inbox" | Public |
 | 3 | Profile | Add a job | PDF import progress, with cancel | Offer upload or typing | Unreadable PDF: keep the form, fill by hand. Failed save: keep text, retry | Imported with gaps: progress bar lists them | "Saved" | Own profile only |
 | 4 | New job | Analyse job | "Reading the post" | Paste box | Too short or not a job post: say why, keep the text | n/a | Goes to analysis | Signed in |
-| 5 | Analysis | Tailor resume | Placeholder rows | Profile too thin: link to Profile | Retry, job text kept | Some requirements unclear: listed as such | Goes to review | Own jobs only |
+| 5 | Analysis (with match percentage) | Tailor resume | Placeholder rows | Profile too thin: link to Profile | Retry, job text kept | Some requirements unclear: listed as such | Goes to review | Own jobs only |
 | 6 | Review | Continue to export | Changes stream in | No changes needed: go to export | Stream breaks: keep finished changes, retry the rest | Fact check failed: mark all "not checked" | All reviewed | Own jobs only |
 | 7 | Export | Download PDF | "Building your PDF" | n/a | Retry, decisions kept | n/a | Downloaded and saved to Applications | Own resumes only |
 | 8 | Applications | New job | Placeholder rows | "No applications yet" plus New job | Retry | n/a | n/a | Own rows only |
@@ -32,3 +32,4 @@ A returning user starts at Applications and goes straight to New job.
 - "Accept all" skips flagged changes; each needs its own decision.
 - The base profile is never changed by tailoring.
 - At the fair-use cap (50 a month), Tailor is disabled and shows the reset date.
+- A free user has one analysis. After it, New job and Tailor say that the plan is needed.

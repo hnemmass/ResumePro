@@ -11,7 +11,7 @@ ResumePro is a fresh rebuild of Resumefy. Someone enters their full career profi
 - **ECC v2.2.3:** 72 agents, 328 skills, 99 commands. Install it one way only, use the standard hook profile, and add the common, typescript, react and web rule packs.
 - **Stack:** Next.js 16.5, Tailwind and shadcn/ui, Neon Postgres with Prisma, Better Auth, the Claude API, Whop and Vercel.
 - **Cost per tailored resume:** about $0.18 on Opus 5.5 or $0.09 on Sonnet 5.5. Fixed costs are about $25 a month, so 3 paying users cover them.
-- **Suggested price:** $12 a month or $29 for 3 months. The first tailored resume is free, and the fair-use cap is 50 resumes a month. That keeps a 62% to 77% margin for a typical user, and it's still well under Jobscan, Huntr and Jobright at about $40 to $50 a month.
+- **Suggested price:** $12 a month or $29 for 3 months. Free users get one job analysis and no tailoring, and the fair-use cap is 50 resumes a month. That keeps a 62% to 77% margin for a typical user, and it's still well under Jobscan, Huntr and Jobright at about $40 to $50 a month.
 - **Path to revenue:** 7 phases, from the product brief to the first paying users. Each phase has a gate it has to pass before the next one starts.
 
 ## 1. Set up ECC for ResumePro
@@ -145,7 +145,7 @@ ResumePro turns that into five design rules:
 | Career profile: contact, summary, experience, education, skills, projects, certifications, languages | Interview prep |
 | Prefill the profile from an uploaded PDF resume or LinkedIn PDF export | Cover letter and application message (version 1.1, cheap to add) |
 | Job input by pasted text | Team or coach accounts |
-| Job analysis: must-have and nice-to-have requirements, met or missing, and gaps | Multi-language interface |
+| Job analysis: must-have and nice-to-have requirements, met or missing, a match percentage, and gaps | Multi-language interface |
 | Tailored resume at one level: balanced | Job input by URL (version 1.1) |
 | Diff review with accept or reject per change, plus inline editing | Light and strong tailoring levels |
 | One ATS-safe template and PDF export | More templates |
@@ -159,13 +159,13 @@ ResumePro turns that into five design rules:
 2. **Sign up** with Google or a magic link. No password.
 3. **Build the profile:** upload an old resume to prefill it, or fill it by hand. Autosave on every field; a progress bar shows what's missing.
 4. **Add a job:** paste the post.
-5. **See the analysis:** the requirements met and missing, and gaps the person can fill with facts they forgot to add.
+5. **See the analysis:** the match percentage, the requirements met and missing, and gaps the person can fill with facts they forgot to add.
 6. **Generate** the tailored resume. Show progress while it streams.
 7. **Review the changes:** side-by-side diff, accept or reject each, edit inline.
 8. **Export a PDF.** The resume version is saved under the job in the applications list.
-9. **Paywall:** the first tailored resume and its export are free. The second one asks for the plan.
+9. **Paywall:** one job analysis is free. Tailoring, and a second analysis, ask for the plan, so it comes before step 6.
 
-**Why a free first resume:** Resumefy had no free tier, but every competitor checked offers one or two free tailorings, and one tailoring costs ResumePro about 9 to 18 cents (section 5). Letting people see the result before paying is the cheapest marketing available.
+**Why one free analysis and no free tailoring:** an analysis costs about $0.001 and a tailoring about 2 to 18 cents (section 5), so people who never pay cost almost nothing. The match percentage shows what is missing before they pay. The trade-off: they cannot see a tailored resume first, though every competitor checked offers one or two free tailorings. Decided 2026-12-16 (`DECISIONS.md`).
 
 ### Visual direction
 
@@ -203,7 +203,7 @@ Treat pasted job posts as untrusted text: keep them in a clearly marked block of
 
 ## 5. Running costs and pricing
 
-Charge $12 a month, or $29 for three months, with the first tailored resume free and a fair-use cap of 50 tailored resumes a month. That keeps about 62% to 77% of each typical subscription after AI and payment costs, and still sits at half the price of the cheapest mainstream competitors.
+Charge $12 a month, or $29 for three months, with one free job analysis, no free tailoring, and a fair-use cap of 50 tailored resumes a month. That keeps about 62% to 77% of each typical subscription after AI and payment costs, and still sits at half the price of the cheapest mainstream competitors.
 
 ### Cost of one tailored resume
 
@@ -247,7 +247,7 @@ A typical user makes 20 tailored resumes a month; a heavy user hits the 50 cap.
 
 At $9, a heavy user on Opus loses money, and the $0.30 fixed card fee eats a larger share. At $12, every case stays positive.
 
-The free first resume costs about $0.18 per sign-up. If 1 in 10 sign-ups pays, that is about $1.80 of AI cost to win each customer, which is cheap compared with ads.
+The free analysis costs about $0.001 per sign-up, so AI cost to win a customer stays under 2 cents even if only 1 in 10 pays. PDF import, also open to free users, adds about $0.002.
 
 ### What competitors charge
 
