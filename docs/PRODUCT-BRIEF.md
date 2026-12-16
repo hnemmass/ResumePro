@@ -21,7 +21,7 @@ either send the same one everywhere or paste it into a chatbot and hope nothing 
 How often and how long has not been measured.
 
 **3. Why now?** Models can do the rewrite for about $0.09 to $0.18 per resume (plan section
-5), so a free first resume and a $12 plan are affordable. The same fact lets competitors,
+5), so a free first resume and a $12 plan are affordable. (The free first resume is replaced by one free analysis, decided 2026-12-16 and not built yet.) The same fact lets competitors,
 and the user with a general chatbot, do it too.
 
 **4. What is the 10-star version?** Paste a link and, a minute later, have a resume where
@@ -61,7 +61,7 @@ accounts or DOCX in v1. It is not a keyword stuffer and does not promise a highe
    section 3 lists slow setup as a complaint about competitors.
 5. **Job searches are short**, so monthly subscribers will leave once hired. Do not model
    revenue as if they stay. The 3-month plan helps.
-6. **Resumes are personal data**, and v1 scope has no way to delete an account or its data.
+6. **Resumes are personal data.** Account and data deletion is built (Phase 1), so this risk is covered; the security review still applies.
 
 ## Changes to section 3 scope
 
@@ -72,7 +72,7 @@ Approved and applied to `PLAN.md` on Dec 12, 2026.
 | Job input by URL | Move to 1.1 | Paste is already the fallback; fetching adds SSRF risk and blocked sites |
 | Three tailoring levels | Ship "balanced" only | Fewer prompts to write and test |
 | Three templates | Ship one | One good ATS-safe template tests the thesis |
-| Match score | Show met and missing requirements, no number. **Replaced 2026-12-16:** a percentage is shown (`DECISIONS.md`) | A score invites the keyword chasing section 3 criticises |
+| Match score | Show met and missing requirements, no number. **Changed 2026-12-16:** a percentage is decided (`DECISIONS.md`), not built yet | A score invites the keyword chasing section 3 criticises |
 | Account and data deletion | Add to v1 | Risk 6 |
 
 ## Recommendation: go, with one check first

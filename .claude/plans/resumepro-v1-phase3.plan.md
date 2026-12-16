@@ -4,6 +4,7 @@
 **Selected Milestone**: 3, Analysis and tailoring
 **Complexity**: Large
 **Status**: APPROVED 2026-12-14, with the recommendation on all four decisions. PR A (tasks 1 to 3) built 2026-12-14; the form uses a server action, not an API route. PR B (tasks 4 to 8) built 2026-12-14; task 8 adds one tailoring at a time per person.
+**Update 2026-12-16:** PR A is merged as PRs #10 and #11, PR B as #13 to #15, and PR C (the task 9 script, `feat/tailoring-eval`) as #16 on `origin/main`. Not done: the live 20-job run (no 20-job report yet; `.eval/` holds only smaller runs), task 10, and tasks 11 and 12. The free-resume record is built (task 7), but the tailor route passes `usesFreeResume: false` and only `TAILOR_EMAILS` may tailor; task 11 replaces it.
 
 ## Summary
 
@@ -106,7 +107,7 @@ existing cron, and stated in a short `/privacy` page.
 | `app/jobs/new/`, `app/jobs/[id]/`, `app/api/jobs/` | CREATE | Paste, analysis, tailor, change list |
 | `app/applications/page.tsx` | UPDATE | Enable "New job", list jobs |
 | `app/privacy/page.tsx`, `app/api/cron/erase-quota-keys/route.ts` | CREATE / UPDATE | Privacy text, 24-month erase |
-| `vercel.json` | UPDATE | Function duration for tailoring |
+| `vercel.json` | Not changed | Tailoring's duration is the `maxDuration` export in the tailor route (task 8) |
 | `scripts/tailoring-eval/`, `package.json`, `.gitignore` | CREATE / UPDATE | 20-job test set |
 | `tests/`, `e2e/`, `e2e/claude-stand-in.mjs` | CREATE / UPDATE | Tests |
 

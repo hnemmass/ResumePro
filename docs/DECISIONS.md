@@ -15,6 +15,11 @@ These replace the free first resume and the "no match score" cut below.
   not an ATS score and the screen does not call it one.
 - Until payment exists (Phase 5), the emails in `TAILOR_EMAILS` are treated as paying. The
   daily limits stay as they are.
+- **Status: not built** (Phase 3, tasks 11 and 12). The analysis has only its daily limit of
+  10 a person, and no match percentage is shown. The free-resume code is still in place
+  (`lib/db/free-resume.ts`, `lib/db/resumes.ts`), but the tailor route always passes
+  `usesFreeResume: false`, and only `TAILOR_EMAILS` may tailor. So no other person can use a
+  free resume today.
 
 ## 2026-12-14: limits and abuse
 

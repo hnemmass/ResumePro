@@ -86,7 +86,7 @@ goes in the user turn, and the model has no tools. Anything that fits no section
 | `tests/`, `e2e/`, `playwright.config.ts` | CREATE / UPDATE | Tests; a local stand-in for the Claude API |
 | `package.json` | UPDATE | Add `@anthropic-ai/sdk` |
 
-No database migration: `profile.data` is JSON and `usage_event` already exists.
+No new table: `profile.data` is JSON and `usage_event` already exists. Two migrations were still added during the phase: `profile_writer` and `usage_survives_deletion` (see Task 10).
 
 ## Tasks
 
@@ -120,10 +120,9 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
 ### Task 6: AI client and cost
 - **Action**: `lib/ai/client.ts`, `pricing.ts`, `lib/db/usage.ts`, env variable. Every call writes a usage row, failed ones too. Refused and cut-off replies are errors.
 - **Validate**: Unit tests for cost, limit and failure paths with a mocked client; one live call with your key
-- **Status**: built 2026-12-13. The live call is **not done**: the key is added after the
-  rest of the import work, and the call is made then.
-  Done 2026-12-13: one real import of a made-up one-page PDF through `importResume` cost
-  $0.00043 (3,490 input and 161 output tokens) and copied every value without adding any.
+- **Status**: built 2026-12-13. The live call was made the same day: one real import of a
+  made-up one-page PDF through `importResume` cost $0.00043 (3,490 input and 161 output
+  tokens) and copied every value without adding any.
 
 ### Task 7: Extraction
 - **Action**: `lib/ai/import.ts`: prompt (copy, never infer or improve), output schema, mapping to a profile.
@@ -156,8 +155,9 @@ commit per task. Two pull requests: tasks 1 to 5 (editor), then 6 to 10 (import)
   Live accuracy run made once: 4 samples, about $0.003, no profile field invented or lost,
   the hidden instruction not obeyed. It flagged five "not imported" lines for their labels;
   the checker was fixed for that and not rerun live.
-  Still open: real resumes, the live timing, PR 2, a daily job to erase expired keys (now
-  done at the next import or deletion), and a sign-up bot check (20 accounts fill the cap).
+  Still open: real resumes and the live timing (not recorded in the repo). PR 2 is merged
+  (PRs #7 and #8). Since then, a daily cron erases expired keys (`vercel.json`, 03:00 UTC),
+  and the sign-in email has a Turnstile bot check (b263ade).
 
 ## Validation
 

@@ -194,8 +194,8 @@ Keep Next.js, PostgreSQL and the Claude API from Resumefy, because the stack was
 ### How the AI work is split
 
 1. **Import** (once per user): Haiku 5.5 turns an uploaded PDF into profile fields with structured outputs.
-2. **Job analysis** (per job): Haiku 5.5 extracts must-have and nice-to-have requirements and marks each one met or missing.
-3. **Tailoring** (per resume): the writing model receives the profile, and the analysis, and returns resume JSON plus a reason for each change. The fixed system prompt is cached.
+2. **Job analysis** (per job): Haiku 5.5 extracts must-have and nice-to-have requirements and marks each one met, missing or unclear.
+3. **Tailoring** (per resume): the writing model receives the profile, and the analysis, and returns resume JSON plus a reason for each change. Prompt caching is not used yet (Phase 3 plan, decision 4).
 4. **Fact check** (per resume): Haiku 5.5 compares every claim in the output against the profile and flags anything new or inflated.
 5. **Cost log:** every call writes model, input tokens, output tokens, cache reads and cost to a `usage_events` table, which feeds the admin page and the per-user cap.
 

@@ -60,9 +60,9 @@ Match the phases in `PLAN.md` section 6.
 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 1 | Foundation | Sign up, log in and log out work on the live URL; CI green | in-progress | `.claude/plans/resumepro-v1.plan.md` |
-| 2 | Profile and import | A new user gets a clean profile in under 5 minutes | in-progress | `.claude/plans/resumepro-v1-phase2.plan.md` |
-| 3 | Analysis and tailoring | 20-job test set passes with no invented facts; model chosen | in-progress | `.claude/plans/resumepro-v1-phase3.plan.md` |
+| 1 | Foundation | Sign up, log in and log out work on the live URL; CI green | done, live | `.claude/plans/resumepro-v1.plan.md` |
+| 2 | Profile and import | A new user gets a clean profile in under 5 minutes | merged and live; the under-5-minute check is not recorded | `.claude/plans/resumepro-v1-phase2.plan.md` |
+| 3 | Analysis and tailoring | 20-job test set passes with no invented facts; model chosen | code merged (PR #16); gate open | `.claude/plans/resumepro-v1-phase3.plan.md` |
 | 4 | Review and export | Job post to PDF works end to end | pending | — |
 | 5 | Billing and launch prep | A test payment unlocks the plan; scan and audit pass | pending | — |
 | 6 | Beta and first users | 3 or more paying users | pending | — |
@@ -85,4 +85,4 @@ Match the phases in `PLAN.md` section 6.
 | Resume data is exposed | Low | High | Access checks, account deletion, security review |
 
 ---
-*Status: DRAFT, requirements only. Implementation planning pending via /plan.*
+*Status: requirements. The plans for milestones 1 to 3 are in `.claude/plans/` and approved. Update the table above as each milestone finishes.*

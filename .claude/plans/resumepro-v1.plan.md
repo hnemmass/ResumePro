@@ -51,7 +51,7 @@ None: the repository has no code. Phase 1 sets these conventions:
 
 | Package | Version | Note |
 |---|---|---|
-| Next.js | 16.5.1 | Upgrade to the security patch due Dec 15 |
+| Next.js | 16.5.1 | Patch 16.5.2 was due Dec 15. Still pending on 2026-12-16: `origin/main` is on 16.5.1 |
 | Prisma | 7.10.x, pinned | npm's `latest` tag for `prisma` currently points at 8.0.0-rc.43 |
 | TypeScript, ESLint | What `create-next-app` pins | Do not jump ahead of what Next.js supports |
 | Node, pnpm | 24, 12 | Installed |
@@ -128,9 +128,11 @@ Each task with behaviour starts with a failing test. One commit per task.
 Tasks 1 to 3 are done. Open items:
 
 - **Task 4 or 5:** `deleteUser` must also delete the user's unused sign-in link rows in
-  `verification`, which hold their email. Test against rows the library really writes.
+  `verification`, which hold their email. Done in code: `lib/db/account.ts` deletes them.
+  Test against rows the library really writes (not yet verified).
 - **Task 7:** fail the deploy migration when `DIRECT_URL` is missing on Vercel, rather than
-  falling back to the pooled string.
+  falling back to the pooled string. Done in code: `scripts/vercel-build.mjs` refuses a
+  missing or pooled `DIRECT_URL`.
 - **Phase 4:** `listJobs` stops at 100; add paging before building the applications list.
 
 ## Carried over from the sign-in security review (2026-12-12)

@@ -10,6 +10,11 @@ Admin: usage and cost per user
 
 A returning user starts at Applications and goes straight to New job.
 
+> Status (2026-12-16): built are screens 1 to 5 (the match percentage is not shown on
+> screen 5 yet) and a read-only list of changes from screen 6. Not built: the free analysis
+> and the match percentage (Phase 3, tasks 11 and 12); accept and reject, and export (Phase 4);
+> the Plan screen, the 50-a-month cap and Admin (Phase 5).
+
 ## Screens and states
 
 | # | Screen | Main action | Loading | Empty | Error and recovery | Partial | Success | Permission |
