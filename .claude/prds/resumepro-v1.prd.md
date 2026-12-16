@@ -32,7 +32,7 @@ All targets are proposed, not validated.
 |---|---|---|
 | Free users who pay | 5% or more | Payments over sign-ups |
 | Invented or inflated facts | 0 | 20-job test set |
-| Sign-ups that export a tailored resume | 40% or more | Usage log |
+| Paying users who export a tailored resume | 80% or more | Usage log |
 | Returning user, paste to export (median) | under 3 min | Timestamps |
 | First-time user, sign-up to export (median) | under 10 min | Timestamps |
 | AI changes accepted | 60% or more | Review decisions |
@@ -46,6 +46,8 @@ Additions from the design work, approved (`docs/DECISIONS.md`):
 - Each change shows the profile line it came from.
 - "Accept all" skips flagged changes.
 - v1 is light theme and English resumes only.
+- One free job analysis per person; tailoring is paid only (2026-12-16).
+- The analysis shows a match percentage (2026-12-16).
 
 **Out of scope**
 
