@@ -2,6 +2,18 @@
 
 Final decisions. Newest first.
 
+## 2026-12-16: writing model, and closing Phase 3
+
+- Tailoring is written by **Sonnet 5.5**. Opus 5.5 stays in the code but is no longer the
+  default.
+- The Phase 3 gate asked for 20 job posts on both models. **Fewer were run, and the owner
+  accepted that as enough** to close the phase. The saved report (2026-12-14) covers one
+  post on Sonnet only: all seven planted inflations were caught, the honest rewording
+  passed, and one of four changes was flagged.
+- So the two models were not compared on the same posts, and "no invented facts" is not
+  shown across 20. Keep reading flags on real use; `LIVE=1 pnpm tailoring-eval` can still
+  run the full set.
+
 ## 2026-12-16: free tier and match score
 
 These replace the free first resume and the "no match score" cut below.

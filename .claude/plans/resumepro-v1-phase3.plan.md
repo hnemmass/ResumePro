@@ -3,7 +3,7 @@
 **Source PRD**: `.claude/prds/resumepro-v1.prd.md`
 **Selected Milestone**: 3, Analysis and tailoring
 **Complexity**: Large
-**Status**: APPROVED 2026-12-14, with the recommendation on all four decisions. PR A (tasks 1 to 3) built 2026-12-14; the form uses a server action, not an API route. PR B (tasks 4 to 8) built 2026-12-14; task 8 adds one tailoring at a time per person.
+**Status**: CLOSED 2026-12-16 (see `docs/DECISIONS.md`). APPROVED 2026-12-14, with the recommendation on all four decisions. PR A (tasks 1 to 3) built 2026-12-14; the form uses a server action, not an API route. PR B (tasks 4 to 8) built 2026-12-14; task 8 adds one tailoring at a time per person.
 
 ## Summary
 
@@ -214,10 +214,12 @@ page, URL input, light and strong levels.
 
 ## Acceptance
 
-- [ ] A pasted post shows requirements met, missing or unclear
-- [ ] Tailoring saves a version under its job and leaves the base profile unchanged
-- [ ] Every change has a reason and source; anything not in the profile is flagged
-- [ ] Every Claude call has a usage row with its cost
-- [ ] A user cannot reach another user's job or resume
-- [ ] 20-job test set passes with no invented facts, and the model is chosen
-- [ ] Coverage 80% or more, CI green
+- [x] A pasted post shows requirements met, missing or unclear
+- [x] Tailoring saves a version under its job and leaves the base profile unchanged
+- [x] Every change has a reason and source; anything not in the profile is flagged
+- [x] Every Claude call has a usage row with its cost
+- [x] A user cannot reach another user's job or resume
+- [ ] 20-job test set passes with no invented facts (not met: fewer run, accepted by the owner)
+- [x] The model is chosen: Sonnet 5.5
+- [x] Coverage 80% or more
+- [ ] CI green on the closing pull request

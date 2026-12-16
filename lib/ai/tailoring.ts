@@ -54,7 +54,7 @@ export type Tailoring =
 export function tailoringParams(
   post: string,
   profile: Profile,
-  model: WritingModel = OPUS,
+  model: WritingModel = SONNET,
 ): ClaudeCall["params"] {
   // Contact details are not rewritten, so they are not sent.
   const career = { ...profile, contact: undefined };
