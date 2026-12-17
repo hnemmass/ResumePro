@@ -130,6 +130,12 @@ model TailoredResume {
   profileSnapshot Json
   result          Json
   model           String
+  /// The person's own edits, kept apart from the changes. See `lib/tailoring/edits.ts`.
+  edits           Json?
+  /// The version of `edits`, and the editor that wrote it, as on `Profile`.
+  editsAt         DateTime?
+  editsWriterId   String?
+  editsWriterSeq  Int?
   createdAt       DateTime @default(now())
   job             Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   changes         Change[]

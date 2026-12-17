@@ -1,11 +1,14 @@
 import type { ChangeDecision } from "@/lib/generated/prisma/enums";
+import type { Writer } from "@/lib/profile/autosave";
 import type { Profile } from "@/lib/profile/schema";
 import type { ProposedChange } from "@/lib/tailoring/changes";
 import {
   tailoringReplySchema,
   type TailoringReply,
 } from "@/lib/tailoring/schema";
+import type { Edits } from "@/lib/tailoring/edits";
 import { db } from "./client";
+import type { SaveResult } from "./profile";
 import { requireId } from "./require-id";
 
 /** Ownership runs through the job, which holds the userId. */
@@ -80,6 +83,37 @@ export async function getChangeDecisions(userId: string, resumeId: string) {
     select: { id: true, decision: true },
   });
   return Object.fromEntries(changes.map(({ id, decision }) => [id, decision]));
+}
+
+/**
+ * Saves the person's edits to one version. A conflict, writing nothing, when
+ * something newer is stored, or the version is missing or someone else's.
+ */
+export async function saveResumeEdits(
+  userId: string,
+  resumeId: string,
+  edits: Edits,
+  expected: Date | null,
+  writer: Writer,
+): Promise<SaveResult> {
+  // Later than the last one even within a millisecond, so no version repeats.
+  const editsAt = new Date(Math.max(Date.now(), (expected?.getTime() ?? 0) + 1));
+  const { count } = await db.tailoredResume.updateMany({
+    where: {
+      id: requireId("resumeId", resumeId),
+      job: { userId: requireId("userId", userId) },
+      // Unchanged since it was loaded, or this editor's own earlier save.
+      OR: [
+        { editsAt: expected },
+        { editsWriterId: writer.id, editsWriterSeq: { lt: writer.seq } },
+      ],
+    },
+    data: { edits, editsAt, editsWriterId: writer.id, editsWriterSeq: writer.seq },
+  });
+
+  return count === 1
+    ? { status: "saved", updatedAt: editsAt }
+    : { status: "conflict" };
 }
 
 type NewTailoredResume = {
