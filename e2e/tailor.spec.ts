@@ -1,11 +1,21 @@
 import { expect, type Page, test } from "@playwright/test";
-import { tailorEmail } from "../playwright.config";
+import { paidEmail, tailorEmail } from "../playwright.config";
 import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
 
 giveOwnAddress();
 
 const main = (page: Page) => page.getByRole("main");
 const jobPost = `Contoso is hiring a project coordinator. ${"You will run releases. ".repeat(12)}`;
+
+/** The preview is switched to first on a narrow screen. */
+async function expectPreview(page: Page, lines: string[]) {
+  const toggle = page.getByRole("button", { name: "Preview", exact: true });
+  const narrow = await toggle.isVisible();
+  if (narrow) await toggle.click();
+  const sheet = page.getByRole("complementary", { name: "Resume preview" });
+  await expect(sheet.getByTestId("sheet").first().getByRole("listitem")).toHaveText(lines);
+  if (narrow) await page.getByRole("button", { name: "Review", exact: true }).click();
+}
 
 /** A profile with two bullets, then a job analysed against it. */
 async function openAnalysedJob(page: Page, email: string) {
@@ -24,12 +34,14 @@ async function openAnalysedJob(page: Page, email: string) {
   await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
 }
 
-test("tailors a job and lists each change with its reason and source", async ({
+test("tailors a job, then each change is accepted, rejected or undone", async ({
   page,
 }, { project }) => {
   await openAnalysedJob(page, tailorEmail(project.name));
 
   await page.getByRole("button", { name: "Tailor my resume" }).press("Enter");
+  await page.getByRole("link", { name: "Review 2 suggested changes" }).press("Enter");
+  await expect(page).toHaveURL(/\/review$/);
 
   const changes = page.getByRole("region", { name: "Suggested changes" });
   const rewrite = changes.getByRole("listitem", { name: "Bullet under Coordinator" });
@@ -43,10 +55,70 @@ test("tailors a job and lists each change with its reason and source", async ({
   await expect(order).toContainText("Kept the calendar.");
   await expectNoSidewaysScroll(page);
 
-  // Saved under the job, so it is still there on the next visit.
+  // A flagged change is not accepted with the rest.
+  await page.getByRole("button", { name: "Accept all" }).press("Enter");
+  await expect(order.getByRole("button", { name: "Accept" })).toHaveAttribute("aria-pressed", "true");
+  await expect(rewrite.getByRole("button", { name: "Accept" })).toHaveAttribute("aria-pressed", "false");
+
+  await rewrite.getByRole("button", { name: "Accept" }).press("Enter");
+  await order.getByRole("button", { name: "Undo" }).press("Enter");
+  await expect(main(page)).toContainText("1 accepted, 0 rejected, 1 not decided.");
+  await expectPreview(page, ["Coordinated weekly releases for 40 people.", "Kept the calendar."]);
+
+  await rewrite.getByRole("button", { name: "Reject" }).press("Enter");
+  await expectPreview(page, ["Ran weekly releases.", "Kept the calendar."]);
+  await expect(main(page)).toContainText("0 accepted, 1 rejected, 1 not decided.");
+
+  // Saved, so the choices are still there on the next visit.
+  await expect(page.getByRole("button", { name: "Accept all" })).toBeEnabled();
   await page.reload();
-  await expect(rewrite).toContainText("Coordinated weekly releases for 40 people.");
-  await expect(page.getByRole("button", { name: "Tailor again" })).toBeVisible();
+  await expect(rewrite.getByRole("button", { name: "Reject" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("keeps a choice on screen when it cannot be saved", async ({ page }, { project }) => {
+  await openAnalysedJob(page, paidEmail(project.name, "unsaved"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
+  const rewrite = page.getByRole("listitem", { name: "Bullet under Coordinator" });
+  const reject = rewrite.getByRole("button", { name: "Reject" });
+  await expect(reject).toBeEnabled();
+
+  await page.route("**/review", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await reject.click();
+
+  await expect(main(page).getByRole("alert")).toContainText("1 choice isn’t saved.");
+  await expect(reject).toHaveAttribute("aria-pressed", "true");
+
+  await page.unroute("**/review");
+  await rewrite.getByRole("button", { name: "Save again" }).press("Enter");
+  // Focus stays with the change, not at the top of the page.
+  await expect(reject).toBeFocused();
+  await expect(main(page).getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(reject).toHaveAttribute("aria-pressed", "true");
+});
+
+test("accept all leaves alone what another tab rejected", async ({
+  page,
+  context,
+}, { project }) => {
+  await openAnalysedJob(page, paidEmail(project.name, "tabs"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
+  const acceptAll = page.getByRole("button", { name: "Accept all" });
+  await expect(acceptAll).toBeEnabled();
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  const elsewhere = other.getByRole("listitem", { name: "Order of bullets under Coordinator" });
+  await elsewhere.getByRole("button", { name: "Reject" }).click();
+  await expect(main(other).getByRole("status")).toHaveText(/1 rejected, 1 not decided\.$/);
+
+  await acceptAll.click();
+
+  await expect(main(page)).toContainText("0 accepted, 1 rejected, 1 not decided.");
 });
 
 test("offers no tailoring to anyone else", async ({ page }) => {
