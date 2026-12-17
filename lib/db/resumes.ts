@@ -1,3 +1,4 @@
+import type { ChangeDecision } from "@/lib/generated/prisma/enums";
 import type { Profile } from "@/lib/profile/schema";
 import type { ProposedChange } from "@/lib/tailoring/changes";
 import {
@@ -28,6 +29,57 @@ export async function getLatestTailoredResume(userId: string, jobId: string) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: { changes: { orderBy: { position: "asc" } } },
   });
+}
+
+/** Accepts, rejects or undoes. False for a change that is not this person's. */
+export async function setChangeDecision(
+  userId: string,
+  changeId: string,
+  decision: ChangeDecision,
+): Promise<boolean> {
+  const { count } = await db.change.updateMany({
+    where: {
+      id: requireId("changeId", changeId),
+      tailoredResume: { job: { userId: requireId("userId", userId) } },
+    },
+    data: { decision },
+  });
+  return count === 1;
+}
+
+/**
+ * Accepts those listed that are still pending: the screen lists what it showed
+ * as undecided. A flagged change is accepted only by itself, and a rejection
+ * stays. Returns how many were accepted.
+ */
+export async function acceptAllChanges(
+  userId: string,
+  resumeId: string,
+  changeIds: string[],
+): Promise<number> {
+  const { count } = await db.change.updateMany({
+    where: {
+      tailoredResumeId: requireId("resumeId", resumeId),
+      tailoredResume: { job: { userId: requireId("userId", userId) } },
+      id: { in: changeIds },
+      decision: "PENDING",
+      flag: null,
+    },
+    data: { decision: "ACCEPTED" },
+  });
+  return count;
+}
+
+/** Each change's saved decision. Empty for a version that is not theirs. */
+export async function getChangeDecisions(userId: string, resumeId: string) {
+  const changes = await db.change.findMany({
+    where: {
+      tailoredResumeId: requireId("resumeId", resumeId),
+      tailoredResume: { job: { userId: requireId("userId", userId) } },
+    },
+    select: { id: true, decision: true },
+  });
+  return Object.fromEntries(changes.map(({ id, decision }) => [id, decision]));
 }
 
 type NewTailoredResume = {

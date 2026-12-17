@@ -1,13 +1,37 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import type { ReviewedChange } from "@/lib/tailoring/review";
+import type { Decision } from "./review-screen";
 
 const TEXT = "wrap-anywhere whitespace-pre-line";
 const REMOVED = "rounded-md bg-removed-background px-2 py-1 text-removed";
 
+const DECIDED: Record<Decision, string> = {
+  PENDING: "Not decided",
+  ACCEPTED: "Accepted",
+  REJECTED: "Rejected",
+};
+
+const CHOICES = [
+  { label: "Accept", decision: "ACCEPTED" },
+  { label: "Reject", decision: "REJECTED" },
+  { label: "Undo", decision: "PENDING" },
+] as const;
+
+type ChangeProps = {
+  change: ReviewedChange;
+  decision: Decision;
+  /** Why the choice on screen is not saved. */
+  error: string | undefined;
+  ready: boolean;
+  onDecide: (id: string, decision: Decision) => void;
+};
+
 /** Every word here is plain text: a model wrote it, so nothing is linked. */
-function Change({ change }: { change: ReviewedChange }) {
+function Change({ change, decision, error, ready, onDecide }: ChangeProps) {
   const id = useId();
   const { kind, heading, before, after, reason, sources, leftOut, flag } = change;
+  const chosen = useRef<HTMLButtonElement>(null);
 
   return (
     <li
@@ -26,7 +50,9 @@ function Change({ change }: { change: ReviewedChange }) {
       </div>
       <div>
         <p className="text-sm text-muted-foreground">After</p>
-        <p className={TEXT}>{after}</p>
+        <p id={`${id}-after`} className={TEXT}>
+          {after}
+        </p>
       </div>
       {leftOut.length > 0 ? (
         <div>
@@ -40,11 +66,60 @@ function Change({ change }: { change: ReviewedChange }) {
           From your profile: {line}
         </p>
       ))}
+      <div className="flex flex-wrap items-center gap-2">
+        {CHOICES.map((choice) => {
+          const undo = choice.decision === "PENDING";
+          const idle = undo && decision === "PENDING";
+          return (
+            <Button
+              key={choice.label}
+              ref={decision === choice.decision ? chosen : undefined}
+              // Says which change, as every change has the same three.
+              aria-describedby={`${id} ${id}-after`}
+              type="button"
+              variant="outline"
+              className="min-h-11 aria-pressed:border-foreground aria-pressed:bg-accent"
+              aria-pressed={undo ? undefined : decision === choice.decision}
+              // Kept focusable, so that focus stays put after an undo.
+              disabled={!ready || idle}
+              focusableWhenDisabled={ready}
+              onClick={() => onDecide(change.id, choice.decision)}
+            >
+              {choice.label}
+            </Button>
+          );
+        })}
+        <span className="text-sm text-muted-foreground">{DECIDED[decision]}</span>
+      </div>
+      {error ? (
+        <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
+          <p className="text-sm">Not saved. {error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            aria-describedby={`${id} ${id}-after`}
+            onClick={() => {
+              // This button goes once saved, so focus moves off it first.
+              chosen.current?.focus();
+              onDecide(change.id, decision);
+            }}
+          >
+            Save again
+          </Button>
+        </div>
+      ) : null}
     </li>
   );
 }
 
-export function ChangeList({ changes }: { changes: ReviewedChange[] }) {
+type ListProps = Pick<ChangeProps, "ready" | "onDecide"> & {
+  changes: ReviewedChange[];
+  decisions: Record<string, Decision>;
+  errors: Record<string, string>;
+};
+
+export function ChangeList({ changes, decisions, errors, ...rest }: ListProps) {
   const id = useId();
 
   return (
@@ -62,7 +137,13 @@ export function ChangeList({ changes }: { changes: ReviewedChange[] }) {
           </p>
           <ul className="flex flex-col gap-2">
             {changes.map((change) => (
-              <Change key={change.id} change={change} />
+              <Change
+                key={change.id}
+                change={change}
+                decision={decisions[change.id]}
+                error={errors[change.id]}
+                {...rest}
+              />
             ))}
           </ul>
         </>

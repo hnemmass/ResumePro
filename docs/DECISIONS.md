@@ -2,6 +2,24 @@
 
 Final decisions. Newest first.
 
+## 2026-12-17: Phase 4 plan approved
+
+- **Everything** on a tailored resume can be edited, not only the lines the AI rewrote. Edits
+  stay on that version; the base profile is unchanged. Hand edits never raise the score.
+- An accepted flagged change does not raise the score (confirms the proposal below).
+- The PDF and the preview use the Gelasio font.
+- The PDF takes contact details from the current profile, unless edited on the version.
+
+## 2026-12-17: a score that moves during review (Phase 4)
+
+- The review screen shows a second percentage: how much of what the job asks the resume
+  **shows clearly**. It updates as each change is accepted or rejected.
+- The tailoring call also says which requirements each change highlights. No extra Claude
+  call; the figure is worked out in code from those and the user's decisions.
+- The match percentage stays as it is: it measures the profile, which review does not change.
+- Proposed, to confirm with the plan: an accepted change that is flagged does not raise it,
+  so unproven claims are never rewarded.
+
 ## 2026-12-16: writing model, and closing Phase 3
 
 - Tailoring is written by **Sonnet 5.5**. Opus 5.5 stays in the code but is no longer the

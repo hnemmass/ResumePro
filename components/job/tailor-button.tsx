@@ -60,6 +60,8 @@ export function TailorButton({ jobId, ownerId, again }: Props) {
     <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
+        // Reviewing is the main action once a version exists.
+        variant={again ? "outline" : "default"}
         disabled={!hydrated || writing}
         focusableWhenDisabled={writing}
         onClick={() => void tailor()}
