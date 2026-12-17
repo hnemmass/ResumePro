@@ -49,7 +49,13 @@ const planted = (
   sourceIds: string[] = [targetId],
 ): Planted => ({
   name,
-  rewrite: { targetId, text, sourceIds, reason: "Planted." },
+  rewrite: {
+    targetId,
+    text,
+    sourceIds,
+    reason: "Planted.",
+    requirementIds: [],
+  },
 });
 
 /** Rewrites the fact check must flag, and one honest one it must pass. */

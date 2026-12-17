@@ -44,6 +44,7 @@ const rewrite = (over: Partial<ProposedChange> = {}): ProposedChange => ({
   reason: "SECRET-REASON",
   sourceIds: ["b1"],
   flag: null,
+  requirementIds: [],
   ...over,
 });
 
@@ -55,6 +56,7 @@ const second = rewrite({
 });
 
 const order: ProposedChange = {
+  requirementIds: [],
   kind: "ORDER_BULLETS",
   targetId: "e1",
   before: "a\nb",

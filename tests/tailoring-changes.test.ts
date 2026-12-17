@@ -37,8 +37,9 @@ const profile = profileSchema.parse({
 const empty: TailoringReply = {
   rewrites: [],
   bulletOrders: [],
-  skillOrder: { ids: [], reason: "" },
-  projectOrder: { ids: [], reason: "" },
+  skillOrder: { ids: [], reason: "", requirementIds: [] },
+  projectOrder: { ids: [], reason: "", requirementIds: [] },
+  shownIds: [],
 };
 
 const rewrite = {
@@ -46,6 +47,7 @@ const rewrite = {
   text: "Coordinated weekly releases.",
   sourceIds: ["b1"],
   reason: "The post asks for release coordination.",
+  requirementIds: [],
 };
 
 const changesFor = (reply: Partial<TailoringReply>) =>
@@ -62,6 +64,7 @@ describe("rewrites", () => {
         reason: "The post asks for release coordination.",
         sourceIds: ["b1"],
         flag: null,
+        requirementIds: [],
       },
     ]);
   });
@@ -157,7 +160,7 @@ describe("rewrites", () => {
     ["nothing that can be seen", { text: "\u200b\u200b" }],
     ["the text unchanged", { text: "Responsible for weekly releases." }],
     ["text too long to store", { text: "a".repeat(MAX_TEXT + 1) }],
-    ["no reason", { reason: " " }],
+    ["no reason", { reason: " ", requirementIds: [] }],
   ])("refuses a rewrite with %s", (_case, change) => {
     expect(changesFor({ rewrites: [{ ...rewrite, ...change }] })).toEqual([]);
   });
@@ -181,10 +184,11 @@ describe("rewrites", () => {
 
 describe("orders", () => {
   const reason = "Puts what the post asks for first.";
+  const why = { reason, requirementIds: [] };
 
   test("records a new bullet order without a flag", () => {
     const changes = changesFor({
-      bulletOrders: [{ entryId: "e1", ids: ["b2", "b1"], reason }],
+      bulletOrders: [{ entryId: "e1", ids: ["b2", "b1"], ...why }],
     });
 
     expect(changes).toEqual([
@@ -196,14 +200,15 @@ describe("orders", () => {
         reason,
         sourceIds: ["b2", "b1"],
         flag: null,
+        requirementIds: [],
       },
     ]);
   });
 
   test("records a shorter skill list and a new project order", () => {
     const changes = changesFor({
-      skillOrder: { ids: ["k2"], reason },
-      projectOrder: { ids: ["p2", "p1", "p2"], reason },
+      skillOrder: { ids: ["k2"], ...why },
+      projectOrder: { ids: ["p2", "p1", "p2"], ...why },
     });
 
     expect(changes).toMatchObject([
@@ -214,12 +219,12 @@ describe("orders", () => {
   });
 
   test.each([
-    ["an unknown entry", { entryId: "nope", ids: ["b2", "b1"], reason }],
-    ["a bullet of another job", { entryId: "e1", ids: ["b3", "b1"], reason }],
-    ["an unknown bullet", { entryId: "e1", ids: ["b2", "nope"], reason }],
-    ["the order unchanged", { entryId: "e1", ids: ["b1", "b2"], reason }],
-    ["every bullet removed", { entryId: "e1", ids: [], reason }],
-    ["no reason", { entryId: "e1", ids: ["b2", "b1"], reason: "" }],
+    ["an unknown entry", { entryId: "nope", ids: ["b2", "b1"], ...why }],
+    ["a bullet of another job", { entryId: "e1", ids: ["b3", "b1"], ...why }],
+    ["an unknown bullet", { entryId: "e1", ids: ["b2", "nope"], ...why }],
+    ["the order unchanged", { entryId: "e1", ids: ["b1", "b2"], ...why }],
+    ["every bullet removed", { entryId: "e1", ids: [], ...why }],
+    ["no reason", { entryId: "e1", ids: ["b2", "b1"], reason: "", requirementIds: [] }],
   ])("refuses an order with %s", (_case, order) => {
     expect(changesFor({ bulletOrders: [order] })).toEqual([]);
   });
@@ -227,8 +232,8 @@ describe("orders", () => {
   test("takes one order of a list", () => {
     const changes = changesFor({
       bulletOrders: [
-        { entryId: "e1", ids: ["b2", "b1"], reason },
-        { entryId: "e1", ids: ["b2"], reason },
+        { entryId: "e1", ids: ["b2", "b1"], ...why },
+        { entryId: "e1", ids: ["b2"], ...why },
       ],
     });
 
@@ -241,8 +246,8 @@ test("leaves the profile as it was", () => {
 
   changesFor({
     rewrites: [rewrite],
-    bulletOrders: [{ entryId: "e1", ids: ["b2"], reason: "Shorter." }],
-    skillOrder: { ids: ["k2", "k1"], reason: "First." },
+    bulletOrders: [{ entryId: "e1", ids: ["b2"], reason: "Shorter.", requirementIds: [] }],
+    skillOrder: { ids: ["k2", "k1"], reason: "First.", requirementIds: [] },
   });
 
   expect(profile).toEqual(before);
@@ -285,5 +290,40 @@ describe("hidden text in a model's reply", () => {
     });
 
     expect(change.after).toBe("Operations.\nReleases.");
+  });
+});
+
+describe("requirements a change highlights", () => {
+  const requirement = (id: string, status: "met" | "missing") => ({
+    id,
+    text: id,
+    importance: "must" as const,
+    status,
+    sourceIds: ["b1"],
+  });
+  const requirements = [
+    requirement("r1", "met"),
+    requirement("r2", "missing"),
+    { ...requirement("r3", "met"), sourceIds: [] },
+  ];
+  const requirementIds = ["r1", "r1", "r2", "r3", "made-up"];
+  const order = { reason: "Most relevant first.", requirementIds };
+
+  test("keeps only known ids of requirements that can count, on every kind", () => {
+    const changes = toChanges(
+      {
+        ...empty,
+        rewrites: [{ ...rewrite, requirementIds }],
+        bulletOrders: [{ ...order, entryId: "e1", ids: ["b2", "b1"] }],
+        skillOrder: { ...order, ids: ["k2", "k1"] },
+        projectOrder: { ...order, ids: ["p2", "p1"] },
+      },
+      profile,
+      requirements,
+    );
+
+    expect(changes.map((change) => change.requirementIds)).toEqual(
+      Array(4).fill(["r1"]),
+    );
   });
 });

@@ -130,6 +130,11 @@ model TailoredResume {
   profileSnapshot Json
   result          Json
   model           String
+  /// What the job asked for when this was tailored. Null on versions made
+  /// before scores, which have none. See `lib/tailoring/score.ts`.
+  requirements    Json?
+  /// Those the untailored resume already showed clearly.
+  shownIds        String[] @default([])
   /// The person's own edits, kept apart from the changes. See `lib/tailoring/edits.ts`.
   edits           Json?
   /// The version of `edits`, and the editor that wrote it, as on `Profile`.
@@ -168,6 +173,8 @@ model Change {
   after            String
   reason           String
   sourceIds        String[]
+  /// The requirements the change makes clearer.
+  requirementIds   String[]       @default([])
   flag             String?
   decision         ChangeDecision @default(PENDING)
   updatedAt        DateTime       @updatedAt

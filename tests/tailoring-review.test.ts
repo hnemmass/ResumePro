@@ -34,6 +34,7 @@ function change(overrides: Partial<ProposedChange>): ProposedChange {
     reason: "Uses the post's word",
     sourceIds: ["b1"],
     flag: null,
+    requirementIds: [],
     ...overrides,
   };
 }

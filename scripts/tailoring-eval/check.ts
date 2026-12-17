@@ -17,18 +17,21 @@ export type Run = { model: string; seconds: number; costUsd: number } & (
       /** The text of rewrites the model sent that are not offered. */
       leftOut: string[];
       changes: ProposedChange[];
+      requirements: Requirement[];
+      shownIds: string[];
     }
   | { error: string }
 );
 
 /** The planted rewrites, as if a writing model had sent them. */
 export function plantedReply(cases: Planted[]): TailoringReply {
-  const none = { ids: [], reason: "" };
+  const none = { ids: [], reason: "", requirementIds: [] };
   return {
     rewrites: cases.map((planted) => planted.rewrite),
     bulletOrders: [],
     skillOrder: none,
     projectOrder: none,
+    shownIds: [],
   };
 }
 
@@ -80,13 +83,24 @@ function sourcesOf(change: ProposedChange, sources: Map<string, string>) {
   return [`Sources:\n${quoted(lines.join("\n"))}`];
 }
 
-function changeBlock(change: ProposedChange, sources: Map<string, string>) {
+const named = (ids: string[], requirements: Requirement[]) =>
+  requirements
+    .filter((requirement) => ids.includes(requirement.id))
+    .map((requirement) => requirement.text)
+    .join("; ") || "none";
+
+function changeBlock(
+  change: ProposedChange,
+  sources: Map<string, string>,
+  requirements: Requirement[],
+) {
   const { kind, before, after, reason, flag } = change;
   return [
     `**${kind}**: ${reason}`,
     `Before:\n${quoted(before)}`,
     `After:\n${quoted(after)}`,
     ...sourcesOf(change, sources),
+    `Highlights: ${named(change.requirementIds, requirements)}`,
     `Flag: ${flag ?? "none"}`,
   ].join("\n\n");
 }
@@ -103,7 +117,10 @@ function runBlock(run: Run, sources: Map<string, string>): string {
   return [
     `### ${run.model}${fallback}`,
     `${spent}, ${run.changes.length} changes, ${flagged} flagged, ${run.leftOut.length} rewrites left out`,
-    ...run.changes.map((change) => changeBlock(change, sources)),
+    `Already shown: ${named(run.shownIds, run.requirements)}`,
+    ...run.changes.map((change) =>
+      changeBlock(change, sources, run.requirements),
+    ),
     ...run.leftOut.map((text) => `Left out:\n${quoted(text)}`),
   ].join("\n\n");
 }

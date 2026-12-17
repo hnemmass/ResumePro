@@ -78,10 +78,14 @@ function analysisOf([profileBlock, , postBlock]) {
 const jsonIn = (block, open) => JSON.parse(block.text.slice(block.text.indexOf(open)));
 
 /** A rewrite with a number the profile lacks, and one bullet left out. */
-function tailoringOf([profileBlock]) {
+function tailoringOf([profileBlock, listBlock]) {
   const [job] = jsonIn(profileBlock, "{").experience;
   const [first] = job.bullets;
-  const none = { ids: [], reason: "" };
+  const listed = listBlock.text.startsWith("The requirements:")
+    ? jsonIn(listBlock, "[")
+    : [];
+  const requirementIds = listed.slice(0, 1).map(({ id }) => id);
+  const none = { ids: [], reason: "", requirementIds: [] };
   return {
     rewrites: [
       {
@@ -89,13 +93,15 @@ function tailoringOf([profileBlock]) {
         text: "Coordinated weekly releases for 40 people.",
         sourceIds: [first.id],
         reason: "The post asks for coordination.",
+        requirementIds,
       },
     ],
     bulletOrders: [
-      { entryId: job.id, ids: [first.id], reason: "Keeps what the post asks for." },
+      { entryId: job.id, ids: [first.id], reason: "Keeps what the post asks for.", requirementIds },
     ],
     skillOrder: none,
     projectOrder: none,
+    shownIds: [],
   };
 }
 
@@ -133,7 +139,7 @@ createServer(async (request, response) => {
   // What picks the answer: the uploaded file, or the job post.
   const file = isImport
     ? Buffer.from(content[0].source.data, "base64").toString()
-    : content[2].text;
+    : content.at(-1).text;
   const counting = request.url.startsWith("/v1/messages/count_tokens");
 
   if (counting) {

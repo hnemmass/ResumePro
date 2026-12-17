@@ -1,4 +1,5 @@
 import type { ChangeDecision } from "@/lib/generated/prisma/enums";
+import type { Requirement } from "@/lib/job/schema";
 import type { Writer } from "@/lib/profile/autosave";
 import type { Profile } from "@/lib/profile/schema";
 import type { ProposedChange } from "@/lib/tailoring/changes";
@@ -122,6 +123,9 @@ type NewTailoredResume = {
   result: TailoringReply;
   model: string;
   changes: ProposedChange[];
+  /** What the job asked for, kept so a later analysis moves no score. */
+  requirements: Requirement[];
+  shownIds: string[];
 };
 
 /**
@@ -130,7 +134,14 @@ type NewTailoredResume = {
 export async function createTailoredResume(
   userId: string,
   jobId: string,
-  { snapshot, result, model, changes }: NewTailoredResume,
+  {
+    snapshot,
+    result,
+    model,
+    changes,
+    requirements,
+    shownIds,
+  }: NewTailoredResume,
 ): Promise<string | null> {
   const job = await db.job.findFirst({
     where: {
@@ -148,6 +159,8 @@ export async function createTailoredResume(
       // The model's own words, which may not be storable as they are.
       result: tailoringReplySchema.parse(result),
       model,
+      requirements,
+      shownIds,
       changes: {
         create: changes.map((change, position) => ({ ...change, position })),
       },

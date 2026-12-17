@@ -25,6 +25,7 @@ import { tailorResume } from "@/lib/ai/tailoring";
 import { db } from "@/lib/db/client";
 import { readPost } from "@/lib/job/post";
 import { sourceLines } from "@/lib/job/sources";
+import type { Requirement } from "@/lib/job/schema";
 import type { Profile } from "@/lib/profile/schema";
 import { toChanges } from "@/lib/tailoring/changes";
 import {
@@ -142,9 +143,10 @@ async function runModel(
   post: Post,
   profile: Profile,
   model: (typeof MODELS)[keyof typeof MODELS],
+  requirements: Requirement[],
 ): Promise<{ run: Run; problems: string[] }> {
   const { value, error, seconds, costUsd } = await metered(userId, () =>
-    tailorResume(userId, post.text, profile, { model }),
+    tailorResume(userId, post.text, profile, { model, requirements }),
   );
   const spent = { model, seconds, costUsd };
   const at = `${post.name}, ${model}`;
@@ -163,6 +165,8 @@ async function runModel(
       .filter(({ targetId }) => !offered.has(targetId))
       .map(({ text }) => text),
     changes: value.changes,
+    requirements,
+    shownIds: value.shownIds,
   };
   const failedCheck = value.changes.some(unchecked)
     ? [`${at}: the fact check did not run`]
@@ -185,10 +189,11 @@ async function analyse(userId: string, post: Post, profile: Profile) {
   );
   if (value?.ok) {
     const text = analysisText(value.analysis.requirements);
-    return { text, costUsd, refused: null };
+    const { requirements } = value.analysis;
+    return { text, requirements, costUsd, refused: null };
   }
   const refused = value ? value.problem : `failed: ${error}`;
-  return { text: refused, costUsd, refused };
+  return { text: refused, requirements: [], costUsd, refused };
 }
 
 async function runPost(
@@ -212,7 +217,13 @@ async function runPost(
 
   show(part());
   for (const model of modelsAsked()) {
-    const done = await runModel(userId, post, profile, model);
+    const done = await runModel(
+      userId,
+      post,
+      profile,
+      model,
+      analysis.requirements,
+    );
     runs.push(done.run);
     problems.push(...done.problems);
     show(part());
