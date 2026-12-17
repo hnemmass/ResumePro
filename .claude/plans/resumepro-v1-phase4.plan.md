@@ -107,6 +107,11 @@ Each starts with a failing test, one commit per task. Five pull requests, each s
 - **Action**: Find why `profile.spec.ts:111`, `profile-import.spec.ts:110` and
   `tailor.spec.ts:27` failed once each. Time-box it, and record what is found.
 - **Validate**: Full `pnpm e2e` passes
+- **Found (2026-12-17)**: overload on this machine (3.3 GB of RAM). A full run had 16
+  failures and took 34 minutes; all 16 passed when run alone, in 4 minutes. Failures were
+  timeouts, saves still "Saving", and a browser that took over 180 s to launch. Some
+  landed on the wrong account: the helper takes the newest printed link, so a late one
+  from a timed-out test is likely picked up (not proven). Not fixed. CI is the full run.
 
 #### Task 1: Apply decisions
 - **Action**: `applyChanges(snapshot, changes)`: accepted rewrites and orders only.
