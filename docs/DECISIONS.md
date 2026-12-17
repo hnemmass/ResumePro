@@ -2,6 +2,14 @@
 
 Final decisions. Newest first.
 
+## 2026-12-17: Phase 4 plan approved
+
+- **Everything** on a tailored resume can be edited, not only the lines the AI rewrote. Edits
+  stay on that version; the base profile is unchanged. Hand edits never raise the score.
+- An accepted flagged change does not raise the score (confirms the proposal below).
+- The PDF and the preview use the Gelasio font.
+- The PDF takes contact details from the current profile, unless edited on the version.
+
 ## 2026-12-17: a score that moves during review (Phase 4)
 
 - The review screen shows a second percentage: how much of what the job asks the resume
