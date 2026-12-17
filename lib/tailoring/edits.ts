@@ -292,6 +292,16 @@ function listed(
   return entry?.bullets.map(({ id }) => id) ?? [];
 }
 
+/** The key in `order` of the list an order change puts in order. */
+export function orderKey({
+  kind,
+  targetId,
+}: Pick<ProposedChange, "kind" | "targetId">): string {
+  if (kind === "ORDER_SKILLS") return "skills";
+  if (kind === "ORDER_PROJECTS") return "projects";
+  return bulletsKey(targetId);
+}
+
 /** Whether an edit is used in place of some of what this change would do. */
 export function overrides(
   edits: Edits,
@@ -307,12 +317,7 @@ export function overrides(
     );
   }
 
-  const keys = {
-    ORDER_SKILLS: "skills",
-    ORDER_PROJECTS: "projects",
-    ORDER_BULLETS: bulletsKey(targetId),
-  };
-  if (Object.hasOwn(edits.order, keys[kind])) return true;
+  if (Object.hasOwn(edits.order, orderKey(change))) return true;
   const kept = keptByEdits(snapshot, edits);
   return listed(snapshot, change).some(
     (id) => !sourceIds.includes(id) && kept.has(id),
