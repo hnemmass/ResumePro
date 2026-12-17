@@ -24,11 +24,13 @@ type ChangeProps = {
   /** Why the choice on screen is not saved. */
   error: string | undefined;
   ready: boolean;
+  /** An edit of the person's own is used in this change's place. */
+  edited: boolean;
   onDecide: (id: string, decision: Decision) => void;
 };
 
 /** Every word here is plain text: a model wrote it, so nothing is linked. */
-function Change({ change, decision, error, ready, onDecide }: ChangeProps) {
+function Change({ change, decision, error, ready, edited, onDecide }: ChangeProps) {
   const id = useId();
   const { kind, heading, before, after, reason, sources, leftOut, flag } = change;
   const chosen = useRef<HTMLButtonElement>(null);
@@ -61,6 +63,11 @@ function Change({ change, decision, error, ready, onDecide }: ChangeProps) {
         </div>
       ) : null}
       <p className="wrap-anywhere text-sm">Why: {reason}</p>
+      {edited ? (
+        <p className="text-sm font-semibold">
+          You edited this, so your version is used.
+        </p>
+      ) : null}
       {sources.map((line, index) => (
         <p key={index} className="wrap-anywhere text-sm text-muted-foreground">
           From your profile: {line}
@@ -117,9 +124,10 @@ type ListProps = Pick<ChangeProps, "ready" | "onDecide"> & {
   changes: ReviewedChange[];
   decisions: Record<string, Decision>;
   errors: Record<string, string>;
+  overridden: Set<string>;
 };
 
-export function ChangeList({ changes, decisions, errors, ...rest }: ListProps) {
+export function ChangeList({ changes, decisions, errors, overridden, ...rest }: ListProps) {
   const id = useId();
 
   return (
@@ -142,6 +150,7 @@ export function ChangeList({ changes, decisions, errors, ...rest }: ListProps) {
                 change={change}
                 decision={decisions[change.id]}
                 error={errors[change.id]}
+                edited={overridden.has(change.id)}
                 {...rest}
               />
             ))}

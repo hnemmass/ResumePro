@@ -129,6 +129,36 @@ describe("saveEditsAction", () => {
     expect((await stored(resume.id)).edits).toBeNull();
   });
 
+  test("refuses what would not fit once a left-out entry is brought back", async () => {
+    const { user, resume, job } = await signedIn();
+    await db.change.create({
+      data: {
+        tailoredResumeId: resume.id,
+        position: 1,
+        kind: "ORDER_BULLETS",
+        targetId: "e1",
+        before: "Ran releases.",
+        after: "",
+        reason: "Not asked for",
+        sourceIds: [],
+        decision: "ACCEPTED",
+      },
+    });
+    expect(job).toBeDefined();
+    // With b1 left out there is room for 100; brought back, it is one too many.
+    const full = Array.from({ length: 100 }, (_, n) => ({ id: `n${n}`, text: "x" }));
+
+    const outcome = await saveEditsAction(
+      resume.id,
+      { ...NO_EDITS, added: { "bullets:e1": full } },
+      null,
+      writer(),
+      user.id,
+    );
+
+    expect(outcome.status).toBe("invalid");
+  });
+
   test("saves nothing for someone who is over the limit", async () => {
     const { user, resume } = await signedIn();
     await db.rateLimit.create({

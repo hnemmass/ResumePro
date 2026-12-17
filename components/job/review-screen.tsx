@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   acceptAllAction,
   decideChangeAction,
   type SaveOutcome,
 } from "@/app/jobs/[id]/review/actions";
 import { PreviewSplit } from "@/components/preview-split";
+import { SaveProblem } from "@/components/save-problem";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { setCloseWarning } from "@/lib/profile/close-warning";
 import type { Profile } from "@/lib/profile/schema";
 import { applyChanges, type Decided } from "@/lib/tailoring/apply";
+import { editWarnings, keptByEdits, overrides, type Edits } from "@/lib/tailoring/edits";
 import type { ReviewedChange } from "@/lib/tailoring/review";
 import { ChangeList } from "./change-list";
+import { EditResume } from "./edit-resume";
+import { useResumeEdits } from "./use-resume-edits";
 
 export type Decision = Decided["decision"];
 
@@ -26,6 +30,8 @@ type Props = {
   /** Contact details are the profile's current ones, not the snapshot's. */
   contact: Profile["contact"];
   snapshot: Profile;
+  edits: Edits;
+  editsVersion: string | null;
   changes: (Decided & { id: string; flag: string | null })[];
   reviewed: ReviewedChange[];
 };
@@ -65,6 +71,8 @@ export function ReviewScreen({
   ownerId,
   contact,
   snapshot,
+  edits: savedEdits,
+  editsVersion,
   changes,
   reviewed,
 }: Props) {
@@ -102,17 +110,31 @@ export function ReviewScreen({
     setCloseWarning(warningKey, false);
   }, [warningKey]);
 
-  const tailored = useMemo(
-    () => ({
-      ...applyChanges(
-        snapshot,
+  const [editing, setEditing] = useState(false);
+  const baseFor = useCallback(
+    (edits: Edits) =>
+      applyChanges(
+        { ...snapshot, contact },
         changes.map((change) => ({ ...change, decision: decisions[change.id] })),
+        keptByEdits(snapshot, edits),
       ),
-      contact,
-    }),
     [snapshot, changes, decisions, contact],
   );
-  const preview = useDeferredValue(tailored);
+  const { edits, shown, save: editSave, revision, change, retry } = useResumeEdits({
+    jobId,
+    resumeId,
+    ownerId,
+    baseFor,
+    initial: savedEdits,
+    version: editsVersion,
+  });
+  // The preview may lag a moment, so typing stays quick in a long resume.
+  const preview = useDeferredValue(shown);
+  const checked = useDeferredValue(edits);
+  const warnings = useMemo(() => editWarnings(snapshot, checked), [snapshot, checked]);
+  const overridden = new Set(
+    changes.filter((item) => overrides(edits, item, snapshot)).map(({ id }) => id),
+  );
 
   /**
    * One save at a time, even after a navigation has dropped the one before.
@@ -195,47 +217,81 @@ export function ReviewScreen({
       <Link className="inline-flex min-h-11 items-center self-start underline" href={`/jobs/${jobId}`}>
         Back to the analysis
       </Link>
-      {changes.length > 0 ? (
-        <div className="flex flex-col items-start gap-2">
-          <p ref={status} role="status" tabIndex={-1} className="text-sm">
-            {count("ACCEPTED")} accepted, {count("REJECTED")} rejected,{" "}
-            {count("PENDING")} not decided.
-            {saving ? " Saving…" : failures.length > 0 ? " Not all saved." : null}
-          </p>
+      <div className="flex gap-2">
+        {[
+          { label: "Changes", edit: false },
+          { label: "Edit resume", edit: true },
+        ].map(({ label, edit }) => (
           <Button
+            key={label}
             type="button"
-            // Waits for what is unsaved, or it could accept a change just rejected.
-            disabled={!hydrated || unsaved || open.length === 0}
-            focusableWhenDisabled={hydrated}
-            onClick={acceptAll}
+            variant="outline"
+            className="min-h-11 aria-pressed:bg-accent"
+            aria-pressed={editing === edit}
+            disabled={!hydrated}
+            onClick={() => setEditing(edit)}
           >
-            Accept all
+            {label}
           </Button>
-          <p className="text-sm text-muted-foreground">
-            Changes marked “Check this” are only accepted one at a time.
-          </p>
-        </div>
-      ) : null}
-      {failures.length > 0 ? (
-        <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
-          <p role="alert" className="text-sm">
-            {failures.length === 1
-              ? "1 choice isn’t saved."
-              : `${failures.length} choices aren’t saved.`}{" "}
-            {errors[failures[0]]}
-          </p>
-          <Button type="button" variant="outline" className="min-h-11" onClick={saveAllAgain}>
-            Save all again
-          </Button>
-        </div>
-      ) : null}
-      <ChangeList
-        changes={reviewed}
-        decisions={decisions}
-        errors={errors}
-        ready={hydrated}
-        onDecide={decide}
-      />
+        ))}
+      </div>
+      {/* Seen from either view. */}
+      <SaveProblem save={editSave} onRetry={retry} />
+      {/* Hidden, not removed, so half-typed fields survive the switch. */}
+      <div className={editing ? "" : "hidden"}>
+        <EditResume
+          key={revision}
+          profile={shown}
+          onChange={change}
+          save={editSave}
+          warnings={warnings}
+          ready={hydrated}
+        />
+      </div>
+      <div className={`flex-col gap-4 ${editing ? "hidden" : "flex"}`}>
+        {changes.length > 0 ? (
+          <div className="flex flex-col items-start gap-2">
+            <p ref={status} role="status" tabIndex={-1} className="text-sm">
+              {count("ACCEPTED")} accepted, {count("REJECTED")} rejected,{" "}
+              {count("PENDING")} not decided.
+              {saving ? " Saving…" : failures.length > 0 ? " Not all saved." : null}
+            </p>
+            <Button
+              type="button"
+              // Waits for what is unsaved, or it could accept a change just rejected.
+              disabled={!hydrated || unsaved || open.length === 0}
+              focusableWhenDisabled={hydrated}
+              onClick={acceptAll}
+            >
+              Accept all
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Changes marked “Check this” are only accepted one at a time.
+            </p>
+          </div>
+        ) : null}
+        {failures.length > 0 ? (
+          <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
+            <p role="alert" className="text-sm">
+              {failures.length === 1
+                ? "1 choice isn’t saved."
+                : `${failures.length} choices aren’t saved.`}{" "}
+              {errors[failures[0]]}
+            </p>
+            <Button type="button" variant="outline" className="min-h-11" onClick={saveAllAgain}>
+              Save all again
+            </Button>
+          </div>
+        ) : null}
+        <ChangeList
+          changes={reviewed}
+          decisions={decisions}
+          errors={errors}
+          overridden={overridden}
+          ready={hydrated}
+          onDecide={decide}
+        />
+      </div>
     </PreviewSplit>
   );
 }

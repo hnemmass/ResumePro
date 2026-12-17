@@ -15,6 +15,8 @@ import {
   storable,
   type Profile,
 } from "@/lib/profile/schema";
+import { applyChanges, type Decided } from "./apply";
+import type { ProposedChange } from "./changes";
 import { factFlag } from "./fact-rules";
 
 /** Far more than a person removes from a two-page resume. */
@@ -92,7 +94,8 @@ export const NO_EDITS: Edits = {
 type Item = { id: string; bullets?: { id: string; text: string }[] };
 type Values = Record<string, unknown>;
 
-export const bulletsKey = (entryId: string) => `bullets:${entryId}`;
+const BULLETS = "bullets:";
+const bulletsKey = (entryId: string) => `${BULLETS}${entryId}`;
 const own = <T>(record: Record<string, T>, key: string): T | undefined =>
   Object.hasOwn(record, key) ? record[key] : undefined;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -118,7 +121,13 @@ function difference(before: object, after: object): Values {
   );
 }
 
-function applyList<T extends Item>(edits: Edits, key: string, items: T[]): T[] {
+/** `follow` is off for bullets, so that crafted edits cannot nest without end. */
+function applyList<T extends Item>(
+  edits: Edits,
+  key: string,
+  items: T[],
+  follow = true,
+): T[] {
   const gone = new Set(edits.removed);
   const known = new Set(items.map((item) => item.id));
   const extra = (own(edits.added, key) ?? []).filter(
@@ -128,8 +137,9 @@ function applyList<T extends Item>(edits: Edits, key: string, items: T[]): T[] {
     .filter((item) => !gone.has(item.id))
     .map((item) => {
       const next = merged(item, own(edits.fields, item.id));
-      if (!next.bullets) return next;
-      const bullets = applyList(edits, bulletsKey(next.id), next.bullets);
+      if (!follow || !next.bullets) return next;
+      const key = bulletsKey(next.id);
+      const bullets = applyList(edits, key, next.bullets, false);
       return { ...next, bullets };
     });
 
@@ -230,7 +240,9 @@ export function recordEdit(
     : edits;
 
   if (before.summary?.text !== after.summary?.text) {
-    const summary = after.summary ?? { id: before.summary!.id, text: "" };
+    // The line keeps its id when cleared and typed again.
+    const id = edits.summary?.id ?? before.summary?.id ?? after.summary!.id;
+    const summary = { id, text: after.summary?.text ?? "" };
     next = { ...next, summary };
   }
   for (const section of SECTIONS) {
@@ -238,6 +250,87 @@ export function recordEdit(
   }
   return next;
 }
+
+/**
+ * The ids a change may not leave out: what the person rewrote, added to or
+ * placed, and the entry such a line is under.
+ */
+export function keptByEdits(snapshot: Profile, edits: Edits): Set<string> {
+  const under = [...Object.keys(edits.added), ...Object.keys(edits.order)]
+    .filter((key) => key.startsWith(BULLETS))
+    .map((key) => key.slice(BULLETS.length));
+  const kept = new Set([
+    ...Object.keys(edits.fields),
+    ...Object.values(edits.order).flat(),
+    ...under,
+  ]);
+  const entries = [...snapshot.experience, ...snapshot.projects]
+    .filter((entry) => entry.bullets.some((bullet) => kept.has(bullet.id)))
+    .map((entry) => entry.id);
+  return new Set([...kept, ...entries]);
+}
+
+/** The resume as the person has it: accepted changes, then their edits. */
+export function editedResume(
+  snapshot: Profile,
+  changes: Decided[],
+  edits: Edits,
+): Profile {
+  const kept = keptByEdits(snapshot, edits);
+  return applyEdits(applyChanges(snapshot, changes, kept), edits);
+}
+
+/** The ids of the list an order change puts in order. */
+function listed(
+  snapshot: Profile,
+  { kind, targetId }: Pick<ProposedChange, "kind" | "targetId">,
+): string[] {
+  if (kind === "ORDER_SKILLS") return snapshot.skills.map(({ id }) => id);
+  if (kind === "ORDER_PROJECTS") return snapshot.projects.map(({ id }) => id);
+  const entries = [...snapshot.experience, ...snapshot.projects];
+  const entry = entries.find(({ id }) => id === targetId);
+  return entry?.bullets.map(({ id }) => id) ?? [];
+}
+
+/** Whether an edit is used in place of some of what this change would do. */
+export function overrides(
+  edits: Edits,
+  change: Pick<ProposedChange, "kind" | "targetId" | "sourceIds">,
+  snapshot: Profile,
+): boolean {
+  const { kind, targetId, sourceIds } = change;
+  if (kind === "REWRITE") {
+    return (
+      edits.summary?.id === targetId ||
+      edits.removed.includes(targetId) ||
+      own(edits.fields, targetId)?.text !== undefined
+    );
+  }
+
+  const keys = {
+    ORDER_SKILLS: "skills",
+    ORDER_PROJECTS: "projects",
+    ORDER_BULLETS: bulletsKey(targetId),
+  };
+  if (Object.hasOwn(edits.order, keys[kind])) return true;
+  const kept = keptByEdits(snapshot, edits);
+  return listed(snapshot, change).some(
+    (id) => !sourceIds.includes(id) && kept.has(id),
+  );
+}
+
+/** Enough to read through, and a bound on the work of one screen. */
+const MAX_CHECKED = 100;
+/** The short fields that can state a number or a tool. */
+const SHORT_FIELDS = [
+  "title",
+  "company",
+  "school",
+  "qualification",
+  "name",
+  "issuer",
+  "level",
+] as const;
 
 export type EditWarning = { id: string; text: string; flag: string };
 
@@ -248,32 +341,41 @@ export type EditWarning = { id: string; text: string; flag: string };
  */
 export function editWarnings(snapshot: Profile, edits: Edits): EditWarning[] {
   const lines = sourceLines(snapshot);
-  const everything = [...lines.values()];
+  const everything = [[...lines.values()].join("\n")];
   const sourcesOf = new Map(
     [...snapshot.experience, ...snapshot.projects].flatMap((entry) => {
       const ids = [entry.id, ...entry.bullets.map((bullet) => bullet.id)];
-      const sources = ids.map((lineId) => lines.get(lineId) ?? "");
+      const sources = [ids.map((lineId) => lines.get(lineId)).join("\n")];
       return ids.map((lineId) => [lineId, sources] as const);
     }),
   );
   // As it reads now, so that nothing removed again is warned about.
   const shown = applyEdits(snapshot, edits);
-  const newSkills = new Set((own(edits.added, "skills") ?? []).map((s) => s.id));
-  const edited = (lineId: string, key: "text" | "name") =>
-    own(edits.fields, lineId)?.[key] !== undefined;
+  const written = (lineId: string, key: keyof Edits["fields"][string]) =>
+    !lines.has(lineId) || own(edits.fields, lineId)?.[key] !== undefined;
 
-  const written = [
+  const long = [
     ...(edits.summary && shown.summary ? [shown.summary] : []),
     ...[...shown.experience, ...shown.projects].flatMap((entry) =>
-      entry.bullets.filter((b) => edited(b.id, "text") || !lines.has(b.id)),
+      entry.bullets.filter((bullet) => written(bullet.id, "text")),
     ),
-    ...shown.skills
-      .filter((skill) => newSkills.has(skill.id) || edited(skill.id, "name"))
-      .map((skill) => ({ id: skill.id, text: skill.name })),
-  ];
+  ].map(({ id, text }) => ({ id, lineId: id, text }));
+  const items = SECTIONS.flatMap((section): { id: string }[] => shown[section]);
+  const short = items.flatMap((item) =>
+    SHORT_FIELDS.filter((key) => written(item.id, key)).map((key) => ({
+      id: `${item.id} ${key}`,
+      lineId: item.id,
+      text: (item as Partial<Record<typeof key, string>>)[key],
+    })),
+  );
 
-  return written.flatMap(({ id, text }) => {
-    const flag = factFlag(text, sourcesOf.get(id) ?? everything);
-    return flag ? [{ id, text, flag }] : [];
-  });
+  return [...long, ...short]
+    .flatMap(({ id, lineId, text }) =>
+      text ? [{ id, lineId, text }] : [],
+    )
+    .slice(0, MAX_CHECKED)
+    .flatMap(({ id, lineId, text }) => {
+      const flag = factFlag(text, sourcesOf.get(lineId) ?? everything);
+      return flag ? [{ id, text, flag }] : [];
+    });
 }

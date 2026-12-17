@@ -15,7 +15,6 @@ import type { ChangeDecision } from "@/lib/generated/prisma/enums";
 import { log } from "@/lib/log";
 import type { SaveOutcome as EditsOutcome } from "@/lib/profile/autosave";
 import { profileSchema } from "@/lib/profile/schema";
-import { applyChanges } from "@/lib/tailoring/apply";
 import { applyEdits, editsSchema } from "@/lib/tailoring/edits";
 
 export type SaveOutcome =
@@ -126,9 +125,9 @@ export async function saveEditsAction(
     if (!resume || !snapshot.success) {
       return unsaved("conflict", "This version no longer exists. Reload to see the newest one.");
     }
-    // With every change accepted or not, the edits sit on the same entries.
-    const tailored = applyChanges(snapshot.data, resume.changes);
-    if (!profileSchema.safeParse(applyEdits(tailored, edits.data)).success) {
+    // Checked on every entry there is: a change can only leave some out, and
+    // may be undone later.
+    if (!profileSchema.safeParse(applyEdits(snapshot.data, edits.data)).success) {
       return unsaved("invalid", "This is more than a resume can hold. Shorten some entries.");
     }
 

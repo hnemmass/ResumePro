@@ -5,7 +5,9 @@ import {
   applyEdits,
   editsSchema,
   editWarnings,
+  keptByEdits,
   NO_EDITS,
+  overrides,
   recordEdit,
   type Edits,
 } from "@/lib/tailoring/edits";
@@ -277,4 +279,136 @@ describe("editWarnings", () => {
 
     expect(editWarnings(snapshot, edits)).toEqual([]);
   });
+});
+
+describe("overrides", () => {
+  test.each([
+    ["a rewrite of an edited line", retext("b1", "Mine."), "REWRITE", "b1"],
+    ["a rewrite of a removed line", (p: Profile) => withBullets(p, (b) => b.slice(1)), "REWRITE", "b1"],
+    ["a rewrite of an edited summary", (p: Profile) => ({ ...p, summary: { id: "s1", text: "Me." } }), "REWRITE", "s1"],
+    ["an order of moved bullets", (p: Profile) => withBullets(p, (b) => [...b].reverse()), "ORDER_BULLETS", "e1"],
+    ["an order of moved skills", (p: Profile) => ({ ...p, skills: [...p.skills].reverse() }), "ORDER_SKILLS", "skills"],
+    ["an order of moved projects", (p: Profile) => ({ ...p, projects: [{ id: "n", name: "N", bullets: [] }, ...p.projects] }), "ORDER_PROJECTS", "projects"],
+  ] as const)("tells of %s", (label, change, kind, targetId) => {
+    const edits = edit(change);
+
+    expect(overrides(NO_EDITS, { kind, targetId, sourceIds: [] }, snapshot)).toBe(false);
+    // Adding a project at the top moves none of those there were.
+    expect(overrides(edits, { kind, targetId, sourceIds: [] }, snapshot)).toBe(label !== "an order of moved projects");
+  });
+});
+
+describe("a change that leaves something out", () => {
+  const leaveOut = (
+    kind: "ORDER_BULLETS" | "ORDER_SKILLS" | "ORDER_PROJECTS",
+    targetId: string,
+    sourceIds: string[],
+  ): Decided => ({ kind, targetId, after: "", sourceIds, decision: "ACCEPTED" });
+  const shownWith = (change: Decided, edits: Edits) =>
+    applyEdits(applyChanges(snapshot, [change], keptByEdits(snapshot, edits)), edits);
+
+  test("keeps a line the person rewrote", () => {
+    const edits = edit(retext("b2", "Mine."));
+
+    expect(texts(shownWith(onlyFirstBullet, edits))).toEqual(["Ran weekly releases.", "Mine."]);
+  });
+
+  test("keeps a skill the person renamed, and one they moved", () => {
+    const only = leaveOut("ORDER_SKILLS", "skills", ["k1"]);
+    const renamed = edit((p) => ({
+      ...p,
+      skills: p.skills.map((skill) => (skill.id === "k2" ? { ...skill, name: "Rotas" } : skill)),
+    }));
+    const moved = edit((p) => ({ ...p, skills: [...p.skills].reverse() }));
+
+    expect(shownWith(only, renamed).skills.map((s) => s.name)).toEqual(["Ticketing", "Rotas"]);
+    expect(shownWith(only, moved).skills.map((s) => s.id)).toEqual(["k2", "k1"]);
+  });
+
+  test.each([
+    ["rewrote a line of", (p: Profile) => ({
+      ...p,
+      projects: p.projects.map((project) => ({
+        ...project,
+        bullets: project.bullets.map((bullet) => ({ ...bullet, text: "Mine." })),
+      })),
+    })],
+    ["added a line to", (p: Profile) => ({
+      ...p,
+      projects: p.projects.map((project) => ({
+        ...project,
+        bullets: [...project.bullets, { id: "n", text: "New." }],
+      })),
+    })],
+  ])("keeps a project the person %s", (_, change) => {
+    const edits = edit(change);
+    const none = leaveOut("ORDER_PROJECTS", "projects", []);
+
+    expect(shownWith(none, edits).projects.map((project) => project.id)).toEqual(["p1"]);
+  });
+
+  test("still leaves out what was not touched", () => {
+    const edits = edit(retext("b1", "Mine."));
+
+    expect(texts(shownWith(onlyFirstBullet, edits))).toEqual(["Mine."]);
+  });
+
+  test("is told of as overridden", () => {
+    const change = leaveOut("ORDER_BULLETS", "e1", ["b1"]);
+
+    expect(overrides(edit(retext("b2", "Mine.")), change, snapshot)).toBe(true);
+    expect(overrides(edit(retext("b1", "Mine.")), change, snapshot)).toBe(false);
+  });
+});
+
+test("a summary cleared and typed again is still the same line", () => {
+  let edits = edit((p) => ({ ...p, summary: undefined }));
+  edits = edit((p) => ({ ...p, summary: { id: "other", text: "Me." } }), edits);
+
+  expect(edits.summary).toEqual({ id: "s1", text: "Me." });
+});
+
+describe("crafted edits", () => {
+  test("cannot nest bullets under bullets", () => {
+    const bare = (itemId: string) => ({ id: itemId, bullets: [] });
+    const added: Edits["added"] = {
+      experience: [{ id: "r", title: "T", company: "C", bullets: [] }],
+      "bullets:r": [bare("p0"), bare("q0")],
+    };
+    for (let level = 0; level < 40; level += 1) {
+      const next = [bare(`p${level + 1}`), bare(`q${level + 1}`)];
+      added[`bullets:p${level}`] = next;
+      added[`bullets:q${level}`] = next;
+    }
+    // Would be 2^40 entries, or endless, if bullets were followed down.
+    added["bullets:r"] = [...added["bullets:r"], bare("r")];
+
+    const job = applyEdits(snapshot, { ...NO_EDITS, added }).experience.at(-1);
+
+    expect(job?.bullets).toHaveLength(3);
+  });
+
+  test("with a line that has no text do not break the warnings", () => {
+    const added = { "bullets:e1": [{ id: "n" }] };
+
+    expect(editWarnings(snapshot, { ...NO_EDITS, added })).toEqual([]);
+  });
+});
+
+test("warnings cover titles and other short fields, up to a limit", () => {
+  const titled = edit((p) => ({
+    ...p,
+    experience: p.experience.map((job) => ({ ...job, title: "Lead of 12" })),
+    certifications: [...p.certifications, { id: "n", name: "Level 7 Diploma" }],
+  }));
+  expect(editWarnings(snapshot, titled).map((w) => w.flag)).toEqual([
+    expect.stringContaining("12"),
+    expect.stringContaining("7"),
+  ]);
+
+  const skills = Array.from({ length: 100 }, (_, n) => ({ id: `n${n}`, name: `Tool ${n + 500}` }));
+  const languages = Array.from({ length: 60 }, (_, n) => ({ id: `l${n + 9}`, name: `Code ${n + 900}` }));
+  expect(
+    editWarnings(snapshot, { ...NO_EDITS, added: { skills, languages } }),
+  ).toHaveLength(100);
 });

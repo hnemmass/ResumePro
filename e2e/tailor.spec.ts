@@ -127,3 +127,42 @@ test("offers no tailoring to anyone else", async ({ page }) => {
   await expect(main(page)).toContainText("isn't available yet");
   await expect(page.getByRole("button", { name: "Tailor my resume" })).toHaveCount(0);
 });
+
+test("edits everything on the tailored resume and keeps it apart from the profile", async ({
+  page,
+}, { project }) => {
+  // Sign in, tailor, edit, reload and check the profile: more than the others do.
+  test.slow();
+  await openAnalysedJob(page, paidEmail(project.name, "edits"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
+
+  const editResume = page.getByRole("button", { name: "Edit resume", exact: true });
+  await editResume.press("Enter");
+  const editor = page.getByRole("region", { name: "Edit this resume" });
+  const job = editor.getByRole("group", { name: "Job 1" });
+  await job.getByRole("button", { name: "Edit Coordinator" }).press("Enter");
+  await job.getByRole("textbox", { name: "Bullet 1" }).fill("Ran releases for 90 teams.");
+  await editor.getByRole("button", { name: "Add skill" }).click();
+  await editor.getByRole("textbox", { name: "Skill 1" }).fill("Planning");
+  await expect(editor.getByRole("status")).toHaveText("Saved");
+  await expect(editor.getByRole("list", { name: "Check your edits" })).toContainText("90");
+  await expectNoSidewaysScroll(page);
+
+  // The edit wins over the rewrite of the same line.
+  await page.getByRole("button", { name: "Changes", exact: true }).press("Enter");
+  const rewrite = page.getByRole("listitem", { name: "Bullet under Coordinator" });
+  await rewrite.getByRole("button", { name: "Accept" }).click();
+  await expect(rewrite).toContainText("You edited this");
+  const edited = ["Ran releases for 90 teams.", "Kept the calendar."];
+  await expectPreview(page, edited);
+
+  await expect(page.getByRole("button", { name: "Accept all" })).toBeEnabled();
+  await page.reload();
+  await expectPreview(page, edited);
+
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  const profileJob = page.getByRole("group", { name: "Job 1" });
+  await profileJob.getByRole("button", { name: "Edit Coordinator" }).click();
+  await expect(profileJob.getByRole("textbox", { name: "Bullet 1" })).toHaveValue("Ran weekly releases.");
+});
