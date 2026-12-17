@@ -54,6 +54,7 @@ describe("reviewChanges", () => {
       sources: ["Ran weekly releases.", "Operations coordinator, Northwind"],
       leftOut: [],
       flag: "New number: 40",
+      highlights: [],
     });
   });
 
@@ -110,5 +111,29 @@ describe("reviewChanges", () => {
 
     expect(shown).toMatchObject({ heading: "Rewritten line", sources: [], leftOut: [] });
     expect(shown.after).toBe("Coordinated weekly releases.");
+  });
+});
+
+describe("the requirements a change highlights", () => {
+  const requirement = (id: string, text: string) => ({
+    id,
+    text,
+    importance: "must" as const,
+    status: "met" as const,
+    sourceIds: ["b1"],
+  });
+
+  test("names them in the job's order, leaving out any not saved", () => {
+    const [reviewed] = reviewChanges(
+      [{ id: "c1", ...change({ requirementIds: ["r2", "gone", "r1"] }) }],
+      snapshot,
+      [requirement("r1", "Releases"), requirement("r2", "Planning")],
+    );
+
+    expect(reviewed.highlights).toEqual(["Releases", "Planning"]);
+  });
+
+  test("names none for a version without requirements", () => {
+    expect(review({ requirementIds: ["r1"] }).highlights).toEqual([]);
   });
 });

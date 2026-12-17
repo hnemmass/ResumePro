@@ -55,13 +55,24 @@ test("tailors a job, then each change is accepted, rejected or undone", async ({
   await expect(order).toContainText("Kept the calendar.");
   await expectNoSidewaysScroll(page);
 
+  // Each change says what it highlights, and none counts until accepted.
+  const score = main(page).getByText(/^Shown clearly: \d+%$/);
+  await expect(score).toHaveText("Shown clearly: 0%");
+  await expect(order).toContainText("Highlights: Release coordination");
+  await expect(rewrite).toContainText("doesn’t raise the score");
+
   // A flagged change is not accepted with the rest.
   await page.getByRole("button", { name: "Accept all" }).press("Enter");
   await expect(order.getByRole("button", { name: "Accept" })).toHaveAttribute("aria-pressed", "true");
   await expect(rewrite.getByRole("button", { name: "Accept" })).toHaveAttribute("aria-pressed", "false");
 
+  // Release coordination is a must-have, budget tracking a nice-to-have.
+  await expect(score).toHaveText("Shown clearly: 66%");
+
   await rewrite.getByRole("button", { name: "Accept" }).press("Enter");
   await order.getByRole("button", { name: "Undo" }).press("Enter");
+  // A flagged change raises nothing, so only the order was holding it up.
+  await expect(score).toHaveText("Shown clearly: 0%");
   await expect(main(page)).toContainText("1 accepted, 0 rejected, 1 not decided.");
   await expectPreview(page, ["Coordinated weekly releases for 40 people.", "Kept the calendar."]);
 

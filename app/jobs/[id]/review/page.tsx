@@ -13,6 +13,7 @@ import { emptyProfile } from "@/lib/profile/empty";
 import { profileSchema } from "@/lib/profile/schema";
 import { editsSchema, NO_EDITS } from "@/lib/tailoring/edits";
 import { reviewChanges } from "@/lib/tailoring/review";
+import { savedRequirements } from "@/lib/tailoring/score";
 
 export const metadata: Metadata = { title: "Review · ResumePro" };
 
@@ -38,6 +39,7 @@ async function Review({
 
   // Throws on unreadable edits: none in their place would be saved over them.
   const edits = tailored.edits ? editsSchema.parse(tailored.edits) : NO_EDITS;
+  const requirements = savedRequirements(tailored.requirements);
   const { contact } = (await getProfile(user.id))?.data ?? emptyProfile();
 
   return (
@@ -55,7 +57,7 @@ async function Review({
         edits={edits}
         editsVersion={tailored.editsAt?.toISOString() ?? null}
         changes={tailored.changes.map(
-          ({ id, kind, targetId, after, sourceIds, decision, flag }) => ({
+          ({
             id,
             kind,
             targetId,
@@ -63,9 +65,25 @@ async function Review({
             sourceIds,
             decision,
             flag,
+            requirementIds,
+          }) => ({
+            id,
+            kind,
+            targetId,
+            after,
+            sourceIds,
+            decision,
+            flag,
+            requirementIds,
           }),
         )}
-        reviewed={reviewChanges(tailored.changes, snapshot.data)}
+        reviewed={reviewChanges(
+          tailored.changes,
+          snapshot.data,
+          requirements ?? [],
+        )}
+        requirements={requirements}
+        shownIds={tailored.shownIds}
       />
     </>
   );

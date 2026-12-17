@@ -4,7 +4,7 @@
  */
 
 import { WEIGHT } from "@/lib/job/match";
-import type { Requirement } from "@/lib/job/schema";
+import { analysisSchema, type Requirement } from "@/lib/job/schema";
 import { sourceLines } from "@/lib/job/sources";
 import { profileIds, type Profile } from "@/lib/profile/schema";
 import type { Decided } from "./apply";
@@ -15,6 +15,16 @@ export type ScoredChange = Decided & {
   /** The requirements this change makes clearer. */
   requirementIds: string[];
 };
+
+/**
+ * The requirements as saved with a version: null for one made before scores,
+ * and none when what is stored cannot be read.
+ */
+export function savedRequirements(stored: unknown): Requirement[] | null {
+  if (stored === null) return null;
+  const read = analysisSchema.shape.requirements.safeParse(stored);
+  return read.success ? read.data : [];
+}
 
 type Scored = {
   requirements: readonly Requirement[];

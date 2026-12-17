@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Requirement } from "@/lib/job/schema";
 import { profileSchema } from "@/lib/profile/schema";
 import { NO_EDITS, type Edits } from "@/lib/tailoring/edits";
-import { shownScore, type ScoredChange } from "@/lib/tailoring/score";
+import { savedRequirements, shownScore, type ScoredChange } from "@/lib/tailoring/score";
 
 const snapshot = profileSchema.parse({
   version: 1,
@@ -261,5 +261,27 @@ describe("shownScore", () => {
     });
 
     expect(snapshot).toEqual(before);
+  });
+});
+
+describe("the requirements saved with a version", () => {
+  const requirement = {
+    id: "r1",
+    text: "Releases",
+    importance: "must",
+    status: "met",
+    sourceIds: ["b1"],
+  };
+
+  test("are read back", () => {
+    expect(savedRequirements([requirement])).toEqual([requirement]);
+  });
+
+  test("are null for a version from before scores", () => {
+    expect(savedRequirements(null)).toBeNull();
+  });
+
+  test("are none when what is stored cannot be read", () => {
+    expect(savedRequirements([{ id: "r1" }])).toEqual([]);
   });
 });

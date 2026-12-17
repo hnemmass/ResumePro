@@ -1,5 +1,6 @@
 /** Saved changes as a person reads them: where each is, and what it rests on. */
 
+import type { Requirement } from "@/lib/job/schema";
 import { sourceLines } from "@/lib/job/sources";
 import type { Profile } from "@/lib/profile/schema";
 import type { ProposedChange } from "./changes";
@@ -18,6 +19,8 @@ export type ReviewedChange = {
   /** What a new order drops from this version. */
   leftOut: string[];
   flag: string | null;
+  /** What the job asks for that this change makes clearer. */
+  highlights: string[];
 };
 
 type Entry = Profile["experience"][number] | Profile["projects"][number];
@@ -71,11 +74,13 @@ function orderedList(
 export function reviewChanges(
   changes: Saved[],
   snapshot: Profile | null,
+  requirements: readonly Requirement[] = [],
 ): ReviewedChange[] {
   const lines = snapshot ? sourceLines(snapshot) : new Map<string, string>();
 
   return changes.map((change) => {
     const { id, kind, before, after, reason, sourceIds, flag } = change;
+    const clearer = new Set(change.requirementIds);
     const rewrite = kind === "REWRITE";
     const kept = new Set(sourceIds);
 
@@ -93,6 +98,9 @@ export function reviewChanges(
             .map((item) => item.label)
         : [],
       flag,
+      highlights: requirements
+        .filter((requirement) => clearer.has(requirement.id))
+        .map((requirement) => requirement.text),
     };
   });
 }
