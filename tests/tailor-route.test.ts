@@ -58,11 +58,13 @@ const written = {
       text: "Coordinated weekly releases.",
       sourceIds: ["b1"],
       reason: "Uses the post's word",
+      requirementIds: ["r1", "made-up"],
     },
   ],
   bulletOrders: [],
-  skillOrder: { ids: [], reason: "" },
-  projectOrder: { ids: [], reason: "" },
+  skillOrder: { ids: [], reason: "", requirementIds: [] },
+  projectOrder: { ids: [], reason: "", requirementIds: [] },
+  shownIds: ["r1", "r2"],
 };
 
 const message = (value: object, stopReason = "end_turn") => ({
@@ -224,6 +226,60 @@ describe("tailoring a job", () => {
     expect(stored.data).toEqual(profile);
     // Tailoring is paid only, so it spends no free allowance.
     expect(await db.freeAnalysis.count()).toBe(0);
+  });
+
+  test("keeps the job's requirements with the version, and what counts", async () => {
+    const { jobId } = await signedIn();
+    const requirement = { importance: "must", status: "met" };
+    const analysis = {
+      version: 1,
+      requirements: [
+        { ...requirement, id: "req-a", text: "Releases", sourceIds: ["b1", "gone"] },
+        { ...requirement, id: "req-b", text: "Budgets", status: "missing", sourceIds: [] },
+      ],
+    };
+    await db.job.update({ where: { id: jobId }, data: { analysis } });
+
+    expect((await tailor(jobId)).status).toBe(200);
+
+    const [saved] = await resumesOf(jobId);
+    expect(saved.requirements).toEqual([
+      { ...analysis.requirements[0], sourceIds: ["b1"] },
+      analysis.requirements[1],
+    ]);
+    expect(saved.shownIds).toEqual(["req-a"]);
+    expect(saved.changes[0].requirementIds).toEqual(["req-a"]);
+  });
+
+  test("saves no requirements when the profile they point at is gone", async () => {
+    const { jobId } = await signedIn();
+    const requirement = { importance: "must", status: "met", text: "Releases" };
+    const analysis = {
+      version: 1,
+      requirements: [{ ...requirement, id: "req-a", sourceIds: ["replaced"] }],
+    };
+    await db.job.update({ where: { id: jobId }, data: { analysis } });
+
+    expect((await tailor(jobId)).status).toBe(200);
+
+    const [saved] = await resumesOf(jobId);
+    expect(saved.requirements).toEqual([]);
+    expect(saved.changes[0].requirementIds).toEqual([]);
+  });
+
+  test.each([
+    ["no analysis", undefined],
+    ["an analysis that cannot be read", { version: 0 }],
+  ])("tailors a job with %s, crediting nothing", async (_, analysis) => {
+    const { jobId } = await signedIn();
+    await db.job.update({ where: { id: jobId }, data: { analysis } });
+
+    expect((await tailor(jobId)).status).toBe(200);
+
+    const [saved] = await resumesOf(jobId);
+    expect(saved.requirements).toEqual([]);
+    expect(saved.shownIds).toEqual([]);
+    expect(saved.changes[0].requirementIds).toEqual([]);
   });
 
   test("lets the work finish and be saved if the browser goes away", async () => {

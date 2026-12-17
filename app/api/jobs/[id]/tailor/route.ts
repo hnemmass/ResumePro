@@ -19,8 +19,14 @@ import {
 import { createTailoredResume } from "@/lib/db/resumes";
 import { parseEnv } from "@/lib/env";
 import { readPost } from "@/lib/job/post";
+import {
+  analysisSchema,
+  checkSources,
+  type Requirement,
+} from "@/lib/job/schema";
 import { log } from "@/lib/log";
 import { emptyProfile } from "@/lib/profile/empty";
+import type { Profile } from "@/lib/profile/schema";
 import { OWNER_HEADER } from "@/lib/profile/import-request";
 import { mayTailor } from "@/lib/tailoring/access";
 
@@ -91,6 +97,21 @@ function answer(body: TailorResponse, status: number): Response {
 const refuse = ({ status, error }: Refusal) =>
   answer({ success: false, data: null, error }, status);
 
+/**
+ * What the version is scored against. None, so that it is tailored with no
+ * score, when there is no readable analysis, or every line it points at is
+ * gone, as after importing the resume again.
+ */
+function requirementsFor(stored: unknown, profile: Profile): Requirement[] {
+  const analysis = analysisSchema.safeParse(stored);
+  if (!analysis.success) return [];
+  const claimed = analysis.data.requirements;
+  const checked = checkSources(claimed, profile);
+  const sourced = (list: Requirement[]) =>
+    list.some(({ sourceIds }) => sourceIds.length > 0);
+  return sourced(claimed) && !sourced(checked) ? [] : checked;
+}
+
 async function tailorAndSave(userId: string, jobId: string): Promise<Response> {
   const job = await getJob(userId, jobId);
   if (!job) return refuse(GONE);
@@ -98,7 +119,10 @@ async function tailorAndSave(userId: string, jobId: string): Promise<Response> {
   if (!read.ok) return refuse(FAILED);
   const profile = (await getProfile(userId))?.data ?? emptyProfile();
 
-  const tailoring = await tailorResume(userId, read.post, profile);
+  const requirements = requirementsFor(job.analysis, profile);
+  const tailoring = await tailorResume(userId, read.post, profile, {
+    requirements,
+  });
   if (!tailoring.ok) return refuse(EMPTY_PROFILE);
 
   const resumeId = await createTailoredResume(userId, job.id, {
@@ -106,6 +130,8 @@ async function tailorAndSave(userId: string, jobId: string): Promise<Response> {
     result: tailoring.reply,
     model: tailoring.model,
     changes: tailoring.changes,
+    requirements,
+    shownIds: tailoring.shownIds,
   });
   if (!resumeId) return refuse(GONE);
 

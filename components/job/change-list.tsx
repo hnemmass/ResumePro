@@ -33,6 +33,7 @@ type ChangeProps = {
 function Change({ change, decision, error, ready, edited, onDecide }: ChangeProps) {
   const id = useId();
   const { kind, heading, before, after, reason, sources, leftOut, flag } = change;
+  const { highlights } = change;
   const chosen = useRef<HTMLButtonElement>(null);
 
   return (
@@ -63,6 +64,14 @@ function Change({ change, decision, error, ready, edited, onDecide }: ChangeProp
         </div>
       ) : null}
       <p className="wrap-anywhere text-sm">Why: {reason}</p>
+      {highlights.length > 0 ? (
+        <p className="wrap-anywhere text-sm">
+          Highlights: {highlights.join("; ")}
+          {flag
+            ? ". This change doesn’t raise the score while marked “Check this”."
+            : null}
+        </p>
+      ) : null}
       {edited ? (
         <p className="text-sm font-semibold">
           You edited this, so your version is used.

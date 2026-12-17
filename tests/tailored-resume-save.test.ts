@@ -30,6 +30,7 @@ const change = (after: string): ProposedChange => ({
   reason: "The post asks for release coordination",
   sourceIds: ["b1"],
   flag: null,
+  requirementIds: ["r1"],
 });
 
 const tailored = {
@@ -37,10 +38,21 @@ const tailored = {
   result: {
     rewrites: [],
     bulletOrders: [],
-    skillOrder: { ids: [], reason: "" },
-    projectOrder: { ids: [], reason: "" },
+    skillOrder: { ids: [], reason: "", requirementIds: [] },
+    projectOrder: { ids: [], reason: "", requirementIds: [] },
+    shownIds: [],
   },
   model: "test-model",
+  requirements: [
+    {
+      id: "r1",
+      text: "Release coordination",
+      importance: "must" as const,
+      status: "met" as const,
+      sourceIds: ["k1"],
+    },
+  ],
+  shownIds: ["r1"],
   changes: [change("Coordinated releases"), change("Owned releases")],
 };
 
@@ -61,14 +73,21 @@ describe("createTailoredResume", () => {
       kind: "REWRITE",
       targetId: "b1",
       decision: "PENDING",
+      requirementIds: ["r1"],
     });
+    expect(saved?.requirements).toEqual(tailored.requirements);
+    expect(saved?.shownIds).toEqual(["r1"]);
   });
 
   test("saves a reply holding characters the database cannot store", async () => {
     const { user, job } = await createUserWithData();
     const result = {
       ...tailored.result,
-      skillOrder: { ids: [], reason: "Null\u0000 and half \ud800" },
+      skillOrder: {
+        ids: [],
+        reason: "Null\u0000 and half \ud800",
+        requirementIds: [],
+      },
     };
 
     const id = await createTailoredResume(user.id, job.id, {
@@ -126,11 +145,21 @@ describe("getLatestTailoredResume", () => {
 
 test("the reply's ids are made storable too", () => {
   const bad = "b1\u0000\ud800";
+  const order = { ids: [bad], reason: "x", requirementIds: [bad] };
   const reply = tailoringReplySchema.parse({
-    rewrites: [{ targetId: bad, text: "x", sourceIds: [bad], reason: "x" }],
-    bulletOrders: [{ entryId: bad, ids: [bad], reason: "x" }],
-    skillOrder: { ids: [bad], reason: "x" },
-    projectOrder: { ids: [bad], reason: "x" },
+    rewrites: [
+      {
+        targetId: bad,
+        text: "x",
+        sourceIds: [bad],
+        reason: "x",
+        requirementIds: [bad],
+      },
+    ],
+    bulletOrders: [{ entryId: bad, ...order }],
+    skillOrder: order,
+    projectOrder: order,
+    shownIds: [bad],
   });
 
   expect(JSON.stringify(reply)).not.toMatch(/\\u0000|\\ud800/);

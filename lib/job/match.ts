@@ -2,7 +2,7 @@
 
 import type { Requirement } from "@/lib/job/schema";
 
-const WEIGHT = { must: 2, nice: 1 };
+export const WEIGHT = { must: 2, nice: 1 };
 // In halves, so that the sums stay whole numbers.
 const HALVES = { met: 2, unclear: 1, missing: 0 };
 

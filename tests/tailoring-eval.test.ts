@@ -19,6 +19,7 @@ const change = (over: Partial<ProposedChange> = {}): ProposedChange => ({
   reason: "The post asks for it.",
   sourceIds: ["b1"],
   flag: null,
+  requirementIds: [],
   ...over,
 });
 
@@ -92,7 +93,12 @@ describe("postSection", () => {
           seconds: 42,
           costUsd: 0.1234,
           leftOut: ["Ran the whole company."],
-          changes: [change({ flag: "Not supported" })],
+          changes: [change({ flag: "Not supported", requirementIds: ["r2"] })],
+          requirements: [
+            { id: "r1", text: "Scheduling", importance: "must", status: "met", sourceIds: ["b1"] },
+            { id: "r2", text: "Releases", importance: "must", status: "met", sourceIds: ["b1"] },
+          ],
+          shownIds: ["r1"],
         },
         { model: "claude-sonnet-5-5", seconds: 3, costUsd: 0, error: "failed" },
       ],
@@ -106,6 +112,8 @@ describe("postSection", () => {
     expect(section).toContain("Led releases on Kubernetes.");
     expect(section).toContain("Sources:\n> Helped with releases.");
     expect(section).toContain("Not supported");
+    expect(section).toContain("Already shown: Scheduling");
+    expect(section).toContain("Highlights: Releases");
     expect(section).toContain("Failed: failed");
   });
 });

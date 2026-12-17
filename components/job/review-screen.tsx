@@ -15,9 +15,12 @@ import { setCloseWarning } from "@/lib/profile/close-warning";
 import type { Profile } from "@/lib/profile/schema";
 import { applyChanges, type Decided } from "@/lib/tailoring/apply";
 import { editWarnings, keptByEdits, overrides, type Edits } from "@/lib/tailoring/edits";
+import type { Requirement } from "@/lib/job/schema";
 import type { ReviewedChange } from "@/lib/tailoring/review";
+import { shownScore, type ScoredChange } from "@/lib/tailoring/score";
 import { ChangeList } from "./change-list";
 import { EditResume } from "./edit-resume";
+import { ShownScore } from "./shown-score";
 import { useResumeEdits } from "./use-resume-edits";
 
 export type Decision = Decided["decision"];
@@ -32,7 +35,10 @@ type Props = {
   snapshot: Profile;
   edits: Edits;
   editsVersion: string | null;
-  changes: (Decided & { id: string; flag: string | null })[];
+  changes: (ScoredChange & { id: string })[];
+  /** Null for a version tailored before scores. */
+  requirements: Requirement[] | null;
+  shownIds: string[];
   reviewed: ReviewedChange[];
 };
 
@@ -75,6 +81,8 @@ export function ReviewScreen({
   editsVersion,
   changes,
   reviewed,
+  requirements,
+  shownIds,
 }: Props) {
   const hydrated = useHydrated();
   const [decisions, setDecisions] = useState(() => decisionsOf(changes));
@@ -132,6 +140,13 @@ export function ReviewScreen({
   const preview = useDeferredValue(shown);
   const checked = useDeferredValue(edits);
   const warnings = useMemo(() => editWarnings(snapshot, checked), [snapshot, checked]);
+  const score = shownScore({
+    requirements: requirements ?? [],
+    shownIds,
+    snapshot,
+    changes: changes.map((item) => ({ ...item, decision: decisions[item.id] })),
+    edits: checked,
+  });
   const overridden = new Set(
     changes.filter((item) => overrides(edits, item, snapshot)).map(({ id }) => id),
   );
@@ -235,7 +250,8 @@ export function ReviewScreen({
           </Button>
         ))}
       </div>
-      {/* Seen from either view. */}
+      {/* Seen from either view: edits can lower the score too. */}
+      <ShownScore requirements={requirements?.length ?? null} score={score} />
       <SaveProblem save={editSave} onRetry={retry} />
       {/* Hidden, not removed, so half-typed fields survive the switch. */}
       <div className={editing ? "" : "hidden"}>
