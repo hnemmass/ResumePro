@@ -15,6 +15,13 @@ export function ContactSection({
   const { contact } = profile;
   // Kept as typed, so a new empty line is not removed while typing.
   const [links, setLinks] = useState(() => contact.links.join("\n"));
+  // Links that changed from outside, say on the profile, replace what is typed.
+  const stored = contact.links.join("\n");
+  const [seen, setSeen] = useState(stored);
+  if (seen !== stored) {
+    setSeen(stored);
+    if (parseLinks(links).join("\n") !== stored) setLinks(stored);
+  }
   const set = (changes: Partial<Profile["contact"]>) =>
     onChange({ ...profile, contact: { ...contact, ...changes } });
 

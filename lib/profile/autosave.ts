@@ -25,14 +25,20 @@ type Options<T> = {
   version: string | null;
   save: (data: T, version: string | null, writer: Writer) => Promise<SaveOutcome | undefined>;
   onState: (state: SaveState) => void;
+  /** Data saved somewhere else has been taken up, and replaces what is here. */
+  onAdopt?: (data: T) => void;
   onUnsavedChange?: (unsaved: boolean) => void;
+  /** What to say when the server could not be reached. */
+  failedMessage?: string;
 };
 
 export function createAutosaver<T>({
   version,
   save,
   onState,
+  onAdopt,
   onUnsavedChange,
+  failedMessage = FAILED,
 }: Options<T>) {
   let currentVersion = version;
   let waiting: { data: T } | null = null;
@@ -80,9 +86,9 @@ export function createAutosaver<T>({
       attempts += 1;
       const writer = { id: writerId, seq: attempts };
       // A reply can be missing if the action was cut off.
-      return (await save(data, currentVersion, writer)) ?? { status: "failed", error: FAILED };
+      return (await save(data, currentVersion, writer)) ?? { status: "failed", error: failedMessage };
     } catch {
-      return { status: "failed", error: FAILED };
+      return { status: "failed", error: failedMessage };
     }
   }
 
@@ -139,5 +145,16 @@ export function createAutosaver<T>({
       return failure === undefined;
     },
     hasUnsaved: () => saving || waiting !== null,
+    /**
+     * Takes up a newer version saved somewhere else, and tells whether it did.
+     * Never while something here is unsaved: that save must report a conflict.
+     */
+    adopt(version: string | null, data: T): boolean {
+      const newer = version !== null && version > (currentVersion ?? "");
+      if (!newer || saving || waiting !== null) return false;
+      currentVersion = version;
+      onAdopt?.(data);
+      return true;
+    },
   };
 }

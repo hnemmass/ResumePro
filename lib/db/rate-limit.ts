@@ -7,6 +7,7 @@ export const profileImportKey = (userId: string) => `profile-import:${userId}`;
 export const jobAnalysisKey = (userId: string) => `job-analysis:${userId}`;
 export const tailoringKey = (userId: string) => `tailoring:${userId}`;
 export const reviewKey = (userId: string) => `review:${userId}`;
+export const editsSaveKey = (userId: string) => `edits-save:${userId}`;
 /** Held while a tailoring is being written. */
 export const tailoringRunKey = (userId: string) => `tailoring-run:${userId}`;
 

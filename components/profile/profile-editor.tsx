@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useLayoutEffect, useState } from "react";
 import { saveProfileAction } from "@/app/profile/actions";
 import { ResumePreview } from "@/components/resume-preview";
+import { SaveProblem } from "@/components/save-problem";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { createAutosaver, type SaveState } from "@/lib/profile/autosave";
@@ -136,31 +137,7 @@ export function ProfileEditor({
             </span>
           </div>
         </div>
-        {save.error ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center gap-3 border-l-4 border-foreground pl-3 text-sm"
-          >
-            <p>
-              <strong>Not saved.</strong> {save.error}
-              {save.status === "conflict" ? " Copy anything you typed since first." : null}
-            </p>
-            {save.problem === "signed-out" ? (
-              <a href="/sign-in" target="_blank" className="underline">
-                Sign in
-              </a>
-            ) : null}
-            {save.status === "conflict" ? (
-              <Button type="button" variant="outline" onClick={() => window.location.reload()}>
-                Reload
-              </Button>
-            ) : (
-              <Button type="button" variant="outline" onClick={() => saver.flush()}>
-                Try again
-              </Button>
-            )}
-          </div>
-        ) : null}
+        <SaveProblem save={save} onRetry={() => saver.flush()} />
         {/* Hidden, not removed, so half-typed fields survive the switch. */}
         <div className={`flex-col gap-4 ${previewing ? "hidden split:flex" : "flex"}`}>
           <ImportCard

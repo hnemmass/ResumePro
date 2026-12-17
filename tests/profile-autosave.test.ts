@@ -275,3 +275,32 @@ describe("saving at once, before something replaces the text", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe("a version saved somewhere else", () => {
+  test("is taken up when nothing here is unsaved", async () => {
+    const { saver, calls, wait } = setup("2026-12-17T10:00:00.000Z");
+
+    expect(saver.adopt("2026-12-17T11:00:00.000Z", "theirs")).toBe(true);
+    saver.change("Sam");
+    await wait();
+
+    expect(calls[0].version).toBe("2026-12-17T11:00:00.000Z");
+  });
+
+  test.each([
+    ["older", "2026-12-17T09:00:00.000Z"],
+    ["the same", "2026-12-17T10:00:00.000Z"],
+    ["none", null],
+  ])("is ignored when it is %s", (_, version) => {
+    const { saver } = setup("2026-12-17T10:00:00.000Z");
+
+    expect(saver.adopt(version, "theirs")).toBe(false);
+  });
+
+  test("is ignored while something here is unsaved", () => {
+    const { saver } = setup();
+    saver.change("Sam");
+
+    expect(saver.adopt("2026-12-17T11:00:00.000Z", "theirs")).toBe(false);
+  });
+});

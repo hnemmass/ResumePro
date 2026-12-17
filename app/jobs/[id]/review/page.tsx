@@ -11,6 +11,7 @@ import { getLatestTailoredResume } from "@/lib/db/resumes";
 import { jobName } from "@/lib/job/post";
 import { emptyProfile } from "@/lib/profile/empty";
 import { profileSchema } from "@/lib/profile/schema";
+import { editsSchema, NO_EDITS } from "@/lib/tailoring/edits";
 import { reviewChanges } from "@/lib/tailoring/review";
 
 export const metadata: Metadata = { title: "Review · ResumePro" };
@@ -35,6 +36,8 @@ async function Review({
   const snapshot = profileSchema.safeParse(tailored?.profileSnapshot);
   if (!tailored || !snapshot.success) redirect(`/jobs/${job.id}`);
 
+  // Throws on unreadable edits: none in their place would be saved over them.
+  const edits = tailored.edits ? editsSchema.parse(tailored.edits) : NO_EDITS;
   const { contact } = (await getProfile(user.id))?.data ?? emptyProfile();
 
   return (
@@ -49,6 +52,8 @@ async function Review({
         ownerId={user.id}
         contact={contact}
         snapshot={snapshot.data}
+        edits={edits}
+        editsVersion={tailored.editsAt?.toISOString() ?? null}
         changes={tailored.changes.map(
           ({ id, kind, targetId, after, sourceIds, decision, flag }) => ({
             id,
