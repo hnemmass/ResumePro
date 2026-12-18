@@ -39,7 +39,7 @@ async function Review({
 
   // Throws on unreadable edits: none in their place would be saved over them.
   const edits = tailored.edits ? editsSchema.parse(tailored.edits) : NO_EDITS;
-  const requirements = savedRequirements(tailored.requirements);
+  const requirements = savedRequirements(tailored.requirements, tailored.id);
   const { contact } = (await getProfile(user.id))?.data ?? emptyProfile();
 
   return (

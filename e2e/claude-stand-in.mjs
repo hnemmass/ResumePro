@@ -105,6 +105,15 @@ function tailoringOf([profileBlock, listBlock]) {
   };
 }
 
+const unchanged = { ids: [], reason: "", requirementIds: [] };
+const NO_CHANGES = {
+  rewrites: [],
+  bulletOrders: [],
+  skillOrder: unchanged,
+  projectOrder: unchanged,
+  shownIds: [],
+};
+
 /** The writing call is streamed, so its reply is sent as events. */
 function sendStream(response, value) {
   const text = JSON.stringify(value);
@@ -148,6 +157,9 @@ createServer(async (request, response) => {
   }
   if (file.includes("OUTAGE")) return send(response, 500, apiError("api_error"));
   if (file.includes("SLOW")) await new Promise((done) => setTimeout(done, SLOW_MS));
-  if (stream) return sendStream(response, tailoringOf(content));
+  if (stream) {
+    const asked = JSON.stringify(content).includes("NOCHANGES");
+    return sendStream(response, asked ? NO_CHANGES : tailoringOf(content));
+  }
   send(response, 200, reply(isImport ? RESUME : analysisOf(content)));
 }).listen(port);

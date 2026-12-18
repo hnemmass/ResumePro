@@ -18,7 +18,7 @@ async function expectPreview(page: Page, lines: string[]) {
 }
 
 /** A profile with two bullets, then a job analysed against it. */
-async function openAnalysedJob(page: Page, email: string) {
+async function openAnalysedJob(page: Page, email: string, post = jobPost) {
   await signIn(page, email);
   await page.getByRole("button", { name: "Add experience" }).click();
   const job = page.getByRole("group", { name: "Job 1" });
@@ -29,7 +29,7 @@ async function openAnalysedJob(page: Page, email: string) {
   }
   await expect(main(page).getByRole("status")).toHaveText("Saved");
   await page.getByRole("link", { name: "Add a job" }).click();
-  await page.getByLabel("Job post").fill(jobPost);
+  await page.getByLabel("Job post").fill(post);
   await page.getByRole("button", { name: "Analyse job" }).click();
   await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
 }
@@ -130,6 +130,18 @@ test("accept all leaves alone what another tab rejected", async ({
   await acceptAll.click();
 
   await expect(main(page)).toContainText("0 accepted, 1 rejected, 1 not decided.");
+});
+
+test("opens the resume even when no changes are suggested", async ({ page }, { project }) => {
+  await openAnalysedJob(page, paidEmail(project.name, "unchanged"), `${jobPost}NOCHANGES`);
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+
+  await expect(main(page)).toContainText("No changes suggested for this job.");
+  await page.getByRole("link", { name: "Open the tailored resume" }).click();
+
+  await expect(page).toHaveURL(/\/review$/);
+  await expect(main(page).getByText(/^Shown clearly: \d+%$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit resume", exact: true })).toBeEnabled();
 });
 
 test("offers no tailoring to anyone else", async ({ page }) => {
