@@ -141,6 +141,8 @@ model TailoredResume {
   editsAt         DateTime?
   editsWriterId   String?
   editsWriterSeq  Int?
+  /// When a PDF of this version was last built for download.
+  exportedAt      DateTime?
   createdAt       DateTime @default(now())
   job             Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   changes         Change[]

@@ -9,7 +9,7 @@ import {
 } from "@/app/jobs/[id]/review/actions";
 import { PreviewSplit } from "@/components/preview-split";
 import { SaveProblem } from "@/components/save-problem";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { setCloseWarning } from "@/lib/profile/close-warning";
 import type { Profile } from "@/lib/profile/schema";
@@ -253,6 +253,34 @@ export function ReviewScreen({
       {/* Seen from either view: edits can lower the score too. */}
       <ShownScore requirements={requirements?.length ?? null} score={score} />
       <SaveProblem save={editSave} onRetry={retry} />
+      {/* Offered once all is stored, or the next screen could show less. */}
+      {!unsaved && (editSave.status === "idle" || editSave.status === "saved") ? (
+        <Link
+          className={buttonVariants({ className: "min-h-11 self-start" })}
+          href={`/jobs/${jobId}/export`}
+        >
+          Continue to export
+        </Link>
+      ) : (
+        <div className="flex flex-col items-start gap-1">
+          <Button
+            type="button"
+            className="min-h-11"
+            disabled
+            // Reachable, so that the reason is heard too.
+            focusableWhenDisabled
+            aria-describedby="export-waits"
+          >
+            Continue to export
+          </Button>
+          {/* Said here, as what failed may be in the view that is hidden. */}
+          <p id="export-waits" className="text-sm text-muted-foreground">
+            {failures.length > 0
+              ? "A choice isn’t saved. See Changes."
+              : "Available once everything is saved."}
+          </p>
+        </div>
+      )}
       {/* Hidden, not removed, so half-typed fields survive the switch. */}
       <div className={editing ? "" : "hidden"}>
         <EditResume
@@ -274,6 +302,8 @@ export function ReviewScreen({
             </p>
             <Button
               type="button"
+              variant="outline"
+              className="min-h-11"
               // Waits for what is unsaved, or it could accept a change just rejected.
               disabled={!hydrated || unsaved || open.length === 0}
               focusableWhenDisabled={hydrated}

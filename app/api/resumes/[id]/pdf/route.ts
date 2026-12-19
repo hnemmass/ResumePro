@@ -1,23 +1,21 @@
 /**
  * Builds the PDF of one tailored version: the accepted changes and the person's
- * edits, with the contact details their profile has now. Nothing is stored.
+ * edits, with the contact details their profile has now. Only the time of the
+ * download is stored.
  */
 
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/require-user";
-import { getProfile } from "@/lib/db/profile";
 import {
   pdfKey,
   pdfRunKey,
   releaseLimit,
   withinLimit,
 } from "@/lib/db/rate-limit";
-import { getTailoredResume } from "@/lib/db/resumes";
+import { getTailoredResume, markExported } from "@/lib/db/resumes";
 import { log } from "@/lib/log";
-import { emptyProfile } from "@/lib/profile/empty";
 import { resumeContent } from "@/lib/profile/resume";
-import { profileSchema } from "@/lib/profile/schema";
-import { editedResume, editsSchema, NO_EDITS } from "@/lib/tailoring/edits";
+import { currentResume } from "@/lib/tailoring/current";
 import { renderClassic } from "@/templates/classic";
 import { allText, printableContent } from "@/templates/content";
 import { missingCharacters } from "@/templates/fonts";
@@ -72,18 +70,10 @@ function disposition(name: string): string {
 async function build(userId: string, resumeId: string): Promise<Response> {
   const tailored = await getTailoredResume(userId, resumeId);
   if (!tailored) return refuse(404, GONE);
-  const snapshot = profileSchema.safeParse(tailored.profileSnapshot);
-  if (!snapshot.success) {
+  const resume = await currentResume(userId, tailored);
+  if (!resume) {
     return refuse(422, "This version can't be opened. Tailor again.");
   }
-  // Throws on unreadable edits: a PDF without them would not be what was seen.
-  const edits = tailored.edits ? editsSchema.parse(tailored.edits) : NO_EDITS;
-  const { contact } = (await getProfile(userId))?.data ?? emptyProfile();
-  const resume = editedResume(
-    { ...snapshot.data, contact },
-    tailored.changes,
-    edits,
-  );
 
   const content = printableContent(resumeContent(resume));
   if (!content.name && !content.contact.length && !content.sections.length) {
@@ -101,7 +91,18 @@ async function build(userId: string, resumeId: string): Promise<Response> {
     );
   }
 
-  return new Response(new Uint8Array(await renderClassic(content)), {
+  const file = new Uint8Array(await renderClassic(content));
+  // The PDF is worth more than the record of it, so a failure only logs.
+  await markExported(userId, resumeId).catch((error: unknown) => {
+    const { name, code } = error as { name?: string; code?: string };
+    log.error("pdf.export_not_recorded", {
+      userId,
+      versionId: resumeId,
+      errorName: name,
+      code,
+    });
+  });
+  return new Response(file, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": disposition(content.name),
