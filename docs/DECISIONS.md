@@ -86,3 +86,11 @@ From `PRODUCT-BRIEF.md`, applied to `PLAN.md` sections 3 and 4.
 - One button to the next step on each screen.
 - Waits show a loading bar with a large, bold, estimated percentage.
 - Competitor designs are used as inspiration; mockups are approved before page code changes.
+
+## 2026-12-19: redesign direction and mockups approved
+
+- Analysis and Review become one step; a free user sees the analysis there, tailoring locked.
+- One step bar with a single next button on every screen.
+- New users start with PDF upload; typing stays as a quiet link.
+- The screens in `design/mockups.html` are approved. Built one screen per PR.
+- Until visitors can tailor, the landing page says suggested changes aren't available yet.

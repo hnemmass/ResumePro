@@ -3,13 +3,21 @@ import Link from "next/link";
 type AppBarProps = {
   /** Shown on signed-in screens, so it is clear whose account is open. */
   email?: string;
-  links?: readonly { href: "/applications" | "/account" | "/profile"; label: string }[];
+  links?: readonly { href: "/applications" | "/account" | "/profile" | "/sign-in"; label: string }[];
 };
 
 export function AppBar({ email, links = [] }: AppBarProps) {
+  // Only visitors are offered sign-in, and signed-out screens pass no links.
+  const signedIn = links.length > 0 && links.every(({ href }) => href !== "/sign-in");
+
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-6 py-1 text-sm">
-      <span className="mr-auto py-3 font-semibold">ResumePro</span>
+      <Link
+        href={signedIn ? "/applications" : "/"}
+        className="mr-auto inline-flex min-h-11 items-center font-semibold"
+      >
+        ResumePro
+      </Link>
       {email ? (
         <span className="min-w-0 break-all text-muted-foreground">{email}</span>
       ) : null}
