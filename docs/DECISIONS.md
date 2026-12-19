@@ -79,3 +79,10 @@ From `PRODUCT-BRIEF.md`, applied to `PLAN.md` sections 3 and 4.
 - Job analysis shows requirements met or missing, with no match score.
 - Account and data deletion is in v1.
 - The fact check also flags inflated scope or seniority.
+
+## 2026-12-19: redesign in Phase 5
+
+- Phase 5 starts with a redesign, before billing (`PLAN.md`, section 6).
+- One button to the next step on each screen.
+- Waits show a loading bar with a large, bold, estimated percentage.
+- Competitor designs are used as inspiration; mockups are approved before page code changes.

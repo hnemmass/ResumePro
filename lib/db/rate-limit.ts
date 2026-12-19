@@ -8,6 +8,7 @@ export const jobAnalysisKey = (userId: string) => `job-analysis:${userId}`;
 export const tailoringKey = (userId: string) => `tailoring:${userId}`;
 export const reviewKey = (userId: string) => `review:${userId}`;
 export const editsSaveKey = (userId: string) => `edits-save:${userId}`;
+export const statusKey = (userId: string) => `status:${userId}`;
 export const pdfKey = (userId: string) => `pdf:${userId}`;
 /** Held while a PDF is being built. */
 export const pdfRunKey = (userId: string) => `pdf-run:${userId}`;

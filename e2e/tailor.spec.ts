@@ -184,6 +184,29 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
   // The accepted order left one bullet out; the undecided rewrite is not in.
   expect(text).toContain("Ran weekly releases.");
   expect(text).not.toMatch(/Kept the calendar|for 40 people/);
+
+  await page.getByRole("link", { name: "Applications" }).click();
+  const application = main(page).getByRole("listitem");
+  await expect(application).toContainText("Resume downloaded");
+
+  const status = application.getByRole("combobox", { name: /^Status of / });
+  await expect(status).toHaveValue("DRAFT");
+  // A save that fails keeps the choice on screen.
+  await page.route("**/applications", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await status.selectOption("APPLIED");
+  await expect(application.getByRole("alert")).toContainText("couldn't save the status");
+  await expect(status).toHaveValue("APPLIED");
+
+  await page.unroute("**/applications");
+  const saved = page.waitForResponse((response) => response.request().method() === "POST");
+  await application.getByRole("button", { name: "Try again" }).click();
+  await saved;
+  await expect(application.getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(status).toHaveValue("APPLIED");
+  await expectNoSidewaysScroll(page);
 });
 
 test("offers no tailoring to anyone else", async ({ page }) => {
