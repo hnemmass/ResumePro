@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useLayoutEffect, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { saveProfileAction } from "@/app/profile/actions";
 import { ResumePreview } from "@/components/resume-preview";
 import { SaveProblem } from "@/components/save-problem";
+import { StepBar } from "@/components/step-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { createAutosaver, type SaveState } from "@/lib/profile/autosave";
@@ -62,6 +64,16 @@ export function ProfileEditor({
   const previewing = view === "preview";
   const [reading, setReading] = useState(false);
   const [imports, setImports] = useState(0);
+  const [typing, setTyping] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // A new person is asked for one thing: a file, or to say they will type.
+  const start = updatedAt === null && !typing && isBlankProfile(profile);
+
+  const typeInstead = () => {
+    flushSync(() => setTyping(true));
+    // The button is gone, so focus goes to what replaced the screen.
+    heading.current?.focus();
+  };
 
   const markReading = (next: boolean) => {
     setReading(next);
@@ -74,6 +86,8 @@ export function ProfileEditor({
     updatedAt === null && save.status === "idle" ? true : saver.saveNow(profile);
 
   const change = (next: Profile) => {
+    // Once filled in, clearing every field must not bring the upload screen back.
+    setTyping(true);
     setProfile(next);
     saver.change(next);
   };
@@ -110,95 +124,130 @@ export function ProfileEditor({
   }, [saver]);
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] split:grid split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-      <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6">
-        {/* Stays in view, so "Not saved" is seen from anywhere in the form. */}
-        <div className="sticky top-0 z-10 -my-2 flex flex-col gap-4 bg-background py-2">
-          <div className="flex gap-2 split:hidden">
-            {VIEWS.map(({ value, label }) => (
-              <Button
-                key={value}
-                type="button"
-                variant="outline"
-                aria-pressed={view === value}
-                className="aria-pressed:bg-accent"
-                // Hiding the card would silence its progress and result.
-                disabled={!hydrated || (reading && value === "preview")}
-                onClick={() => setView(value)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-title font-semibold">Your profile</h1>
-            <span role="status" className="text-sm text-muted-foreground">
-              {save.error ? "Not saved" : STATUS_TEXT[save.status]}
-            </span>
-          </div>
-        </div>
-        <SaveProblem save={save} onRetry={() => saver.flush()} />
-        {/* Hidden, not removed, so half-typed fields survive the switch. */}
-        <div className={`flex-col gap-4 ${previewing ? "hidden split:flex" : "flex"}`}>
-          <ImportCard
-            ownerId={ownerId}
-            prepare={prepareImport}
-            hasContent={!isBlankProfile(profile)}
-            disabled={!hydrated || save.status === "conflict"}
-            onImported={load}
-            onReadingChange={markReading}
-          />
-          <ProfileProgress profile={profile} />
-          {/* Locked while a file is read, so nothing typed is then replaced. */}
-          <fieldset
-            key={imports}
-            disabled={!hydrated || reading}
-            className="flex min-w-0 flex-col gap-4"
-          >
-            <ContactSection profile={profile} onChange={change} />
-            <ExperienceSection
-              jobs={profile.experience}
-              onChange={(experience) => change({ ...profile, experience })}
-            />
-            <EducationSection
-              education={profile.education}
-              onChange={(education) => change({ ...profile, education })}
-            />
-            <SkillsSection
-              skills={profile.skills}
-              onChange={(skills) => change({ ...profile, skills })}
-            />
-            <ProjectsSection
-              projects={profile.projects}
-              onChange={(projects) => change({ ...profile, projects })}
-            />
-            <CertificationsSection
-              certifications={profile.certifications}
-              onChange={(certifications) => change({ ...profile, certifications })}
-            />
-            <LanguagesSection
-              languages={profile.languages}
-              onChange={(languages) => change({ ...profile, languages })}
-            />
-          </fieldset>
-          <Link
-            href="/jobs/new"
-            data-slot="button"
-            className={buttonVariants({ className: "self-start" })}
-            onNavigate={(event) => void saveThenAddJob(event)}
-          >
-            Add a job
-          </Link>
-        </div>
-      </div>
-      <aside
-        aria-label="Resume preview"
-        className={`min-w-0 px-4 pb-8 split:border-l split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
+    <>
+      <main
+        className={`mx-auto w-full ${
+          start
+            ? "max-w-xl flex-1"
+            : "max-w-[1200px] split:grid split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
+        }`}
       >
-        <div className="split:sticky split:top-4 split:max-h-[calc(100dvh-2rem)] split:overflow-y-auto">
-          <ResumePreview profile={previewed} />
+        <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6">
+          {start ? (
+            <h1 className="text-title font-semibold">
+              {reading ? "Reading your resume" : "Start with the resume you have"}
+            </h1>
+          ) : (
+            /* Stays in view, so "Not saved" is seen from anywhere in the form. */
+            <div className="sticky top-0 z-10 -my-2 flex flex-col gap-4 bg-background py-2">
+              <div className="flex gap-2 split:hidden">
+                {VIEWS.map(({ value, label }) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    variant="outline"
+                    aria-pressed={view === value}
+                    className="aria-pressed:bg-accent"
+                    // Hiding the card would silence its progress and result.
+                    disabled={!hydrated || (reading && value === "preview")}
+                    onClick={() => setView(value)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 ref={heading} tabIndex={-1} className="text-title font-semibold">
+                  Your profile
+                </h1>
+                <span role="status" className="text-sm text-muted-foreground">
+                  {save.error ? "Not saved" : STATUS_TEXT[save.status]}
+                </span>
+              </div>
+            </div>
+          )}
+          <SaveProblem save={save} onRetry={() => saver.flush()} />
+          {/* Hidden, not removed, so half-typed fields survive the switch. */}
+          <div className={`flex-col gap-4 ${previewing ? "hidden split:flex" : "flex"}`}>
+            <ImportCard
+              ownerId={ownerId}
+              prepare={prepareImport}
+              hasContent={!isBlankProfile(profile)}
+              disabled={!hydrated || save.status === "conflict"}
+              onImported={load}
+              onReadingChange={markReading}
+              start={start}
+            />
+            {start ? null : <ProfileProgress profile={profile} />}
+            {start ? null : (
+              <>
+                {/* Locked while a file is read, so nothing typed is then replaced. */}
+                <fieldset
+                  key={imports}
+                  disabled={!hydrated || reading}
+                  className="flex min-w-0 flex-col gap-4"
+                >
+                  <ContactSection profile={profile} onChange={change} />
+                  <ExperienceSection
+                    jobs={profile.experience}
+                    onChange={(experience) => change({ ...profile, experience })}
+                  />
+                  <EducationSection
+                    education={profile.education}
+                    onChange={(education) => change({ ...profile, education })}
+                  />
+                  <SkillsSection
+                    skills={profile.skills}
+                    onChange={(skills) => change({ ...profile, skills })}
+                  />
+                  <ProjectsSection
+                    projects={profile.projects}
+                    onChange={(projects) => change({ ...profile, projects })}
+                  />
+                  <CertificationsSection
+                    certifications={profile.certifications}
+                    onChange={(certifications) => change({ ...profile, certifications })}
+                  />
+                  <LanguagesSection
+                    languages={profile.languages}
+                    onChange={(languages) => change({ ...profile, languages })}
+                  />
+                </fieldset>
+                <Link
+                  href="/jobs/new"
+                  data-slot="button"
+                  className={buttonVariants({ className: "self-start" })}
+                  onNavigate={(event) => void saveThenAddJob(event)}
+                >
+                  Add a job
+                </Link>
+              </>
+            )}
+            {start && !reading ? (
+              <Button
+                type="button"
+                variant="link"
+                className="self-center text-foreground underline"
+                disabled={!hydrated}
+                onClick={typeInstead}
+              >
+                I don&apos;t have a PDF, I&apos;ll type it
+              </Button>
+            ) : null}
+          </div>
         </div>
-      </aside>
-    </main>
+        {start ? null : (
+          <aside
+            aria-label="Resume preview"
+            className={`min-w-0 px-4 pb-8 split:border-l split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
+          >
+            <div className="split:sticky split:top-4 split:max-h-[calc(100dvh-2rem)] split:overflow-y-auto">
+              <ResumePreview profile={previewed} />
+            </div>
+          </aside>
+        )}
+      </main>
+      {start ? <StepBar current="Profile" /> : null}
+    </>
   );
 }
