@@ -1,9 +1,19 @@
 "use client";
 
-import { useId, useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState, type DragEvent, type RefObject } from "react";
+import { EstimatedProgress } from "@/components/estimated-progress";
 import { Button } from "@/components/ui/button";
 import { requestImport } from "@/lib/profile/import-request";
 import type { Profile } from "@/lib/profile/schema";
+
+/** A guess, not measured: it only sets how fast the estimate rises. */
+const USUAL_READ_MS = 30_000;
+
+const STAGES = [
+  { from: 0, text: "Sending the file" },
+  { from: 15, text: "Finding your jobs and skills" },
+  { from: 70, text: "Filling in your profile" },
+] as const;
 
 type State =
   | { step: "idle" }
@@ -100,10 +110,10 @@ function Replace({ name, disabled, onReplace, onKeep }: ReplaceProps) {
   );
 }
 
-function Reading({ onCancel }: { onCancel: () => void }) {
+function Reading({ centred, onCancel }: { centred: boolean; onCancel: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-2">
-      <progress aria-label="Reading your resume" className="h-2 w-full accent-primary" />
+    <div className={`flex w-full flex-col gap-2 ${centred ? "items-center" : "items-start"}`}>
+      <EstimatedProgress label="Reading your resume" expectedMs={USUAL_READ_MS} stages={STAGES} />
       <Button type="button" variant="outline" autoFocus onClick={onCancel}>
         Cancel
       </Button>
@@ -142,23 +152,51 @@ const MESSAGES: Partial<Record<State["step"], string>> = {
   cancelled: "Import cancelled. It may still count as one of your 5 a day.",
 };
 
+type CardProps = Options & {
+  disabled: boolean;
+  /** The first screen of a new profile: the card is all of it, and takes a drop. */
+  start: boolean;
+};
+
 /** Fills the profile from a resume or a LinkedIn export. */
-export function ImportCard({ disabled, ...options }: Options & { disabled: boolean }) {
+export function ImportCard({ disabled, start, ...options }: CardProps) {
   const card = useRef<HTMLElement>(null);
   const { state, notImported, takeFocus, read, choose, keep, cancel } = useImport(options, card);
   const input = useRef<HTMLInputElement>(null);
   const title = useId();
   const busy = state.step === "asking" || state.step === "reading";
 
+  // Always claimed, or a file dropped at a bad moment would open in the tab.
+  const dragged = (event: DragEvent) => event.preventDefault();
+  const dropped = (event: DragEvent) => {
+    event.preventDefault();
+    const [file] = event.dataTransfer.files;
+    if (file && !disabled && !busy) choose(file);
+  };
+
   return (
-    <section ref={card} aria-labelledby={title}className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <section
+      ref={card}
+      aria-labelledby={title}
+      onDragOver={start ? dragged : undefined}
+      onDrop={start ? dropped : undefined}
+      className={`flex flex-col gap-3 rounded-lg bg-card ${
+        start ? "items-center border-2 border-dashed border-input px-6 py-12 text-center" : "border p-4"
+      }`}
+    >
       <h2 id={title} className="sr-only">
         Import a resume
       </h2>
-      <p className="text-sm">
-        Have a resume or LinkedIn PDF? It&apos;s sent to Anthropic to be read, and we don&apos;t
-        keep the file.
-      </p>
+      {start ? (
+        state.step === "reading" ? null : (
+          <p>Drop a resume or LinkedIn PDF here</p>
+        )
+      ) : (
+        <p className="text-sm">
+          Have a resume or LinkedIn PDF? It&apos;s sent to Anthropic to be read, and we don&apos;t
+          keep the file.
+        </p>
+      )}
       <input
         ref={input}
         type="file"
@@ -173,7 +211,11 @@ export function ImportCard({ disabled, ...options }: Options & { disabled: boole
           if (file) choose(file);
         }}
       />
-      <p aria-live="polite" className="text-sm empty:absolute">
+      <p
+        aria-live="polite"
+        // On the first screen the heading already shows it.
+        className={start && state.step === "reading" ? "sr-only" : "text-sm empty:absolute"}
+      >
         {state.step === "done" ? doneMessage(notImported.length) : MESSAGES[state.step]}
       </p>
       {state.step === "failed" ? (
@@ -189,13 +231,13 @@ export function ImportCard({ disabled, ...options }: Options & { disabled: boole
           onKeep={keep}
         />
       ) : null}
-      {state.step === "reading" ? <Reading onCancel={cancel} /> : null}
+      {state.step === "reading" ? <Reading centred={start} onCancel={cancel} /> : null}
       <NotImported lines={notImported} />
       {busy ? null : (
         <Button
           type="button"
-          variant="outline"
-          className="self-start"
+          variant={start ? "default" : "outline"}
+          className={start ? undefined : "self-start"}
           disabled={disabled}
           // So that focus can land here after a save conflict.
           focusableWhenDisabled
@@ -206,6 +248,11 @@ export function ImportCard({ disabled, ...options }: Options & { disabled: boole
           Upload PDF
         </Button>
       )}
+      {start && state.step !== "reading" ? (
+        <p className="text-sm text-muted-foreground">
+          It&apos;s sent to Anthropic to be read, and we don&apos;t keep the file.
+        </p>
+      ) : null}
     </section>
   );
 }

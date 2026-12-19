@@ -150,6 +150,8 @@ test("does not overwrite what another tab saved", async ({ page, context }) => {
 
   await fullName(page).fill("From the first tab");
   await expect(saveStatus(page)).toHaveText("Saved");
+  // Nothing is saved yet, so this tab starts at the upload screen.
+  await other.getByRole("button", { name: "I don't have a PDF, I'll type it" }).click();
   await fullName(other).fill("From the second tab");
 
   await expect(other.getByRole("main").getByRole("alert")).toContainText(

@@ -27,7 +27,7 @@ export async function askForLink(page: Page, email: string): Promise<string> {
 }
 
 /** Someone without a saved profile lands on it; everyone else on Applications. */
-export async function signIn(
+export async function signInToStart(
   page: Page,
   email: string,
   lands: RegExp = /\/profile$/,
@@ -36,6 +36,18 @@ export async function signIn(
   await page.goto(link);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(lands);
+  return link;
+}
+
+/** Signs in and, for a new person, goes past the upload screen to the form. */
+export async function signIn(page: Page, email: string, lands?: RegExp): Promise<string> {
+  const link = await signInToStart(page, email, lands);
+  if (!new URL(page.url()).pathname.startsWith("/profile")) return link;
+
+  const typeIt = page.getByRole("button", { name: "I don't have a PDF, I'll type it" });
+  // One of the two is on the page: waiting for either says which.
+  await expect(typeIt.or(page.getByLabel("Full name"))).toBeVisible();
+  if (await typeIt.isVisible()) await typeIt.click();
   return link;
 }
 
