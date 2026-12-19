@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <>
       <AppBar links={LINKS} />
-      <main className="mx-auto grid w-full max-w-[1200px] items-start gap-8 px-4 py-8 split:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] split:px-6">
+      <main className="mx-auto grid w-full max-w-[1200px] items-start gap-8 px-4 py-8 split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:px-6">
         <div className="flex min-w-0 flex-col items-start gap-4">
           <h1 className="text-title font-semibold">
             See every change before it goes on your resume

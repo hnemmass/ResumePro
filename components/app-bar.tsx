@@ -1,9 +1,14 @@
 import Link from "next/link";
 
+export type AppLink = {
+  href: "/applications" | "/account" | "/profile" | "/sign-in";
+  label: string;
+};
+
 type AppBarProps = {
   /** Shown on signed-in screens, so it is clear whose account is open. */
   email?: string;
-  links?: readonly { href: "/applications" | "/account" | "/profile" | "/sign-in"; label: string }[];
+  links?: readonly AppLink[];
 };
 
 export function AppBar({ email, links = [] }: AppBarProps) {

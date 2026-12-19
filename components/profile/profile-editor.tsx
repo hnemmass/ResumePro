@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { saveProfileAction } from "@/app/profile/actions";
+import { AppBar, type AppLink } from "@/components/app-bar";
 import { ResumePreview } from "@/components/resume-preview";
+import { SampleResume } from "@/components/sample-resume";
 import { SaveProblem } from "@/components/save-problem";
 import { StepBar } from "@/components/step-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -29,6 +31,9 @@ const STATUS_TEXT: Partial<Record<SaveState["status"], string>> = {
   saved: "Saved",
 };
 
+/** The first screen offers no other place to go but the account. */
+const START_LINKS = [{ href: "/account", label: "Account" }] as const;
+
 const VIEWS = [
   { value: "edit", label: "Edit" },
   { value: "preview", label: "Preview" },
@@ -40,8 +45,14 @@ export function ProfileEditor({
   ownerId,
   initial,
   updatedAt,
+  email,
+  links,
+  canTailor,
 }: {
   ownerId: string;
+  email: string;
+  links: readonly AppLink[];
+  canTailor: boolean;
   initial: Profile;
   updatedAt: string | null;
 }) {
@@ -125,12 +136,13 @@ export function ProfileEditor({
 
   return (
     <>
+      <AppBar email={start ? undefined : email} links={start ? START_LINKS : links} />
       <main
         className={`mx-auto w-full ${
           start
-            ? "max-w-xl flex-1"
-            : "max-w-[1200px] split:grid split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
-        }`}
+            ? "flex-1 split:grid-cols-2 split:items-start"
+            : "split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
+        } max-w-[1200px] split:grid`}
       >
         <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6">
           {start ? (
@@ -236,7 +248,16 @@ export function ProfileEditor({
             ) : null}
           </div>
         </div>
-        {start ? null : (
+        {start ? (
+          <aside aria-label="Example" className="min-w-0 px-4 pb-8 split:px-6 split:py-8">
+            <SampleResume />
+            {canTailor ? null : (
+              <p className="mt-3 text-sm text-muted-foreground">
+                This is an example. Suggested changes aren&apos;t available yet.
+              </p>
+            )}
+          </aside>
+        ) : (
           <aside
             aria-label="Resume preview"
             className={`min-w-0 px-4 pb-8 split:border-l split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}

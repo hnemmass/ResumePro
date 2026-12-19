@@ -41,6 +41,26 @@ test("asks a new person for one thing, then shows the filled form", async ({ pag
   await expect(card(page)).toContainText("Volunteering: food bank");
 });
 
+test("shows what a suggested change looks like, without promising it", async ({ page }) => {
+  const example = page.getByRole("complementary", { name: "Example" });
+
+  await expect(example.getByRole("figure", { name: "Sample resume" })).toContainText("Change 1");
+  await expect(example).toContainText("Suggested changes aren't available yet.");
+  await expectNoSidewaysScroll(page);
+});
+
+test("keeps the header to the name and the account", async ({ page }) => {
+  const header = page.getByRole("banner");
+
+  await expect(header.getByRole("link")).toHaveText(["ResumePro", "Account"]);
+  await expect(header).not.toContainText("@");
+
+  await typeIt(page).click();
+
+  await expect(header.getByRole("link")).toHaveText(["ResumePro", "Applications", "Account"]);
+  await expect(header).toContainText("@");
+});
+
 test("takes a dropped file", async ({ page }) => {
   const dropped = await page.evaluateHandle(() => {
     const data = new DataTransfer();
@@ -88,6 +108,7 @@ test("stays put when the file cannot be read", async ({ page }) => {
   await choose(page, "", "plain text");
 
   await expect(card(page).getByRole("alert")).toContainText("Upload a PDF file");
+  await expect(card(page)).toContainText("You can also type it in instead.");
   await expect(heading(page)).toHaveText("Start with the resume you have");
   await expect(card(page).getByRole("button", { name: "Upload PDF" })).toBeEnabled();
 });
