@@ -214,7 +214,14 @@ describe("analyzeJobAction", () => {
 
     const [job] = await jobsDb.listJobs(userId);
 
-    expect(Object.keys(job).sort()).toEqual(["company", "createdAt", "id", "title"]);
+    expect(Object.keys(job).sort()).toEqual([
+      "company",
+      "createdAt",
+      "downloaded",
+      "id",
+      "status",
+      "title",
+    ]);
   });
 
   test("stops a flood of tries", async () => {

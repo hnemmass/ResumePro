@@ -277,8 +277,32 @@ Each phase ends on a gate. Start the next phase only once the gate passes, and r
 | 2. Profile and import | Profile editor, import from an old resume or LinkedIn PDF, base resume | react-patterns, accessibility, react-testing, `/code-review` | A new user can import a resume and have a clean profile in under 5 minutes |
 | 3. Job analysis and tailoring | Job post analysis, tailoring, fact check, cost logging per request | cost-aware-llm-pipeline, prompt-caching-strategy, prompt-optimizer, `/cost-report` | A 20-job test set passes with no invented facts, and you've chosen Opus 5.5 or Sonnet 5.5 from the results |
 | 4. Review and export | Change-by-change review with a score that updates on each decision (`DECISIONS.md`, 2026-12-17), change report, PDF export, applications list | frontend-patterns, e2e-testing, `/test-coverage`, verification-loop | The full flow passes in Playwright from job post to PDF |
-| 5. Billing and launch prep | Whop checkout, paywall and fair-use cap, admin page, landing page with the price shown, move to Vercel Pro | security-review, `/security-scan`, AgentShield, production-audit, seo, deployment-patterns | A test payment unlocks the plan, the security scan is clean, and the production audit passes |
+| 5. Redesign, billing and launch prep | First the redesign (below), then Whop checkout, paywall and fair-use cap, admin page, landing page with the price shown, move to Vercel Pro | security-review, `/security-scan`, AgentShield, production-audit, seo, deployment-patterns | A test payment unlocks the plan, the security scan is clean, and the production audit passes |
 | 6. Beta and first paying users | About 10 real users, fixes from their feedback, then open sales | `/learn-eval`, continuous-learning-v2, `/update-docs` | Your first paying users, and then enough of them to cover fixed costs (3 users) |
+
+Phase 4 was built by 2026-12-19: review and editing, the score, PDF export and the applications list (each job's status, and whether a resume was downloaded).
+
+### Phase 5, part 1: redesign (added 2026-12-19)
+
+The screens work but look plain, and the flow feels complicated. This is done before billing, so the landing page and paywall are built on the new look.
+
+**What changes**
+
+- Each screen gives one clear button to the next step. Secondary actions become quiet links or move out of the way.
+- A step indicator (Profile, Job, Analysis, Review, Export) and the same navigation on every screen.
+- Every wait (PDF import, job analysis, tailoring, PDF build) shows a loading bar with a large, bold percentage. The Claude calls report no real progress, so the number is an estimate from the stage and the usual duration, and it never shows 100% before the result arrives.
+- A new look for all screens and a real landing page, informed by competitors' designs. Borrow ideas and patterns, never their text, images or branding.
+
+**Order, with the ECC tools for each step**
+
+| Step | ECC tools | Done when |
+| --- | --- | --- |
+| 1. Audit the current screens and flow | `click-path-audit`, `browser-qa`, `product-lens` (user journey audit) | Each screen's confusing parts and extra buttons are listed |
+| 2. Study competitor designs | `market-research`, `competitive-platform-analysis` | A short list of patterns to borrow, with sources |
+| 3. Set the direction and tokens | `frontend-design-direction`, `design-system`, `taste` | `docs/design/` is updated |
+| 4. Mockups | `/ui-canvas`, `/plan-canvas` | The user has approved every screen |
+| 5. Plan and build, one screen per PR | `/plan`, `tdd-workflow`, `react-patterns`, `motion-patterns`, `make-interfaces-feel-better` | Tests pass and the flow matches the mockups |
+| 6. Check each PR | `/code-review`, `react-reviewer`, `a11y-architect`, `e2e-runner`, `seo` (landing page), `verification-loop` | WCAG 2.2 AA, and verification-loop passes |
 
 **Why this order:** the costly part, the Claude calls in phase 3, gets measured before you set the final price in phase 5. Phase 6 then tests the price on real people before you spend anything on marketing.
 

@@ -1,3 +1,4 @@
+import type { ApplicationStatus } from "@/lib/generated/prisma/enums";
 import type { Analysis } from "@/lib/job/schema";
 import { db } from "./client";
 import { spendFreeAnalysis } from "./free-analysis";
@@ -6,13 +7,41 @@ import { requireId } from "./require-id";
 const LIST_LIMIT = 100;
 
 export async function listJobs(userId: string) {
-  return db.job.findMany({
+  const jobs = await db.job.findMany({
     where: { userId: requireId("userId", userId) },
     orderBy: { createdAt: "desc" },
     take: LIST_LIMIT,
     // The list shows no post, and a hundred of them are heavy.
-    select: { id: true, title: true, company: true, createdAt: true },
+    select: {
+      id: true,
+      title: true,
+      company: true,
+      status: true,
+      createdAt: true,
+      // One downloaded version is enough to say so.
+      tailoredResumes: { where: { exportedAt: { not: null } }, select: { id: true }, take: 1 },
+    },
   });
+  return jobs.map(({ tailoredResumes, ...job }) => ({
+    ...job,
+    downloaded: tailoredResumes.length > 0,
+  }));
+}
+
+/** False, changing nothing, for a job that is missing or someone else's. */
+export async function setJobStatus(
+  userId: string,
+  jobId: string,
+  status: ApplicationStatus,
+): Promise<boolean> {
+  const { count } = await db.job.updateMany({
+    where: {
+      id: requireId("jobId", jobId),
+      userId: requireId("userId", userId),
+    },
+    data: { status },
+  });
+  return count === 1;
 }
 
 /** Returns null both for a missing job and for someone else's. */
