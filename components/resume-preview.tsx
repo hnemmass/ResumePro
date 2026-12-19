@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ResumeContent, type ResumeEntry, resumeContent } from "@/lib/profile/resume";
 import type { Profile } from "@/lib/profile/schema";
+import "@/templates/fonts/preview.css";
 
 /** A4 in points, so the lines break where they would on paper. */
 const PAGE_WIDTH = 595;
@@ -17,8 +18,11 @@ function Entry({ heading, detail, dates, bullets }: ResumeEntry) {
   return (
     <div className="mt-1">
       <p className="break-inside-avoid">
-        <b>{heading}</b>
-        {heading && detail ? ", " : null}
+        <b>
+          {heading}
+          {heading && detail ? "," : null}
+        </b>
+        {heading && detail ? " " : null}
         {detail}
         {dates ? <span className="block italic">{dates}</span> : null}
       </p>
@@ -84,7 +88,12 @@ export const ResumePreview = memo(function ResumePreview({ profile }: { profile:
   useEffect(() => {
     const observer = new ResizeObserver(measure);
     if (frame.current) observer.observe(frame.current);
-    return () => observer.disconnect();
+    // The font arriving can change the number of pages, but not the frame.
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
   }, [measure]);
 
   return (
@@ -116,7 +125,7 @@ export const ResumePreview = memo(function ResumePreview({ profile }: { profile:
                   columnWidth: TEXT_WIDTH,
                   columnGap: MARGIN,
                   columnFill: "auto",
-                  fontFamily: "Georgia, 'Times New Roman', serif",
+                  fontFamily: "'Resume Gelasio', Georgia, serif",
                   transform: `translateX(-${page * PAGE_STEP}px)`,
                 }}
               >

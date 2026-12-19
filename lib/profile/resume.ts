@@ -21,7 +21,12 @@ export type ResumeContent = {
   sections: ResumeSection[];
 };
 
-const clean = (value: string | undefined) => value?.trim() ?? "";
+/** One line, however it was typed, so that the screen and the paper agree. */
+const clean = (value: string | undefined) => value?.replace(/\s+/g, " ").trim() ?? "";
+
+/** The summary alone keeps its line breaks. */
+const cleanLines = (value: string | undefined) =>
+  value?.replace(/\r\n?|[\v\f\u2028\u2029]/g, "\n").replace(/[^\S\n]+/g, " ").trim() ?? "";
 
 const filled = (values: (string | undefined)[]) => values.map(clean).filter(Boolean);
 
@@ -52,7 +57,7 @@ export function resumeContent(profile: Profile): ResumeContent {
   const { contact } = profile;
 
   const sections = [
-    textSection("Summary", clean(profile.summary?.text)),
+    textSection("Summary", cleanLines(profile.summary?.text)),
     entrySection(
       "Experience",
       profile.experience.map((job) => ({
