@@ -221,6 +221,7 @@ export function ImportCard({ disabled, start, ...options }: CardProps) {
       {state.step === "failed" ? (
         <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
           {state.error}
+          {start ? " You can also type it in instead." : null}
         </p>
       ) : null}
       {state.step === "asking" ? (

@@ -6,6 +6,7 @@ import { ProfileEditor } from "@/components/profile/profile-editor";
 import { requireUser } from "@/lib/auth/require-user";
 import { getProfile } from "@/lib/db/profile";
 import { emptyProfile } from "@/lib/profile/empty";
+import { mayTailor } from "@/lib/tailoring/access";
 
 export const metadata: Metadata = { title: "Profile · ResumePro" };
 
@@ -20,11 +21,13 @@ async function Profile() {
 
   return (
     <>
-      <AppBar email={user.email} links={LINKS} />
       {/* Keyed, so a kept-alive editor never carries over to another account. */}
       <ProfileEditor
         key={user.id}
         ownerId={user.id}
+        email={user.email}
+        links={LINKS}
+        canTailor={mayTailor(user)}
         initial={stored?.data ?? emptyProfile()}
         updatedAt={stored?.updatedAt.toISOString() ?? null}
       />

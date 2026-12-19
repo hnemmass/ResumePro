@@ -79,8 +79,16 @@
   dialog{border:1px solid var(--control);border-radius:10px;padding:24px;max-width:440px}
   dialog::backdrop{background:rgb(23 25 28/.4)}
   .phone-only{display:none}
+  .sample{display:flex;flex-direction:column;gap:12px}
+  .sample .paper{min-height:0;padding-left:56px;font-size:16px}
+  .sample .mark{left:-44px;display:grid;place-items:center;font:650 14px/1 Inter,sans-serif}
+  .margin{display:flex;gap:12px;font-size:14px}
+  .margin .n{flex:none;width:28px;height:28px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:650}
 
   @media (max-width:899px){
+    :root{--landing:1fr}
+    .sample .paper{font-size:14px;padding-left:48px}
+    .sample .mark{left:-40px}
     .body{padding:24px 16px}
     .split{grid-template-columns:1fr}
     .nav{gap:16px;padding:0 16px}
@@ -105,30 +113,34 @@
 
 <section class="screen" data-name="Landing">
   <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Sign in</a></header>
-  <div class="body split">
+  <div class="body split" style="grid-template-columns:var(--landing,minmax(0,2fr) minmax(0,3fr))">
     <div class="col" style="margin:0">
       <h1>See every change before it goes on your resume</h1>
       <p>Paste a job post. ResumePro suggests edits from your own experience, marks each one on the page, and you accept or reject it.</p>
       <div><button class="primary" data-go="Start">Try it free</button></div>
       <p class="small muted">Your first job analysis is free. <a href="#">Privacy</a></p>
     </div>
-    <div class="paper" style="min-height:0">
-      <div class="name">Sam Rivera</div>
-      <p class="small muted">Sample resume</p>
-      <h3>Experience</h3>
-      <b>Project coordinator, Northwind</b>
-      <ul>
-        <li><del>Ran weekly releases.</del> <ins>Coordinated weekly releases for three teams.</ins></li>
-        <li>Kept the shared calendar.</li>
-      </ul>
-      <p class="small muted">From the profile: “Ran weekly releases for three teams.”</p>
+    <div class="sample">
+      <div class="paper">
+        <div class="name">Sam Rivera</div>
+        <p class="small muted">Sample resume</p>
+        <p>sam@example.com · York</p>
+        <h3>Summary</h3><p>Project coordinator who plans releases and keeps teams on schedule.</p>
+        <h3>Experience</h3><b>Project coordinator, Northwind</b>
+        <ul>
+          <li class="m"><span class="mark">1</span><del>Ran weekly releases for three teams.</del> <ins>Coordinated weekly releases for three teams.</ins></li>
+          <li>Kept the shared calendar.</li>
+        </ul>
+        <h3>Skills</h3><p>Scheduling, release planning</p>
+      </div>
+      <div class="margin"><span class="n">1</span><div><h2>Bullet reworded</h2><p>Why: the post asks for release coordination.</p><p class="muted">From your profile: “Ran weekly releases for three teams.”</p></div></div>
     </div>
   </div>
 </section>
 
 <section class="screen" data-name="Start">
   <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Account</a></header>
-  <div class="body"><div class="col">
+  <div class="body split" style="grid-template-columns:var(--landing,minmax(0,1fr) minmax(0,1fr))"><div class="col" style="margin:0">
     <h1>Start with the resume you have</h1>
     <div class="drop">
       <p>Drop a resume or LinkedIn PDF here</p>
@@ -136,7 +148,26 @@
       <p class="small muted">It is sent to Anthropic to be read. We don't keep the file.</p>
     </div>
     <button class="link" data-go="Profile" style="align-self:center">I don't have a PDF, I'll type it</button>
-  </div></div>
+  </div>
+    <div>
+    <div class="sample">
+      <div class="paper">
+        <div class="name">Sam Rivera</div>
+        <p class="small muted">Sample resume</p>
+        <p>sam@example.com · York</p>
+        <h3>Summary</h3><p>Project coordinator who plans releases and keeps teams on schedule.</p>
+        <h3>Experience</h3><b>Project coordinator, Northwind</b>
+        <ul>
+          <li class="m"><span class="mark">1</span><del>Ran weekly releases for three teams.</del> <ins>Coordinated weekly releases for three teams.</ins></li>
+          <li>Kept the shared calendar.</li>
+        </ul>
+        <h3>Skills</h3><p>Scheduling, release planning</p>
+      </div>
+      <div class="margin"><span class="n">1</span><div><h2>Bullet reworded</h2><p>Why: the post asks for release coordination.</p><p class="muted">From your profile: “Ran weekly releases for three teams.”</p></div></div>
+    </div>
+    <p class="small muted" style="margin-top:12px">Example of suggested changes, which aren't available yet.</p>
+    </div>
+  </div>
   <footer class="bar"><ol class="steps"><li class="now">Profile</li><li>Job</li><li>Review</li><li>Export</li></ol></footer>
 </section>
 
