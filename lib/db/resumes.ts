@@ -35,6 +35,17 @@ export async function getLatestTailoredResume(userId: string, jobId: string) {
   });
 }
 
+/** Records that a PDF of this version was built. */
+export async function markExported(userId: string, resumeId: string): Promise<void> {
+  await db.tailoredResume.updateMany({
+    where: {
+      id: requireId("resumeId", resumeId),
+      job: { userId: requireId("userId", userId) },
+    },
+    data: { exportedAt: new Date() },
+  });
+}
+
 /** Accepts, rejects or undoes. False for a change that is not this person's. */
 export async function setChangeDecision(
   userId: string,

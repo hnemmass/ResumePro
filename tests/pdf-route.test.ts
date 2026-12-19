@@ -5,6 +5,7 @@ import { deleteUser } from "@/lib/db/account";
 import { db } from "@/lib/db/client";
 import { saveProfile } from "@/lib/db/profile";
 import { pdfRunKey, releaseLimit, withinLimit } from "@/lib/db/rate-limit";
+import * as resumes from "@/lib/db/resumes";
 import { profileSchema } from "@/lib/profile/schema";
 import { NO_EDITS } from "@/lib/tailoring/edits";
 import { createUserWithData } from "./factories";
@@ -217,6 +218,41 @@ describe("how the page is laid out", () => {
 
     // At least the small line's own height, at its size and spacing.
     expect(baseline("Sam Rivera") - baseline("sam@example.test")).toBeGreaterThan(18);
+  });
+});
+
+const exportedAt = async (id: string) =>
+  (await db.tailoredResume.findUniqueOrThrow({ where: { id } })).exportedAt;
+
+describe("the record of a download", () => {
+  test("is made when the PDF is built", async () => {
+    const id = await version();
+    const before = Date.now();
+
+    await download(id);
+
+    expect((await exportedAt(id))?.getTime()).toBeGreaterThanOrEqual(before);
+  });
+
+  test("that cannot be written costs no PDF, and says why in the log", async () => {
+    const id = await version();
+    const fail = vi.spyOn(resumes, "markExported").mockRejectedValueOnce(new TypeError("down"));
+
+    expect((await download(id)).status).toBe(200);
+
+    expect(logged).toContain("pdf.export_not_recorded");
+    expect(logged).toContain(`"versionId":"${id}"`);
+    expect(logged).toContain('"errorName":"TypeError"');
+    fail.mockRestore();
+  });
+
+  test("is not made when it is refused, or for someone else", async () => {
+    const theirs = await version({ profile: {} });
+    await download(theirs);
+    await version();
+    await download(theirs);
+
+    expect(await exportedAt(theirs)).toBeNull();
   });
 });
 

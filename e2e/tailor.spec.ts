@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import { extractText } from "unpdf";
 import { paidEmail, tailorEmail } from "../playwright.config";
 import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
 
@@ -102,6 +104,11 @@ test("keeps a choice on screen when it cannot be saved", async ({ page }, { proj
   await reject.click();
 
   await expect(main(page).getByRole("alert")).toContainText("1 choice isn’t saved.");
+  // Export waits, and says why from the other view too.
+  await expect(page.getByRole("button", { name: "Continue to export" })).toBeDisabled();
+  await page.getByRole("button", { name: "Edit resume", exact: true }).click();
+  await expect(main(page)).toContainText("A choice isn’t saved. See Changes.");
+  await page.getByRole("button", { name: "Changes", exact: true }).click();
   await expect(reject).toHaveAttribute("aria-pressed", "true");
 
   await page.unroute("**/review");
@@ -144,6 +151,39 @@ test("opens the resume even when no changes are suggested", async ({ page }, { p
   await expect(page).toHaveURL(/\/review$/);
   await expect(main(page).getByText(/^Shown clearly: \d+%$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit resume", exact: true })).toBeEnabled();
+});
+
+test("goes from a job post to a downloaded PDF", async ({ page }, { project }) => {
+  test.slow();
+  await openAnalysedJob(page, paidEmail(project.name, "export"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
+  const order = page.getByRole("listitem", { name: "Order of bullets under Coordinator" });
+  await order.getByRole("button", { name: "Accept" }).click();
+
+  // Offered once the choice is saved.
+  await page.getByRole("link", { name: "Continue to export" }).click();
+  await expect(page).toHaveURL(/\/export$/);
+  await expect(main(page)).toContainText("1 accepted, 0 rejected, 1 not decided.");
+  await expect(main(page)).toContainText("The change you haven't decided on is left out.");
+  await expectNoSidewaysScroll(page);
+
+  const download = page.getByRole("button", { name: "Download PDF" });
+  await page.route("**/api/resumes/*/pdf", (route) => route.abort());
+  await download.click();
+  await expect(main(page).getByRole("alert")).toContainText("We couldn't download your PDF.");
+
+  await page.unroute("**/api/resumes/*/pdf");
+  const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+  await expect(main(page)).toContainText("Your PDF has been downloaded.");
+  await expect(main(page).getByRole("alert")).toHaveCount(0);
+
+  expect(file.suggestedFilename()).toMatch(/resume\.pdf$/);
+  const bytes = new Uint8Array(await readFile(await file.path()));
+  const { text } = await extractText(bytes, { mergePages: true });
+  // The accepted order left one bullet out; the undecided rewrite is not in.
+  expect(text).toContain("Ran weekly releases.");
+  expect(text).not.toMatch(/Kept the calendar|for 40 people/);
 });
 
 test("offers no tailoring to anyone else", async ({ page }) => {
