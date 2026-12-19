@@ -297,10 +297,10 @@ The screens work but look plain, and the flow feels complicated. This is done be
 
 | Step | ECC tools | Done when |
 | --- | --- | --- |
-| 1. Audit the current screens and flow | `click-path-audit`, `browser-qa`, `product-lens` (user journey audit) | Each screen's confusing parts and extra buttons are listed |
-| 2. Study competitor designs | `market-research`, `competitive-platform-analysis` | A short list of patterns to borrow, with sources |
+| 1. Audit the current screens and flow | `click-path-audit`, `browser-qa`, `product-lens` (user journey audit) | Each screen's confusing parts and extra buttons are listed (done: `docs/design/redesign-audit.md`) |
+| 2. Study competitor designs | `market-research`, `competitive-platform-analysis` | A short list of patterns to borrow, with sources (done: `docs/design/competitor-patterns.md`; direction proposed in `docs/design/redesign-direction.md`) |
 | 3. Set the direction and tokens | `frontend-design-direction`, `design-system`, `taste` | `docs/design/` is updated |
-| 4. Mockups | `/ui-canvas`, `/plan-canvas` | The user has approved every screen |
+| 4. Mockups | `/ui-canvas`, `/plan-canvas` | The user has approved every screen (approved 2026-12-19: `docs/design/mockups.html`) |
 | 5. Plan and build, one screen per PR | `/plan`, `tdd-workflow`, `react-patterns`, `motion-patterns`, `make-interfaces-feel-better` | Tests pass and the flow matches the mockups |
 | 6. Check each PR | `/code-review`, `react-reviewer`, `a11y-architect`, `e2e-runner`, `seo` (landing page), `verification-loop` | WCAG 2.2 AA, and verification-loop passes |
 

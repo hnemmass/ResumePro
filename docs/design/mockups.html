@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ResumePro redesign mockups</title>
+<style>
+  :root{--bg:#FAFAF8;--surface:#fff;--ink:#17191C;--muted:#565A61;--line:#E4E4E0;--control:#80848B;
+    --accent:#0B6B53;--soft:#E5F1ED;--del:#8F2D25;--delbg:#FBEAE8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+  h1{font-size:28px;line-height:1.2;margin:0;font-weight:650}
+  h2{font-size:16px;margin:0;font-weight:650}
+  p{margin:0}
+  .small,label,.nav,.chooser,.bar{font-size:14px}
+  .muted{color:var(--muted)}
+  button{font:500 14px/1 Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--control);background:var(--bg);color:var(--ink);cursor:pointer}
+  .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .link{border:0;background:none;text-decoration:underline;padding:0;color:var(--ink)}
+  button:disabled{border-style:dashed;color:var(--muted);cursor:not-allowed}
+  input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid var(--control);border-radius:6px;background:var(--surface)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* Mockup-only screen chooser */
+  .chooser{display:flex;gap:4px;overflow-x:auto;padding:8px;background:var(--ink)}
+  .chooser button{color:#fff;background:transparent;border-color:#565A61;white-space:nowrap;min-height:32px}
+  .chooser button[aria-pressed=true]{background:#fff;color:var(--ink)}
+
+  .screen{display:none;min-height:calc(100vh - 49px);flex-direction:column}
+  .screen.on{display:flex}
+  .nav{display:flex;align-items:center;gap:24px;padding:0 24px;min-height:56px;border-bottom:1px solid var(--line)}
+  .nav .brand{font-weight:650;margin-right:auto;color:var(--ink);text-decoration:none}
+  .nav a{color:var(--ink);min-height:44px;display:inline-flex;align-items:center;text-decoration:none;border-bottom:2px solid transparent}
+  .nav a[aria-current]{border-color:var(--accent)}
+  .body{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:32px 24px}
+  .col{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+  /* One bar on every step: where you are, and the one next button */
+  .bar{position:sticky;bottom:0;display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--line)}
+  .steps{display:flex;gap:24px;list-style:none;margin:0 auto 0 0;padding:0}
+  .steps li{color:var(--muted);border-top:3px solid var(--line);padding-top:4px;min-width:72px}
+  .steps li.done{border-color:var(--accent)}
+  .steps li.now{border-color:var(--ink);color:var(--ink);font-weight:650}
+
+  .split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;align-items:start}
+  .paper{background:var(--surface);border:1px solid var(--line);padding:48px 56px 48px 64px;font:14px/1.55 Gelasio,Georgia,serif;min-height:640px}
+  .paper .name{font-size:28px;font-weight:700}
+  .paper h3{font-size:14px;margin:20px 0 6px;border-bottom:1px solid var(--ink);text-transform:uppercase;letter-spacing:.05em}
+  .paper ul{margin:4px 0;padding-left:18px}
+  .paper li{margin-bottom:10px}
+  .m{position:relative}
+  del{color:var(--del);background:var(--delbg)}
+  ins{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;background:var(--soft)}
+  .mark{position:absolute;left:-52px;top:-2px;width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;border:1px solid var(--ink);background:var(--surface)}
+  p.m .mark{left:-40px}
+  .mark[aria-pressed=true]{background:var(--ink);color:#fff}
+  .off{display:none}
+
+  .score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .score strong{font-size:28px}
+  .notes{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .note{padding:16px 0 16px 40px;border-bottom:1px solid var(--line);position:relative;display:flex;flex-direction:column;gap:4px}
+  .note>.n{position:absolute;left:0;top:16px;width:28px;height:28px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:650}
+  .note.sel{background:var(--soft)}
+  .note.sel>.n{background:var(--ink);color:#fff}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+  .acts button[aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+  summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+  details.row{border-bottom:1px solid var(--line);padding-bottom:4px}
+  details.row summary span{margin-left:auto}
+
+  .drop{border:2px dashed var(--control);border-radius:10px;background:var(--surface);padding:48px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:var(--accent)}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+  .list li>div{margin-right:auto}
+  .list select{width:auto}
+  dialog{border:1px solid var(--control);border-radius:10px;padding:24px;max-width:440px}
+  dialog::backdrop{background:rgb(23 25 28/.4)}
+  .phone-only{display:none}
+
+  @media (max-width:899px){
+    .body{padding:24px 16px}
+    .split{grid-template-columns:1fr}
+    .nav{gap:16px;padding:0 16px}
+    .paper{padding:24px 16px 24px 44px;min-height:0}
+    .mark{left:-44px}
+    p.m .mark{left:-36px}
+    .bar{padding:8px 16px;gap:8px;flex-wrap:wrap}
+    .steps{gap:4px;width:100%}
+    .steps li{flex:1;min-width:0}
+    .bar>button{flex:1}
+    /* On a phone the page is the review; a tapped mark opens its note */
+    .side .note{display:none}
+    .side .note.sel{display:flex;position:fixed;left:0;right:0;bottom:104px;background:var(--surface);border-top:2px solid var(--ink);padding:16px 16px 16px 56px;z-index:2}
+    .side .note.sel>.n{left:16px}
+    .phone-only{display:block}
+  }
+</style>
+</head>
+<body>
+
+<nav class="chooser" aria-label="Mockup screens (not part of the product)"></nav>
+
+<section class="screen" data-name="Landing">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Sign in</a></header>
+  <div class="body split">
+    <div class="col" style="margin:0">
+      <h1>See every change before it goes on your resume</h1>
+      <p>Paste a job post. ResumePro suggests edits from your own experience, marks each one on the page, and you accept or reject it.</p>
+      <div><button class="primary" data-go="Start">Try it free</button></div>
+      <p class="small muted">Your first job analysis is free. <a href="#">Privacy</a></p>
+    </div>
+    <div class="paper" style="min-height:0">
+      <div class="name">Sam Rivera</div>
+      <p class="small muted">Sample resume</p>
+      <h3>Experience</h3>
+      <b>Project coordinator, Northwind</b>
+      <ul>
+        <li><del>Ran weekly releases.</del> <ins>Coordinated weekly releases for three teams.</ins></li>
+        <li>Kept the shared calendar.</li>
+      </ul>
+      <p class="small muted">From the profile: “Ran weekly releases for three teams.”</p>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-name="Start">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Account</a></header>
+  <div class="body"><div class="col">
+    <h1>Start with the resume you have</h1>
+    <div class="drop">
+      <p>Drop a resume or LinkedIn PDF here</p>
+      <button class="primary" data-go="Waiting">Upload PDF</button>
+      <p class="small muted">It is sent to Anthropic to be read. We don't keep the file.</p>
+    </div>
+    <button class="link" data-go="Profile" style="align-self:center">I don't have a PDF, I'll type it</button>
+  </div></div>
+  <footer class="bar"><ol class="steps"><li class="now">Profile</li><li>Job</li><li>Review</li><li>Export</li></ol></footer>
+</section>
+
+<section class="screen" data-name="Waiting">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Account</a></header>
+  <div class="body"><div class="col" style="padding-top:64px">
+    <h1>Reading your resume</h1>
+    <strong style="font-size:28px" id="pct">0%</strong>
+    <div class="meter" role="progressbar" aria-label="Estimated progress"><i id="fill"></i></div>
+    <p class="small muted">Estimated. It reaches 100% only when the result is here.</p>
+    <p role="status" id="stage">Sending the file</p>
+    <div><button data-go="Start">Cancel</button></div>
+    <p class="small muted">The same screen is used while a job is compared and a PDF is built.</p>
+  </div></div>
+  <footer class="bar"><ol class="steps"><li class="now">Profile</li><li>Job</li><li>Review</li><li>Export</li></ol></footer>
+</section>
+
+<section class="screen" data-name="Profile">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Applications</a><a href="#" aria-current="page">Profile</a><a href="#">Account</a></header>
+  <div class="body split">
+    <div class="paper">
+      <div class="name">Sam Rivera</div>
+      <p>sam@example.com · York</p>
+      <h3>Experience</h3><b>Project coordinator, Northwind</b>
+      <ul><li>Ran weekly releases for three teams.</li><li>Kept the shared calendar.</li></ul>
+      <h3>Skills</h3><p>Scheduling, release planning</p>
+    </div>
+    <div>
+      <div class="score"><h1>Your profile</h1><span class="small muted">Saved</span></div>
+      <p class="small muted">Check what was read from your PDF. Open a section to change it.</p>
+      <details class="row"><summary><h2>Contact</h2><span class="small muted">Sam Rivera, York</span></summary><label>Full name<input value="Sam Rivera"></label></details>
+      <details class="row" open><summary><h2>Experience</h2><span class="small muted">1 job</span></summary>
+        <label>Job title<input value="Project coordinator"></label>
+        <label>What you did, one point per line<textarea rows="3">Ran weekly releases for three teams.
+Kept the shared calendar.</textarea></label>
+        <button class="link">Add another job</button>
+      </details>
+      <details class="row"><summary><h2>Education</h2><span class="small muted">Empty</span></summary><button>Add education</button></details>
+      <details class="row"><summary><h2>Skills</h2><span class="small muted">2 skills</span></summary><textarea rows="2">Scheduling
+Release planning</textarea></details>
+      <details class="row"><summary><h2>More</h2><span class="small muted">Optional</span></summary><p class="small">Projects, certifications, languages</p><button>Add a section</button></details>
+    </div>
+  </div>
+  <footer class="bar"><ol class="steps"><li class="now">Profile</li><li>Job</li><li>Review</li><li>Export</li></ol><button class="primary" data-go="Job">Add a job</button></footer>
+</section>
+
+<section class="screen" data-name="Job">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Applications</a><a href="#">Profile</a><a href="#">Account</a></header>
+  <div class="body"><div class="col">
+    <h1>Paste the job post</h1>
+    <label>Job post<textarea rows="10" placeholder="Paste the whole post"></textarea></label>
+    <p class="small muted">The post and your profile, without contact details, are sent to Anthropic. The job title and company are read from the post.</p>
+  </div></div>
+  <footer class="bar"><ol class="steps"><li class="done">Profile</li><li class="now">Job</li><li>Review</li><li>Export</li></ol><button class="primary" data-go="Review">Compare and suggest changes</button></footer>
+</section>
+
+<section class="screen" data-name="Review">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Applications</a><a href="#">Profile</a><a href="#">Account</a></header>
+  <div class="body">
+    <h1>Project coordinator, Contoso</h1>
+    <div class="score" style="margin:8px 0">
+      <span>Shown clearly</span><strong>40% → <span id="after">40</span>%</strong>
+      <span class="small muted">our estimate, not an employer's score</span>
+    </div>
+    <details style="margin-bottom:16px"><summary>2 of 3 requirements met. Missing: budget tracking</summary>
+      <ul class="small"><li>Met: release coordination (must have)</li><li>Met: scheduling (must have)</li><li>Missing: budget tracking (nice to have). <button class="link">Add it here, and stay on this job</button></li></ul>
+    </details>
+    <div class="split">
+      <div class="paper">
+        <div class="name">Sam Rivera</div>
+        <p>sam@example.com · York</p>
+        <h3>Summary</h3>
+        <p class="m"><button class="mark" data-mark="1" aria-label="Change 1">1</button><span data-old="1">Coordinator who keeps work moving.</span> <ins data-new="1">Release coordinator who keeps three teams on schedule.</ins></p>
+        <h3>Experience</h3><b>Project coordinator, Northwind</b>
+        <ul>
+          <li class="m"><button class="mark" data-mark="2" aria-label="Change 2">2</button><span data-old="2">Ran weekly releases for three teams.</span> <ins data-new="2">Coordinated weekly releases for 40 people.</ins></li>
+          <li class="m"><button class="mark" data-mark="3" aria-label="Change 3">3</button><span data-old="3">Kept the shared calendar.</span></li>
+        </ul>
+        <h3>Skills</h3><p>Scheduling, release planning</p>
+      </div>
+      <div class="side">
+        <p class="small muted phone-only">Tap a number on the page to see why.</p>
+        <div class="acts" style="margin-bottom:8px"><p class="small" id="count" role="status" style="margin-right:auto"></p><button id="all">Accept all unflagged</button></div>
+        <p class="small muted">Written by AI. Your profile isn't changed.</p>
+        <ul class="notes">
+          <li class="note" data-note="1"><span class="n">1</span><h2>Summary reworded</h2><p class="small">Why: the post asks for release coordination.</p><p class="small muted">From your profile: “Ran weekly releases for three teams.”</p><div class="acts"><button data-d="yes">Accept</button><button data-d="no">Reject</button></div></li>
+          <li class="note" data-note="2"><span class="n">2</span><h2>Check this: 40 is not in your profile</h2><p class="small">Why: the post asks for coordination at scale.</p><p class="small muted">From your profile: “Ran weekly releases for three teams.”</p><div class="acts"><button data-d="yes">Accept</button><button data-d="no">Reject</button><button class="link">Edit the text</button></div></li>
+          <li class="note" data-note="3"><span class="n">3</span><h2>Bullet left out</h2><p class="small">Why: the post doesn't ask for calendar work.</p><div class="acts"><button data-d="yes">Accept</button><button data-d="no">Reject</button></div></li>
+        </ul>
+        <div class="acts"><button class="link">Edit the whole resume</button><button class="link" data-open="again" style="margin-left:auto">Write new suggestions</button></div>
+      </div>
+    </div>
+  </div>
+  <footer class="bar"><ol class="steps"><li class="done">Profile</li><li class="done">Job</li><li class="now">Review</li><li>Export</li></ol><button class="primary" id="next">Next change (3 left)</button></footer>
+  <dialog id="again">
+    <h2>Write new suggestions?</h2>
+    <p>Your choices and edits on this version are replaced.</p>
+    <div class="acts"><button data-close>Keep this version</button><button data-close>Replace it</button></div>
+  </dialog>
+</section>
+
+<section class="screen" data-name="Review (free)">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Applications</a><a href="#">Profile</a><a href="#">Account</a></header>
+  <div class="body">
+    <h1>Project coordinator, Contoso</h1>
+    <div class="score"><span>Shown clearly</span><strong>40%</strong><span class="small muted">our estimate, not an employer's score</span></div>
+    <div class="split" style="margin-top:16px">
+      <div class="paper"><div class="name">Sam Rivera</div><h3>Experience</h3><b>Project coordinator, Northwind</b><ul><li>Ran weekly releases for three teams.</li><li>Kept the shared calendar.</li></ul></div>
+      <div>
+        <h2>What the post asks for</h2>
+        <ul class="list"><li>Met: release coordination</li><li>Met: scheduling</li><li>Missing: budget tracking</li></ul>
+        <p style="margin-top:16px">Suggested changes to your resume are a paid feature, and aren't available yet.</p>
+      </div>
+    </div>
+  </div>
+  <footer class="bar"><ol class="steps"><li class="done">Profile</li><li class="done">Job</li><li class="now">Review</li><li>Export</li></ol><button disabled>Tailoring not available yet</button></footer>
+</section>
+
+<section class="screen" data-name="Export">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Applications</a><a href="#">Profile</a><a href="#">Account</a></header>
+  <div class="body split">
+    <div class="paper"><div class="name">Sam Rivera</div><p>sam@example.com · York</p><h3>Summary</h3><p>Release coordinator who keeps three teams on schedule.</p><h3>Experience</h3><b>Project coordinator, Northwind</b><ul><li>Ran weekly releases for three teams.</li></ul><h3>Skills</h3><p>Scheduling, release planning</p></div>
+    <div class="col" style="margin:0">
+      <h1>Your resume for Contoso</h1>
+      <p>2 changes accepted, 1 rejected.</p>
+      <div id="done" hidden>
+        <p role="status">Downloaded. Sent it off?</p>
+        <div class="acts"><button data-go="Applications">Mark as applied</button><button class="link" data-go="Job">Add another job</button></div>
+      </div>
+      <button class="link" data-go="Review" style="align-self:start">Back to the review</button>
+    </div>
+  </div>
+  <footer class="bar"><ol class="steps"><li class="done">Profile</li><li class="done">Job</li><li class="done">Review</li><li class="now">Export</li></ol><button class="primary" id="dl">Download PDF</button></footer>
+</section>
+
+<section class="screen" data-name="Applications">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#" aria-current="page">Applications</a><a href="#">Profile</a><a href="#">Account</a></header>
+  <div class="body"><div class="col" style="max-width:720px">
+    <div class="score"><h1 style="margin-right:auto">Applications</h1><button class="primary" data-go="Job">New job</button></div>
+    <ul class="list">
+      <li><div><h2>Project coordinator, Contoso</h2><p class="small muted">Dec 19, resume downloaded</p></div><select aria-label="Status of Project coordinator, Contoso"><option>Applied</option><option>Draft</option><option>Interview</option></select></li>
+      <li><div><h2>Office manager, Fabrikam</h2><p class="small muted">Dec 18, 2 changes left to review</p></div><button data-go="Review">Continue review</button></li>
+    </ul>
+  </div></div>
+</section>
+
+<section class="screen" data-name="Account">
+  <header class="nav"><a class="brand" href="#">ResumePro</a><a href="#">Applications</a><a href="#">Profile</a><a href="#" aria-current="page">Account</a></header>
+  <div class="body"><div class="col">
+    <h1>Account</h1>
+    <p>sam@example.com, free plan</p>
+    <div><button>Sign out</button></div>
+    <details><summary>Delete account and data</summary><p class="small">Removes your profile, jobs and resumes. This cannot be undone.</p><label>Type DELETE to confirm<input></label><button disabled>Delete everything</button></details>
+  </div></div>
+</section>
+
+<script>
+const screens=[...document.querySelectorAll('.screen')], chooser=document.querySelector('.chooser');
+let timer;
+function show(name){
+  screens.forEach(s=>s.classList.toggle('on',s.dataset.name===name));
+  [...chooser.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));
+  clearInterval(timer); if(name==='Waiting') progress(); history.replaceState(null,'','#'+encodeURIComponent(name)); window.scrollTo(0,0);
+}
+screens.forEach(s=>{const b=document.createElement('button');b.textContent=s.dataset.name;b.onclick=()=>show(s.dataset.name);chooser.append(b)});
+function progress(){
+  let p=0; const set=()=>{document.getElementById('pct').textContent=p+'%';document.getElementById('fill').style.width=p+'%';
+    document.getElementById('stage').textContent=p<15?'Sending the file':p<70?'Finding your jobs and skills':'Filling in your profile'};
+  set(); timer=setInterval(()=>{p+=Math.max(1,Math.round((95-p)/15)); if(p>=95){p=95;clearInterval(timer)} set()},400);
+}
+document.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]'); if(go) show(go.dataset.go);
+  const open=e.target.closest('[data-open]'); if(open) document.getElementById(open.dataset.open).showModal();
+  if(e.target.closest('[data-close]')) e.target.closest('dialog').close();
+});
+
+const decided={}, notes=[...document.querySelectorAll('[data-note]')];
+function select(n){
+  notes.forEach(x=>x.classList.toggle('sel',x.dataset.note===n));
+  document.querySelectorAll('[data-mark]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mark===n));
+}
+function draw(){
+  ['1','2','3'].forEach((n,i)=>{
+    const d=decided[n], old=document.querySelector(`[data-old="${n}"]`), add=document.querySelector(`[data-new="${n}"]`);
+    // Undecided shows both, accepted the new text, rejected the old
+    old.innerHTML=d?old.textContent:`<del>${old.textContent}</del>`;
+    old.classList.toggle('off',d==='yes'); if(add) add.classList.toggle('off',d==='no');
+    notes[i].querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
+  });
+  const left=3-Object.keys(decided).length, yes=Object.values(decided).filter(v=>v==='yes').length;
+  document.getElementById('count').textContent=`${yes} accepted, ${3-left-yes} rejected, ${left} to decide.`;
+  // The flagged change never raises the score
+  document.getElementById('after').textContent=40+(decided[1]==='yes'?16:0)+(decided[3]==='yes'?10:0);
+  document.getElementById('next').textContent=left?`Next change (${left} left)`:'Continue to export';
+}
+document.querySelectorAll('[data-mark]').forEach(b=>b.onclick=()=>select(b.dataset.mark));
+notes.forEach(note=>note.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{decided[note.dataset.note]=b.dataset.d;draw()}));
+document.getElementById('all').onclick=()=>{decided[1]??='yes';decided[3]??='yes';draw()};
+document.getElementById('next').onclick=()=>{
+  const n=['1','2','3'].find(n=>!decided[n]);
+  if(!n) return show('Export');
+  select(n); document.querySelector(`[data-mark="${n}"]`).scrollIntoView({block:'center'});
+};
+document.getElementById('dl').onclick=()=>document.getElementById('done').hidden=false;
+draw();
+const wanted=decodeURIComponent(location.hash.slice(1));
+show(screens.some(s=>s.dataset.name===wanted)?wanted:'Review');
+</script>
+</body>
+</html>
