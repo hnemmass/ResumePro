@@ -33,15 +33,18 @@ const LINKS = [
 
 /** The screen's main action, once there is a tailored version. */
 function ReviewLink({ jobId, count }: { jobId: string; count: number }) {
-  if (count === 0) return <p>No changes suggested for this job.</p>;
-
   return (
-    <Link
-      className={buttonVariants({ className: "min-h-11 self-start" })}
-      href={`/jobs/${jobId}/review`}
-    >
-      Review {count} suggested {count === 1 ? "change" : "changes"}
-    </Link>
+    <>
+      {count === 0 ? <p>No changes suggested for this job.</p> : null}
+      <Link
+        className={buttonVariants({ className: "min-h-11 self-start" })}
+        href={`/jobs/${jobId}/review`}
+      >
+        {count === 0
+          ? "Open the tailored resume"
+          : `Review ${count} suggested ${count === 1 ? "change" : "changes"}`}
+      </Link>
+    </>
   );
 }
 

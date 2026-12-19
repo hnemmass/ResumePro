@@ -1,5 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { Requirement } from "@/lib/job/schema";
+import { log } from "@/lib/log";
 import { profileSchema } from "@/lib/profile/schema";
 import { NO_EDITS, type Edits } from "@/lib/tailoring/edits";
 import { savedRequirements, shownScore, type ScoredChange } from "@/lib/tailoring/score";
@@ -274,14 +275,23 @@ describe("the requirements saved with a version", () => {
   };
 
   test("are read back", () => {
-    expect(savedRequirements([requirement])).toEqual([requirement]);
+    expect(savedRequirements([requirement], "v1")).toEqual([requirement]);
   });
 
   test("are null for a version from before scores", () => {
-    expect(savedRequirements(null)).toBeNull();
+    expect(savedRequirements(null, "v1")).toBeNull();
   });
 
   test("are none when what is stored cannot be read", () => {
-    expect(savedRequirements([{ id: "r1" }])).toEqual([]);
+    expect(savedRequirements([{ id: "r1" }], "v1")).toEqual([]);
+  });
+
+  test("are logged with the version when they cannot be read", () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
+
+    savedRequirements([{ id: "r1" }], "v1");
+
+    expect(warn).toHaveBeenCalledWith("tailoring.requirements_unreadable", { versionId: "v1" });
+    warn.mockRestore();
   });
 });
