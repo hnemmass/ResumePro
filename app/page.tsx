@@ -8,9 +8,9 @@ const LINKS = [{ href: "/sign-in", label: "Sign in" }] as const;
 export default function Home() {
   return (
     <>
-      <AppBar links={LINKS} />
+      <AppBar links={LINKS} aligned />
       <main className="mx-auto grid w-full max-w-[1200px] items-start gap-8 px-4 py-8 split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:px-6">
-        <div className="flex min-w-0 flex-col items-start gap-4">
+        <div className="flex min-w-0 flex-col items-start gap-4 split:self-center">
           <h1 className="text-title font-semibold">
             See every change before it goes on your resume
           </h1>

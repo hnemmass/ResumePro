@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
 
 giveOwnAddress();
@@ -47,4 +47,29 @@ test("takes a signed-in person to their applications from the name", async ({ pa
     "href",
     "/applications",
   );
+});
+
+test("lines the header and the text up with the sample on a wide screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const header = page.getByRole("banner");
+
+  const box = async (locator: Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) throw new Error("not on the page");
+    return found;
+  };
+  const brand = await box(header.getByRole("link", { name: "ResumePro" }));
+  const signInLink = await box(header.getByRole("link", { name: "Sign in" }));
+  const title = await box(main.getByRole("heading", { level: 1 }));
+  const privacy = await box(main.getByRole("link", { name: "Privacy" }));
+  const sample = await box(main.getByRole("figure", { name: "Sample resume" }));
+
+  expect(brand.x).toBeCloseTo(title.x, 0);
+  expect(signInLink.x + signInLink.width).toBeCloseTo(sample.x + sample.width, 0);
+  // The text sits beside the middle of the sample, not stranded at its top.
+  expect(
+    Math.abs((title.y + privacy.y + privacy.height) / 2 - (sample.y + sample.height / 2)),
+  ).toBeLessThan(2);
 });

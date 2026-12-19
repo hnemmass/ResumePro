@@ -9,14 +9,20 @@ type AppBarProps = {
   /** Shown on signed-in screens, so it is clear whose account is open. */
   email?: string;
   links?: readonly AppLink[];
+  /** Lines the bar up with a page laid out in the 1200px column. */
+  aligned?: boolean;
 };
 
-export function AppBar({ email, links = [] }: AppBarProps) {
+export function AppBar({ email, links = [], aligned = false }: AppBarProps) {
   // Only visitors are offered sign-in, and signed-out screens pass no links.
   const signedIn = links.length > 0 && links.every(({ href }) => href !== "/sign-in");
 
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-6 py-1 text-sm">
+    <header
+      className={`flex flex-wrap items-center gap-x-6 gap-y-2 border-b py-1 text-sm ${
+        aligned ? "px-4 split:px-[max(1.5rem,calc((100%-1200px)/2+1.5rem))]" : "px-6"
+      }`}
+    >
       <Link
         href={signedIn ? "/applications" : "/"}
         className="mr-auto inline-flex min-h-11 items-center font-semibold"
