@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The PDF route reads these from disk, which Vercel only ships if told to.
+  outputFileTracingIncludes: {
+    "/api/resumes/**": ["./templates/fonts/*.ttf"],
+  },
   turbopack: {
     rules: {
       "*.css": {

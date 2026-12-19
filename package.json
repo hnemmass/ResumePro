@@ -25,6 +25,7 @@
     "@base-ui/react": "^1.9.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@react-pdf/renderer": "^4.9.2",
     "better-auth": "1.7.30",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -48,6 +49,7 @@
     "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "unpdf": "^3.1.0",
     "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.29.0"

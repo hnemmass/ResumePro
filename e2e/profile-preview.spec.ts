@@ -76,3 +76,24 @@ test("flows a long profile onto a second sheet", async ({ page }) => {
   await show(page, "Preview");
   await expect(sheets(page)).toHaveCount(1);
 });
+
+test("draws the resume in the PDF's font", async ({ page }) => {
+  await signIn(page, newEmail());
+  await fullName(page).fill("Łukasz Nguyễn");
+  // The name is bold and the summary is not, so two of the files are needed.
+  await summary(page).fill("Planner in Gdańsk.");
+  await show(page, "Preview");
+
+  // Loaded, not merely asked for: a fallback would break lines differently.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        const loaded = [...document.fonts].filter(
+          (face) => face.family.includes("Gelasio") && face.status === "loaded",
+        );
+        return loaded.length;
+      }),
+    )
+    .toBeGreaterThanOrEqual(2);
+});

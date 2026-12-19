@@ -141,3 +141,17 @@ describe("resume content", () => {
     ]);
   });
 });
+
+it("spacing inside a line is one space, and only the summary keeps its lines", () => {
+  const profile = profileWith({
+    contact: { fullName: "Sam  Rivera", email: "", links: [] },
+    summary: { id: "s1", text: "Planner.\nOf    releases." },
+    experience: [{ id: "e1", title: "Lead", company: "Contoso", current: false, bullets: [{ id: "b1", text: "Ran\n\n releases." }] }],
+  });
+
+  const { name, sections } = resumeContent(profile);
+
+  expect(name).toBe("Sam Rivera");
+  expect(sections[0].text).toBe("Planner.\nOf releases.");
+  expect(sections[1].entries[0].bullets[0].text).toBe("Ran releases.");
+});
