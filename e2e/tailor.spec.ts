@@ -10,6 +10,8 @@ const jobPost = `Contoso is hiring a project coordinator. ${"You will run releas
 /** The preview is switched to first on a narrow screen. */
 async function expectPreview(page: Page, lines: string[]) {
   const toggle = page.getByRole("button", { name: "Preview", exact: true });
+  // Asked too soon after a load, a narrow screen looks like a wide one.
+  await expect(page.getByRole("button", { name: "Changes", exact: true })).toBeEnabled();
   const narrow = await toggle.isVisible();
   if (narrow) await toggle.click();
   const sheet = page.getByRole("complementary", { name: "Resume preview" });
