@@ -16,38 +16,44 @@ export function DeleteAccountForm() {
   useLayoutEffect(() => () => setConfirmation(""), []);
 
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-lg border bg-card p-4">
-      <h2 className="font-semibold">Delete account and data</h2>
-      <p className="text-sm">
-        Removes your profile, jobs and resumes. This cannot be undone.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        We keep a record of AI use without your name, and for a short time a scrambled form
-        of your email, so that the daily limit still works.
-      </p>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="confirmation">Type DELETE to confirm</Label>
-        <Input
-          id="confirmation"
-          name="confirmation"
-          autoComplete="off"
-          disabled={!hydrated}
-          value={confirmation}
-          onChange={(event) => setConfirmation(event.target.value)}
-        />
-      </div>
-      <Button
-        type="submit"
-        variant="outline"
-        disabled={pending || confirmation !== "DELETE"}
-      >
-        {pending ? "Deleting" : "Delete everything"}
-      </Button>
-      {state.error ? (
-        <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
-          {state.error}
+    <details className="border-t pt-2">
+      {/* Closed until asked for, so the screen's one action stays signing out. */}
+      <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+        Delete account and data
+      </summary>
+      <form action={action} className="mt-2 flex flex-col gap-4">
+        <p className="text-sm">
+          Removes your profile, jobs and resumes. This cannot be undone.
         </p>
-      ) : null}
-    </form>
+        <p className="text-sm text-muted-foreground">
+          We keep a record of AI use without your name, and for a short time a
+          scrambled form of your email, so that the daily limit still works.
+        </p>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="confirmation">Type DELETE to confirm</Label>
+          <Input
+            id="confirmation"
+            name="confirmation"
+            autoComplete="off"
+            disabled={!hydrated}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </div>
+        <Button
+          type="submit"
+          variant="outline"
+          className="min-h-11 self-start"
+          disabled={pending || confirmation !== "DELETE"}
+        >
+          {pending ? "Deleting" : "Delete everything"}
+        </Button>
+        {state.error ? (
+          <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
+            {state.error}
+          </p>
+        ) : null}
+      </form>
+    </details>
   );
 }
