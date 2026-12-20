@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AppBar } from "@/components/app-bar";
+import { AppBar, SIGNED_IN_LINKS } from "@/components/app-bar";
 import { ExportScreen } from "@/components/job/export-screen";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { StepBar } from "@/components/step-bar";
@@ -13,11 +13,6 @@ import { currentResume } from "@/lib/tailoring/current";
 
 export const metadata: Metadata = { title: "Export · ResumePro" };
 
-const LINKS = [
-  { href: "/applications", label: "Applications" },
-  { href: "/profile", label: "Profile" },
-  { href: "/account", label: "Account" },
-] as const;
 
 /** What the PDF will and will not hold of the suggested changes. */
 function Report({ decisions }: { decisions: string[] }) {
@@ -62,7 +57,7 @@ async function Export({
 
   return (
     <>
-      <AppBar email={user.email} links={LINKS} />
+      <AppBar email={user.email} links={SIGNED_IN_LINKS} />
       <ExportScreen
         // A changed resume starts over: the last download is not of it.
         key={`${tailored.id} ${JSON.stringify(resume)}`}
@@ -83,7 +78,7 @@ export default function ExportPage({ params }: PageProps<"/jobs/[id]/export">) {
     <Suspense
       fallback={
         <>
-          <AppBar links={LINKS} />
+          <AppBar links={SIGNED_IN_LINKS} />
           <div className="flex-1">
             <PlaceholderRows wide />
           </div>

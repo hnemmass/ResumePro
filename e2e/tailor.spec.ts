@@ -90,6 +90,13 @@ test("tailors a job, then each change is accepted, rejected or undone", async ({
   await expect(page.getByRole("button", { name: "Accept all" })).toBeEnabled();
   await page.reload();
   await expect(rewrite.getByRole("button", { name: "Reject" })).toHaveAttribute("aria-pressed", "true");
+
+  // The list says what is left, and takes the person back to it.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Applications" }).click();
+  const application = main(page).getByRole("listitem");
+  await expect(application).toContainText("1 change left to review");
+  await application.getByRole("link", { name: /^Continue review of / }).click();
+  await expect(page.getByRole("button", { name: "Next change (1 left)" })).toBeVisible();
 });
 
 test("moves to the next undecided change, then on to export", async ({ page }, { project }) => {
@@ -288,7 +295,7 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
   await page.getByRole("button", { name: "Mark as applied" }).click();
   await expect(page).toHaveURL(/\/applications$/);
   const application = main(page).getByRole("listitem");
-  await expect(application).toContainText("Resume downloaded");
+  await expect(application).toContainText("resume downloaded");
 
   const status = application.getByRole("combobox", { name: /^Status of / });
   await expect(status).toHaveValue("APPLIED");

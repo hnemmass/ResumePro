@@ -22,9 +22,23 @@ export async function listJobs(userId: string) {
       tailoredResumes: { where: { exportedAt: { not: null } }, select: { id: true }, take: 1 },
     },
   });
+  // The newest version of each, as Review opens it, with what is left to decide.
+  const newest = await db.tailoredResume.findMany({
+    where: { jobId: { in: jobs.map(({ id }) => id) } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    distinct: ["jobId"],
+    select: {
+      jobId: true,
+      _count: { select: { changes: { where: { decision: "PENDING" } } } },
+    },
+  });
+  const left = new Map(newest.map(({ jobId, _count }) => [jobId, _count.changes]));
+
   return jobs.map(({ tailoredResumes, ...job }) => ({
     ...job,
     downloaded: tailoredResumes.length > 0,
+    /** Null for a job never tailored. */
+    left: left.get(job.id) ?? null,
   }));
 }
 

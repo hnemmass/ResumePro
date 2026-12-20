@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppBar } from "@/components/app-bar";
+import { AppBar, SIGNED_IN_LINKS } from "@/components/app-bar";
 import { AnalysisScreen } from "@/components/job/analysis-screen";
 import { AnalyzeAgain } from "@/components/job/analyze-again";
 import { ReviewScreen } from "@/components/job/review-screen";
@@ -27,11 +27,6 @@ export const metadata: Metadata = { title: "Review · ResumePro" };
 /** Time to analyse again from this page. */
 export const maxDuration = 90;
 
-const LINKS = [
-  { href: "/applications", label: "Applications" },
-  { href: "/profile", label: "Profile" },
-  { href: "/account", label: "Account" },
-] as const;
 
 /** Analysis and review are one step: the analysis first, then the changes. */
 async function Review({ params }: { params: PageProps<"/jobs/[id]">["params"] }) {
@@ -58,7 +53,7 @@ async function Review({ params }: { params: PageProps<"/jobs/[id]">["params"] })
   if (!tailored || !snapshot.success) {
     return (
       <>
-        <AppBar email={user.email} links={LINKS} />
+        <AppBar email={user.email} links={SIGNED_IN_LINKS} />
         <AnalysisScreen
           key={job.id}
           jobId={job.id}
@@ -85,7 +80,7 @@ async function Review({ params }: { params: PageProps<"/jobs/[id]">["params"] })
 
   return (
     <>
-      <AppBar email={user.email} links={LINKS} />
+      <AppBar email={user.email} links={SIGNED_IN_LINKS} />
       <ReviewScreen
         // A new version starts with its own choices.
         key={tailored.id}
@@ -125,7 +120,7 @@ export default function ReviewPage({ params }: PageProps<"/jobs/[id]">) {
     <Suspense
       fallback={
         <>
-          <AppBar links={LINKS} />
+          <AppBar links={SIGNED_IN_LINKS} />
           <div className="flex-1">
             <PlaceholderRows wide />
           </div>
