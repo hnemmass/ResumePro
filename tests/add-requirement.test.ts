@@ -164,4 +164,46 @@ describe("addRequirementAction", () => {
 
     expect(result).toEqual({ status: "failed", error: "We couldn't add it to your profile. Try again." });
   });
+
+  test("adds a requirement shown as unclear because its source was removed", async () => {
+    const { userId, jobId } = await signedInWithJob();
+    const stored = await getProfile(userId);
+    await saveProfile(userId, { ...profile, skills: [] }, stored!.updatedAt);
+
+    const result = await add(jobId, "r1", "Scheduling");
+
+    expect(result.status).toBe("added");
+    const skill = (await getProfile(userId))!.data.skills[0];
+    expect(await requirementOf(jobId, "r1")).toMatchObject({ status: "met", sourceIds: [skill.id] });
+  });
+
+  test("refuses a skill past the most a profile can hold", async () => {
+    const { userId, jobId } = await signedInWithJob();
+    const stored = await getProfile(userId);
+    const full = Array.from({ length: 100 }, (_, n) => ({ id: `s${n}`, name: `Skill ${n}` }));
+    await saveProfile(userId, { ...profile, skills: full }, stored!.updatedAt);
+
+    const result = await add(jobId);
+
+    expect(result).toEqual({ status: "failed", error: expect.stringContaining("most skills") });
+    expect((await getProfile(userId))!.data.skills).toHaveLength(100);
+  });
+
+  test("keeps a newer analysis saved while the skill was being added", async () => {
+    const { userId, jobId } = await signedInWithJob();
+    const newer = analysisSchema.parse({ ...analysis, requirements: [analysis.requirements[1]] });
+    const spy = vi.spyOn(profileDb, "saveProfile").mockImplementationOnce(async (...args) => {
+      // Another tab analyses the job again in between.
+      await db.job.update({ where: { id: jobId }, data: { analysis: newer } });
+      spy.mockRestore();
+      return saveProfile(...args);
+    });
+
+    const result = await add(jobId);
+
+    expect(result).toEqual({ status: "failed", error: expect.stringContaining("is in your profile now") });
+    const job = await db.job.findUniqueOrThrow({ where: { id: jobId } });
+    expect(job.analysis).toEqual(newer);
+    expect((await getProfile(userId))!.data.skills.map(({ name }) => name)).toContain("Budget tracking");
+  });
 });

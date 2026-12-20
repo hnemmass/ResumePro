@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // Review joined the job's own page; older links still arrive there.
+    return [{ source: "/jobs/:id/review", destination: "/jobs/:id", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

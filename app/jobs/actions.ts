@@ -9,15 +9,15 @@ import { getCurrentUser } from "@/lib/auth/require-user";
 import { FreeAnalysisUsedError } from "@/lib/db/free-analysis";
 import { createJob, getJob, linkRequirement, saveAnalysis } from "@/lib/db/jobs";
 import { getProfile, saveProfile } from "@/lib/db/profile";
-import { jobAnalysisKey, profileSaveKey, withinLimit } from "@/lib/db/rate-limit";
+import { jobAnalysisKey, requirementAddKey, withinLimit } from "@/lib/db/rate-limit";
 import { analysisAllowance } from "@/lib/job/allowance";
 import { FREE_ANALYSIS_USED } from "@/lib/job/free-text";
 import { clipName, readPost } from "@/lib/job/post";
-import { analysisSchema } from "@/lib/job/schema";
+import { analysisSchema, checkSources } from "@/lib/job/schema";
 import { log } from "@/lib/log";
 import { withSkill } from "@/lib/profile/add-skill";
 import { emptyProfile } from "@/lib/profile/empty";
-import { MAX_NAME, storable } from "@/lib/profile/schema";
+import { MAX_ENTRIES, MAX_NAME, profileSchema, storable } from "@/lib/profile/schema";
 
 export type AnalyzeOutcome =
   | { status: "done"; jobId: string }
@@ -185,30 +185,38 @@ export async function addRequirementAction(
   if (!input.success) return fail("Type the skill to add, in 200 characters or fewer.");
 
   try {
-    if (!(await withinLimit(profileSaveKey(user.id), MAX_TRIES_PER_MINUTE, 60_000))) {
+    if (!(await withinLimit(requirementAddKey(user.id), MAX_TRIES_PER_MINUTE, 60_000))) {
       return fail("Too many tries. Wait a minute, then try again.");
     }
     const job = await getJob(user.id, input.data.jobId);
     const analysis = analysisSchema.safeParse(job?.analysis);
+    const stored = await getProfile(user.id);
+    const current = stored?.data ?? emptyProfile();
+    // Judged as the screen shows it: against the profile as it is now.
     const claim = analysis.success
-      ? analysis.data.requirements.find(({ id }) => id === input.data.requirementId)
+      ? checkSources(analysis.data.requirements, current).find(
+          ({ id }) => id === input.data.requirementId,
+        )
       : undefined;
-    if (!job || !claim) return fail("That job no longer exists. Reload the page.");
+    if (!job || !analysis.success || !claim) {
+      return fail("That job no longer exists. Reload the page.");
+    }
     if (claim.status === "met") return fail("Your profile already covers this.");
 
-    const stored = await getProfile(user.id);
-    const { profile, skillId } = withSkill(
-      stored?.data ?? emptyProfile(),
-      input.data.name,
-      randomUUID(),
-    );
+    const { profile, skillId } = withSkill(current, input.data.name, randomUUID());
     if (profile !== stored?.data) {
+      if (!profileSchema.safeParse(profile).success) {
+        return fail(`Your profile holds the most skills it can (${MAX_ENTRIES}). Remove one first.`);
+      }
       const saved = await saveProfile(user.id, profile, stored?.updatedAt ?? null);
       if (saved.status !== "saved") {
         return fail("Your profile changed somewhere else. Reload the page, then try again.");
       }
     }
-    await linkRequirement(user.id, job.id, claim.id, skillId);
+    if (!(await linkRequirement(user.id, job.id, analysis.data, claim.id, skillId))) {
+      revalidatePath("/profile");
+      return fail(`“${input.data.name}” is in your profile now, but this job changed meanwhile. Reload the page.`);
+    }
 
     revalidatePath(`/jobs/${job.id}`);
     revalidatePath("/profile");

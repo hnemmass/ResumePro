@@ -27,6 +27,12 @@ const STAGES = [
 
 export type Tailoring = ReturnType<typeof useTailor>;
 
+/**
+ * Set as a new version arrives, so the screen drawn with it can say so and take
+ * focus: the screen that asked is replaced and cannot.
+ */
+export const arrivedKey = (jobId: string) => `tailored:${jobId}`;
+
 /** Asks for a new tailored version, then draws the page again with it. */
 export function useTailor(jobId: string, ownerId: string) {
   const router = useRouter();
@@ -51,6 +57,11 @@ export function useTailor(jobId: string, ownerId: string) {
       });
       const body = (await response.json()) as TailorResponse;
       if (!body.success) return setState({ step: "failed", error: body.error });
+      try {
+        sessionStorage.setItem(arrivedKey(jobId), "1");
+      } catch {
+        // Storage can be off; the new version still arrives, only unannounced.
+      }
       startRefresh(() => {
         router.refresh();
         setState({ step: "done" });

@@ -29,7 +29,13 @@ export function ReplaceDialog({ ref, onReplace }: Props) {
         <h2 id="replace-title" className="font-semibold">
           Write new suggestions?
         </h2>
-        <p id="replace-text">Your choices and edits on this version are replaced.</p>
+        <div id="replace-text" className="flex flex-col gap-2">
+          <p>Your choices and edits on this version are replaced.</p>
+          <p className="text-sm text-muted-foreground">
+            New suggestions send your profile, without contact details, and this post to
+            Anthropic.
+          </p>
+        </div>
         <div className="flex flex-wrap justify-end gap-2">
           {/* First, so a stray Enter keeps what is there. */}
           <Button type="submit" value="keep" variant="outline" className="min-h-11" autoFocus>

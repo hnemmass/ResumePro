@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { addRequirementAction } from "@/app/jobs/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,10 +54,20 @@ function AddToProfile({
   const [name, setName] = useState(claim.text);
   const [error, setError] = useState<string | null>(null);
   const [adding, startAdding] = useTransition();
+  const opener = useRef<HTMLButtonElement>(null);
+  const closed = useRef(false);
+
+  // Back to the button once the form closes, so focus isn't lost with it.
+  useEffect(() => {
+    if (open || !closed.current) return;
+    closed.current = false;
+    opener.current?.focus();
+  }, [open]);
 
   if (!open) {
     return (
       <Button
+        ref={opener}
         type="button"
         variant="link"
         className="min-h-11 self-start px-0 text-foreground underline"
@@ -110,7 +120,10 @@ function AddToProfile({
           variant="outline"
           className="min-h-11"
           disabled={adding}
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            closed.current = true;
+            setOpen(false);
+          }}
         >
           Cancel
         </Button>

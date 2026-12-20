@@ -1,5 +1,5 @@
 import type { ApplicationStatus } from "@/lib/generated/prisma/enums";
-import { type Analysis, analysisSchema } from "@/lib/job/schema";
+import type { Analysis } from "@/lib/job/schema";
 import { db } from "./client";
 import { spendFreeAnalysis } from "./free-analysis";
 import { requireId } from "./require-id";
@@ -105,28 +105,31 @@ export async function saveAnalysis(
 }
 
 /**
- * Marks one requirement as met by a profile line its owner just added.
- * Returns false, changing nothing, for a job or requirement that isn't there.
+ * Marks one requirement as met by a profile line its owner just added. Saves
+ * only over the analysis the caller read, so a newer "Analyse again" is kept.
+ * Returns false, changing nothing, when the job or that analysis is gone.
  */
 export async function linkRequirement(
   userId: string,
   jobId: string,
+  read: Analysis,
   requirementId: string,
   sourceId: string,
 ): Promise<boolean> {
-  const job = await getJob(userId, jobId);
-  const analysis = analysisSchema.safeParse(job?.analysis);
-  if (!job || !analysis.success) return false;
-  if (!analysis.data.requirements.some(({ id }) => id === requirementId)) return false;
+  if (!read.requirements.some(({ id }) => id === requirementId)) return false;
 
-  const requirements = analysis.data.requirements.map((claim) =>
+  const requirements = read.requirements.map((claim) =>
     claim.id === requirementId
       ? { ...claim, status: "met" as const, sourceIds: [sourceId] }
       : claim,
   );
   const { count } = await db.job.updateMany({
-    where: { id: job.id, userId: job.userId },
-    data: { analysis: { ...analysis.data, requirements } },
+    where: {
+      id: requireId("jobId", jobId),
+      userId: requireId("userId", userId),
+      analysis: { equals: read },
+    },
+    data: { analysis: { ...read, requirements } },
   });
   return count === 1;
 }

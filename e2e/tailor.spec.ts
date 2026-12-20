@@ -44,8 +44,9 @@ test("tailors a job, then each change is accepted, rejected or undone", async ({
   await openAnalysedJob(page, tailorEmail(project.name));
 
   await page.getByRole("button", { name: "Tailor my resume" }).press("Enter");
-  // The changes arrive on the same screen, under the analysis.
+  // The changes arrive on the same screen, under the analysis, and are announced.
   await expect(page.getByRole("button", { name: "Next change (2 left)" })).toBeVisible();
+  await expect(main(page).getByText(/^2 changes suggested\./)).toBeFocused();
   await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
 
   const changes = page.getByRole("region", { name: "Suggested changes" });
@@ -151,6 +152,10 @@ test("adds a missing requirement to the profile without leaving the job", async 
   await expect(match).toContainText("From your profile: Budgets");
 
   await page.getByRole("link", { name: "Profile", exact: true }).click();
+  // Below 900px the preview is behind a switch.
+  const toggle = page.getByRole("button", { name: "Preview", exact: true });
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  if (await toggle.isVisible()) await toggle.click();
   await expect(page.getByRole("complementary", { name: "Resume preview" })).toContainText("Budgets");
 });
 
@@ -170,8 +175,11 @@ test("keeps a choice on screen when it cannot be saved", async ({ page }, { proj
   await expect(main(page).getByRole("alert")).toContainText("1 choice isn’t saved.");
   // Export waits until every choice is stored.
   await expect(page.getByRole("link", { name: "Skip to export" })).toHaveCount(0);
+  // Focus goes with the view, as the button pressed is hidden.
   await page.getByRole("button", { name: "Edit the whole resume" }).click();
+  await expect(page.getByRole("button", { name: "Back to the changes" })).toBeFocused();
   await page.getByRole("button", { name: "Back to the changes" }).click();
+  await expect(page.getByRole("button", { name: "Edit the whole resume" })).toBeFocused();
   await expect(reject).toHaveAttribute("aria-pressed", "true");
 
   await page.unroute(/\/jobs\/[\w-]+$/);

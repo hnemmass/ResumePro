@@ -32,7 +32,7 @@ import { EditResume } from "./edit-resume";
 import type { ShownRequirement } from "@/lib/job/summary";
 import { MatchSummary } from "./match-summary";
 import { ReplaceDialog } from "./replace-dialog";
-import { TailorProgress, useTailor } from "./use-tailor";
+import { arrivedKey, TailorProgress, useTailor } from "./use-tailor";
 import { useResumeEdits } from "./use-resume-edits";
 
 export type Decision = Decided["decision"];
@@ -145,6 +145,41 @@ export function ReviewScreen({
   const [previewing, setPreviewing] = useState(false);
   const tailoring = useTailor(jobId, ownerId);
   const replaceDialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  /** Focus goes with the view, as the button pressed is hidden by it. */
+  const moved = useRef(false);
+  const [arrived, setArrived] = useState(false);
+
+  // A version that just arrived is announced, and focus starts on it.
+  useEffect(() => {
+    let fresh = false;
+    try {
+      fresh = sessionStorage.getItem(arrivedKey(jobId)) !== null;
+      sessionStorage.removeItem(arrivedKey(jobId));
+    } catch {
+      return;
+    }
+    // Not cancelled: the key is gone, so a second run in development finds nothing.
+    if (fresh) requestAnimationFrame(() => setArrived(true));
+  }, [jobId]);
+
+  const hasChanges = changes.length > 0;
+  useEffect(() => {
+    if (arrived) (hasChanges ? status.current : heading.current)?.focus();
+  }, [arrived, hasChanges]);
+
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (editing ? backButton : editButton).current?.focus();
+  }, [editing]);
+
+  function switchView(edit: boolean) {
+    moved.current = true;
+    setEditing(edit);
+  }
   const baseFor = useCallback(
     (edits: Edits) =>
       applyChanges(
@@ -254,9 +289,13 @@ export function ReviewScreen({
   const left = changes.filter(({ id }) => decisions[id] === "PENDING");
   const stored = !unsaved && (editSave.status === "idle" || editSave.status === "saved");
 
-  /** Brings the next undecided change into view, in the list order. */
+  /** Brings the next undecided change into view, after the one in focus. */
   function nextChange() {
-    const next = reviewed.find(({ id }) => decisions[id] === "PENDING");
+    const focused = reviewed.findIndex(
+      ({ id }) => document.activeElement?.closest(`#${CSS.escape(changeAnchor(id))}`) != null,
+    );
+    const order = [...reviewed.slice(focused + 1), ...reviewed.slice(0, focused + 1)];
+    const next = order.find(({ id }) => decisions[id] === "PENDING");
     if (!next) return;
     setEditing(false);
     setPreviewing(false);
@@ -280,8 +319,13 @@ export function ReviewScreen({
         previewing={previewing}
         onPreviewingChange={setPreviewing}
       >
-        <h1 className="wrap-anywhere text-title font-semibold">{jobName}</h1>
+        <h1 ref={heading} tabIndex={-1} className="wrap-anywhere text-title font-semibold">
+          {jobName}
+        </h1>
         <TailorProgress tailoring={tailoring} />
+        {arrived && changes.length === 0 ? (
+          <p role="status">New suggestions are ready.</p>
+        ) : null}
         {summary ? (
           <MatchSummary
             jobId={jobId}
@@ -307,11 +351,12 @@ export function ReviewScreen({
         {/* Hidden, not removed, so half-typed fields survive the switch. */}
         <div className={editing ? "flex flex-col gap-4" : "hidden"}>
           <Button
+            ref={backButton}
             type="button"
             variant="link"
             className="min-h-11 self-start px-0 text-foreground underline"
             disabled={!hydrated}
-            onClick={() => setEditing(false)}
+            onClick={() => switchView(false)}
           >
             Back to the changes
           </Button>
@@ -328,6 +373,7 @@ export function ReviewScreen({
           {changes.length > 0 ? (
             <div className="flex flex-col items-start gap-2">
               <p ref={status} role="status" tabIndex={-1} className="text-sm">
+                {arrived ? `${changes.length} ${changes.length === 1 ? "change" : "changes"} suggested. ` : null}
                 {count("ACCEPTED")} accepted, {count("REJECTED")} rejected,{" "}
                 {count("PENDING")} not decided.
                 {saving ? " Saving…" : failures.length > 0 ? " Not all saved." : null}
@@ -369,11 +415,12 @@ export function ReviewScreen({
           />
           <div className="flex flex-wrap gap-x-6">
             <Button
+              ref={editButton}
               type="button"
               variant="link"
               className="min-h-11 px-0 text-foreground underline"
               disabled={!hydrated}
-              onClick={() => setEditing(true)}
+              onClick={() => switchView(true)}
             >
               Edit the whole resume
             </Button>
@@ -383,6 +430,8 @@ export function ReviewScreen({
                 variant="link"
                 className="min-h-11 px-0 text-foreground underline"
                 disabled={!hydrated || tailoring.writing}
+                // The dialog gives focus back here while the new version is written.
+                focusableWhenDisabled={tailoring.writing}
                 onClick={() => replaceDialog.current?.showModal()}
               >
                 Write new suggestions
