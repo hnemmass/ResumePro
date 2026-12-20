@@ -5,6 +5,7 @@ import { ResumePreview } from "@/components/resume-preview";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import type { Profile } from "@/lib/profile/schema";
+import type { PageMark } from "@/lib/tailoring/marks";
 
 type Props = {
   /** Names the work side on the switch below 900px. */
@@ -14,6 +15,9 @@ type Props = {
   /** Set by a screen that has to bring its work side back into view. */
   previewing?: boolean;
   onPreviewingChange?: (previewing: boolean) => void;
+  /** Suggested changes, marked on the page where they fall. */
+  marks?: ReadonlyMap<string, PageMark>;
+  onMark?: (changeId: string) => void;
 };
 
 /**
@@ -26,6 +30,8 @@ export function PreviewSplit({
   children,
   previewing: controlled,
   onPreviewingChange,
+  marks,
+  onMark,
 }: Props) {
   const hydrated = useHydrated();
   const [own, setOwn] = useState(false);
@@ -74,7 +80,7 @@ export function PreviewSplit({
           tabIndex={0}
           className="split:sticky split:top-4 split:max-h-[calc(100dvh-7rem)] split:overflow-y-auto"
         >
-          <ResumePreview profile={profile} large />
+          <ResumePreview profile={profile} large marks={marks} onMark={onMark} />
         </div>
       </aside>
     </main>

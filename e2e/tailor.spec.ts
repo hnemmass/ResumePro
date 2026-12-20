@@ -111,6 +111,34 @@ test("moves to the next undecided change, then on to export", async ({ page }, {
   await expect(page).toHaveURL(/\/export$/);
 });
 
+test("marks each suggested change on the page, numbered like the list", async ({
+  page,
+}, { project }) => {
+  await openAnalysedJob(page, paidEmail(project.name, "marks"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  await expect(page.getByRole("button", { name: "Next change (2 left)" })).toBeVisible();
+
+  // Below 900px the page is behind a switch.
+  const toggle = page.getByRole("button", { name: "Preview", exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+  const sheet = page.getByRole("complementary", { name: "Resume preview" }).getByTestId("sheet").first();
+  // What would go is struck through, what would come is underlined.
+  await expect(sheet.locator("del")).toHaveText(["Ran weekly releases.", "Kept the calendar."]);
+  await expect(sheet.locator("ins")).toHaveText(["Coordinated weekly releases for 40 people."]);
+
+  // A number on the page opens that change's note.
+  await sheet.getByRole("button", { name: "See change 1" }).click();
+  const rewrite = page.getByRole("listitem", { name: "Bullet under Coordinator" });
+  await expect(rewrite).toBeFocused();
+  await rewrite.getByRole("button", { name: "Accept" }).click();
+
+  // Decided, the line is printed as it will be, and keeps its number.
+  if (await toggle.isVisible()) await toggle.click();
+  await expect(sheet.locator("ins")).toHaveCount(0);
+  await expect(sheet.locator("del")).toHaveText(["Kept the calendar."]);
+  await expect(sheet.getByRole("button", { name: "See change 1" })).toBeAttached();
+});
+
 test("asks before new suggestions replace the choices made", async ({ page }, { project }) => {
   await openAnalysedJob(page, paidEmail(project.name, "replace"));
   await page.getByRole("button", { name: "Tailor my resume" }).click();

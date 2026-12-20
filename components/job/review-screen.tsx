@@ -23,6 +23,7 @@ import { useHydrated } from "@/components/use-hydrated";
 import { setCloseWarning } from "@/lib/profile/close-warning";
 import type { Profile } from "@/lib/profile/schema";
 import { applyChanges, type Decided } from "@/lib/tailoring/apply";
+import { pageMarks } from "@/lib/tailoring/marks";
 import { editWarnings, keptByEdits, overrides, type Edits } from "@/lib/tailoring/edits";
 import type { Requirement } from "@/lib/job/schema";
 import type { ReviewedChange } from "@/lib/tailoring/review";
@@ -289,23 +290,40 @@ export function ReviewScreen({
   const left = changes.filter(({ id }) => decisions[id] === "PENDING");
   const stored = !unsaved && (editSave.status === "idle" || editSave.status === "saved");
 
-  /** Brings the next undecided change into view, after the one in focus. */
+  /** Brings one change into view, and its buttons into reach. */
+  // Kept the same between renders, so the page is not drawn again for it.
+  const showChange = useCallback((id: string) => {
+    setEditing(false);
+    setPreviewing(false);
+    // Shown on the next frame, once the list is no longer hidden.
+    requestAnimationFrame(() => {
+      const item = document.getElementById(changeAnchor(id));
+      item?.scrollIntoView({ block: "center" });
+      item?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  /** The next undecided change, after the one in focus. */
   function nextChange() {
     const focused = reviewed.findIndex(
       ({ id }) => document.activeElement?.closest(`#${CSS.escape(changeAnchor(id))}`) != null,
     );
     const order = [...reviewed.slice(focused + 1), ...reviewed.slice(0, focused + 1)];
     const next = order.find(({ id }) => decisions[id] === "PENDING");
-    if (!next) return;
-    setEditing(false);
-    setPreviewing(false);
-    // Shown on the next frame, once the list is no longer hidden.
-    requestAnimationFrame(() => {
-      const item = document.getElementById(changeAnchor(next.id));
-      item?.scrollIntoView({ block: "center" });
-      item?.focus({ preventScroll: true });
-    });
+    if (next) showChange(next.id);
   }
+
+  // From the deferred edits, as the page is: typing stays quick in a long resume.
+  const marks = useMemo(
+    () =>
+      pageMarks(
+        changes,
+        decisions,
+        snapshot,
+        new Set(changes.filter((item) => overrides(checked, item, snapshot)).map(({ id }) => id)),
+      ),
+    [changes, decisions, snapshot, checked],
+  );
 
   const exportWaits = failures.length > 0
     ? "A choice isn’t saved. See the changes."
@@ -318,6 +336,8 @@ export function ReviewScreen({
         profile={preview}
         previewing={previewing}
         onPreviewingChange={setPreviewing}
+        marks={marks}
+        onMark={showChange}
       >
         <h1 ref={heading} tabIndex={-1} className="wrap-anywhere text-title font-semibold">
           {jobName}
