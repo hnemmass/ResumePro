@@ -1,0 +1,37 @@
+"use client";
+
+import { ChevronDownIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
+
+/** A part of the profile that stays closed, saying what it holds, until it is opened. */
+export function ProfileSection({
+  title,
+  status,
+  startOpen = false,
+  children,
+}: {
+  title: string;
+  status: string;
+  startOpen?: boolean;
+  children: ReactNode;
+}) {
+  // Read once: afterwards the person decides what is open.
+  const [open] = useState(startOpen);
+
+  return (
+    <details open={open} className="group border-b">
+      <summary className="flex min-h-11 cursor-pointer scroll-mt-20 items-center gap-3 py-2">
+        {/* Laying the row out hides the browser's own marker. */}
+        <ChevronDownIcon
+          aria-hidden
+          className="size-4 shrink-0 -rotate-90 group-open:rotate-0"
+        />
+        <h2 className="font-semibold">{title}</h2>
+        <span className="ml-auto min-w-0 text-right text-sm wrap-anywhere text-muted-foreground">
+          {status}
+        </span>
+      </summary>
+      <div className="flex min-w-0 flex-col gap-3 pb-4">{children}</div>
+    </details>
+  );
+}

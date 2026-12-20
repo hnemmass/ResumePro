@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
+import { expectNoSidewaysScroll, giveOwnAddress, newEmail, openSections, signIn } from "./helpers";
 
 giveOwnAddress();
 
@@ -46,6 +46,7 @@ for (const { name, add, remove, group, fields, summary } of CARD_SECTIONS) {
     }
     await expect(saveStatus(page)).toHaveText("Saved");
     await page.reload();
+    await openSections(page);
 
     await expect(card).toContainText(summary);
     await card.getByRole("button", { name: /^Edit / }).click();
@@ -55,6 +56,7 @@ for (const { name, add, remove, group, fields, summary } of CARD_SECTIONS) {
     await expect(section(page, name).getByRole("button", { name: add })).toBeFocused();
     await expect(saveStatus(page)).toHaveText("Saved");
     await page.reload();
+    await openSections(page);
 
     await expect(section(page, name).getByRole("button", { name: add })).toBeEnabled();
     await expect(card).toHaveCount(0);
@@ -83,6 +85,7 @@ for (const { name, add, fields } of LINE_SECTIONS) {
     for (const [label, value] of Object.entries(fields)) await box(label).fill(value);
     await expect(saveStatus(page)).toHaveText("Saved");
     await page.reload();
+    await openSections(page);
 
     for (const [label, value] of Object.entries(fields)) {
       await expect(box(label)).toHaveValue(value);
@@ -92,6 +95,7 @@ for (const { name, add, fields } of LINE_SECTIONS) {
     await expect(first).toHaveCount(0);
     await expect(saveStatus(page)).toHaveText("Saved");
     await page.reload();
+    await openSections(page);
 
     await expect(section(page, name).getByRole("button", { name: add })).toBeEnabled();
     await expect(first).toHaveCount(0);
@@ -111,6 +115,7 @@ test("keeps a project's bullets and a certification's date", async ({ page }) =>
   await expect(saveStatus(page)).toHaveText("Saved");
   await expectNoSidewaysScroll(page);
   await page.reload();
+  await openSections(page);
 
   await page.getByRole("button", { name: "Edit Team handbook" }).click();
   await expect(page.getByRole("textbox", { name: "Bullet 1" })).toHaveValue(
@@ -121,19 +126,51 @@ test("keeps a project's bullets and a certification's date", async ({ page }) =>
   await expect(page.getByLabel("Issue year")).toHaveValue("2023");
 });
 
-test("shows what is still missing as the profile fills up", async ({ page }) => {
+test("shows each section closed, saying what it holds", async ({ page }) => {
   await signIn(page, newEmail());
-  const progress = page.getByRole("progressbar", { name: "Profile progress" });
-  const main = page.getByRole("main");
-
-  await expect(progress).toHaveAttribute("value", "0");
-  await expect(progress).toHaveAttribute("max", "8");
-  await expect(main).toContainText("Still missing: contact, summary, experience");
-
   await page.getByRole("button", { name: "Add skill" }).click();
   await page.getByRole("textbox", { name: "Skill 1" }).fill("Ticketing");
+  await expect(saveStatus(page)).toHaveText("Saved");
+  await page.reload();
 
-  await expect(progress).toHaveAttribute("value", "1");
-  await expect(main).not.toContainText("skills, projects");
-  await expect(page.getByRole("link", { name: "Add a job" })).toBeVisible();
+  const row = (name: string) =>
+    page.locator("main summary").filter({ hasText: new RegExp(`^${name}`) });
+  await expect(row("Skills")).toHaveText("Skills1 skill");
+  await expect(row("Education")).toHaveText("EducationEmpty");
+  await expect(row("More")).toHaveText("MoreOptional");
+  // Experience is what people come to change, so it starts open.
+  await expect(page.getByRole("button", { name: "Add experience" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add skill" })).toBeHidden();
+  await row("Skills").click();
+  await expect(page.getByRole("textbox", { name: "Skill 1" })).toHaveValue("Ticketing");
+  await expectNoSidewaysScroll(page);
+});
+
+test("keeps the next step in the bar at the foot of the screen", async ({ page }) => {
+  await signIn(page, newEmail());
+  const steps = page.getByRole("navigation", { name: "Steps" });
+
+  await expect(steps.locator('[aria-current="step"]')).toHaveText("Profile");
+  await expect(steps.getByRole("link", { name: "Add a job" })).toBeInViewport();
+});
+
+test("shows each section can be opened, and lists it as a heading", async ({ page }) => {
+  await signIn(page, newEmail());
+  const row = page.locator("main summary").filter({ hasText: /^Education/ });
+
+  await row.click();
+  await expect(page.getByRole("button", { name: "Add education" })).toBeHidden();
+  // Closed rows are still found by moving from heading to heading.
+  await expect(page.getByRole("heading", { name: "Education", exact: true })).toHaveCount(1);
+  await expect(row.locator("svg")).toBeVisible();
+});
+
+test("never leaves a focused field under the step bar", async ({ page }) => {
+  await signIn(page, newEmail());
+  const bar = await page.getByRole("navigation", { name: "Steps" }).boundingBox();
+  const padding = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom),
+  );
+
+  expect(padding).toBeGreaterThanOrEqual(bar!.height);
 });

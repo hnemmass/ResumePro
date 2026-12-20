@@ -48,7 +48,17 @@ export async function signIn(page: Page, email: string, lands?: RegExp): Promise
   // One of the two is on the page: waiting for either says which.
   await expect(typeIt.or(page.getByLabel("Full name"))).toBeVisible();
   if (await typeIt.isVisible()) await typeIt.click();
+  await openSections(page);
   return link;
+}
+
+/** Opens every closed section of the profile form, so its fields can be reached. */
+export async function openSections(page: Page) {
+  const rows = page.locator("details:visible");
+  await expect(rows).toHaveCount(6);
+  for (const row of await rows.all()) {
+    if ((await row.getAttribute("open")) === null) await row.locator("> summary").click();
+  }
 }
 
 export async function expectNoSidewaysScroll(page: Page) {

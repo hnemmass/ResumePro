@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { completeness, missingText } from "@/lib/profile/completeness";
 import { addItem, moveItem, removeItem, updateItem } from "@/lib/profile/edit";
 import { emptyProfile } from "@/lib/profile/empty";
 import { formatDate, formatDateRange } from "@/lib/profile/format";
 import { profileSchema, type Profile } from "@/lib/profile/schema";
+import { sectionStatus } from "@/lib/profile/section-status";
 
 // Frozen, so a helper that changes its input in place would throw.
 const entry = (id: string, name: string) => Object.freeze({ id, name });
@@ -31,7 +31,6 @@ describe("emptyProfile", () => {
     const profile = emptyProfile();
 
     expect(profileSchema.parse(profile)).toEqual(profile);
-    expect(completeness(profile).done).toBe(0);
   });
 
   test("returns a new object each time", () => {
@@ -74,18 +73,35 @@ describe("list editing", () => {
   });
 });
 
-describe("completeness", () => {
-  test("counts all eight sections of a filled profile", () => {
-    expect(completeness(fullProfile)).toEqual({ done: 8, total: 8, missing: [] });
+describe("what each closed section says it holds", () => {
+  test("names the person and counts the entries", () => {
+    const profile: Profile = {
+      ...fullProfile,
+      contact: { fullName: "Sam Rivera", email: "", location: "York", links: [] },
+      skills: [
+        { id: "k1", name: "Ticketing" },
+        { id: "k2", name: "Planning" },
+      ],
+    };
+
+    expect(sectionStatus(profile)).toEqual({
+      contact: "Sam Rivera, York",
+      summary: "Added",
+      experience: "1 job",
+      education: "1 entry",
+      skills: "2 skills",
+      more: "1 project, 1 certification, 1 language",
+    });
   });
 
-  test("names what is missing, in screen order", () => {
-    const profile = { ...fullProfile, summary: undefined, languages: [] };
-
-    expect(completeness(profile)).toEqual({
-      done: 6,
-      total: 8,
-      missing: ["summary", "languages"],
+  test("says empty when nothing is filled in", () => {
+    expect(sectionStatus(emptyProfile())).toEqual({
+      contact: "Empty",
+      summary: "Empty",
+      experience: "Empty",
+      education: "Empty",
+      skills: "Empty",
+      more: "Optional",
     });
   });
 
@@ -98,24 +114,12 @@ describe("completeness", () => {
       skills: [{ id: "k1", name: "" }],
     };
 
-    expect(completeness(profile).missing).toEqual([
-      "contact",
-      "summary",
-      "experience",
-      "skills",
-    ]);
-  });
-});
-
-describe("missing sections text", () => {
-  test("names what is still missing", () => {
-    expect(missingText(["education", "languages"])).toBe(
-      "Still missing: education, languages",
-    );
-  });
-
-  test("says so when nothing is missing", () => {
-    expect(missingText([])).toBe("All sections filled in");
+    expect(sectionStatus(profile)).toMatchObject({
+      contact: "Added",
+      summary: "Empty",
+      experience: "Empty",
+      skills: "Empty",
+    });
   });
 });
 
