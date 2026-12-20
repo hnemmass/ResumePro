@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { saveProfileAction } from "@/app/profile/actions";
 import { AppBar, type AppLink } from "@/components/app-bar";
@@ -54,16 +54,26 @@ export function ProfileEditor({
   // The preview may lag a moment, so typing stays quick in a long profile.
   const previewed = useDeferredValue(profile);
   const [save, setSave] = useState<SaveState>({ status: "idle" });
+  /** Goes up when a newer profile from elsewhere replaces this one, so the fields restart. */
+  const [revision, setRevision] = useState(0);
   const [saver] = useState(() =>
     createAutosaver<Profile>({
       version: updatedAt,
       save: (data, version, writer) => saveProfileAction(data, version, writer, ownerId),
       onState: setSave,
+      onAdopt: (data) => {
+        setProfile(data);
+        setRevision((count) => count + 1);
+      },
       onUnsavedChange: (unsaved) => setCloseWarning(ownerId, unsaved),
     }),
   );
   const hydrated = useHydrated();
   const router = useRouter();
+  // A skill added from Review, or a save in another tab, while this page was kept alive.
+  useEffect(() => {
+    saver.adopt(updatedAt, initial);
+  }, [saver, updatedAt, initial]);
   // Only matters below 900px, where there is room for one of the two.
   const [view, setView] = useState<View>("edit");
   const previewing = view === "preview";
@@ -147,7 +157,7 @@ export function ProfileEditor({
   // Locked while a file is read, so nothing typed is then replaced.
   const form = start ? null : (
     <ProfileForm
-      key={`form-${imports}`}
+      key={`form-${imports}-${revision}`}
       profile={profile}
       onChange={change}
       disabled={!hydrated || reading}
