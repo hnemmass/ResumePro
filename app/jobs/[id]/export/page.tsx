@@ -72,6 +72,7 @@ async function Export({
         heading={`Your resume for ${job.company || jobName(job)}`}
         resume={resume}
         report={<Report decisions={decisions} />}
+        draft={job.status === "DRAFT"}
       />
     </>
   );

@@ -45,10 +45,20 @@ type Props = {
   resume: Profile;
   /** What the PDF holds of the suggested changes. */
   report: ReactNode;
+  /** Only a draft is offered "Mark as applied": a later status is never undone. */
+  draft: boolean;
 };
 
 /** The last step: one button that downloads, then what to do next. */
-export function ExportScreen({ jobId, resumeId, ownerId, heading, resume, report }: Props) {
+export function ExportScreen({
+  jobId,
+  resumeId,
+  ownerId,
+  heading,
+  resume,
+  report,
+  draft,
+}: Props) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [state, setState] = useState<State>({ status: "idle" });
@@ -90,19 +100,23 @@ export function ExportScreen({ jobId, resumeId, ownerId, heading, resume, report
           <EstimatedProgress label="Building your PDF" expectedMs={USUAL_BUILD_MS} stages={STAGES} />
         ) : null}
         <p role="status" className="font-semibold">
-          {state.status === "downloaded" ? "Your PDF has been downloaded. Sent it off?" : null}
+          {state.status === "downloaded"
+            ? `Your PDF has been downloaded.${draft ? " Did you send it?" : ""}`
+            : null}
         </p>
         {state.status === "downloaded" ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled={marking}
-              onClick={markApplied}
-            >
-              Mark as applied
-            </Button>
+            {draft ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={marking}
+                onClick={markApplied}
+              >
+                Mark as applied
+              </Button>
+            ) : null}
             <Link href="/jobs/new" className="inline-flex min-h-11 items-center underline">
               Add another job
             </Link>

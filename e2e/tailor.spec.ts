@@ -273,7 +273,7 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
 
   await page.unroute("**/api/resumes/*/pdf");
   const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
-  await expect(main(page)).toContainText("Your PDF has been downloaded. Sent it off?");
+  await expect(main(page)).toContainText("Your PDF has been downloaded. Did you send it?");
   await expect(main(page).getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Add another job" })).toBeVisible();
 
