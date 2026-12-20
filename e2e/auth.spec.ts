@@ -32,7 +32,8 @@ test("signs up, signs out, signs back in and deletes the account", async ({
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("link", { name: "Account" }).click();
-  await expect(page.getByText(`${email} · Free plan`)).toBeVisible();
+  await expect(page.getByText(`${email}, free plan`)).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Account" })).toHaveAttribute("aria-current", "page");
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -41,6 +42,8 @@ test("signs up, signs out, signs back in and deletes the account", async ({
 
   await signIn(page, email, /\/applications$/);
   await page.goto("/account");
+  // Deleting is behind its own heading, so signing out stays the one action.
+  await page.getByText("Delete account and data").click();
   const remove = page.getByRole("button", { name: "Delete everything" });
   await expect(remove).toBeDisabled();
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
@@ -175,6 +178,7 @@ test("blocks a second press of the confirm button", async ({ page }) => {
 test("forgets a typed DELETE after leaving the screen", async ({ page }) => {
   await signIn(page, newEmail());
   await page.getByRole("link", { name: "Account" }).click();
+  await page.getByText("Delete account and data").click();
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
 
   await page.getByRole("link", { name: "Profile" }).click();

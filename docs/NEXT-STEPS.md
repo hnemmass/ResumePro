@@ -1,125 +1,59 @@
 # Your next steps
 
-Updated Dec 13, 2026, after the final review.
+Updated Dec 20, 2026, after the redesign (Phase 5, part 1).
 
 ## Where we are
 
-Phase 0 (brief and design) is done. Phase 1 (foundation) is finished and live at
-<https://resumepro.dev>.
+Phases 1 to 4 are finished and live at <https://resumepro.dev>. The redesign, the first part
+of Phase 5, is finished too: every screen in `docs/design/mockups.html` is built.
 
-| Task | What | State |
-|---|---|---|
-| 1 | App scaffold | Done |
-| 2 | Tests and startup checks | Done |
-| 3 | Database | Done |
-| 4 | Sign-in | Done |
-| 5 | Screens and account deletion | Done |
-| 6 | Automatic checks on GitHub | Done |
-| 7 | Put it online | Done |
-| 8 | Final review | Done, and the fix is live |
+| Screen | Pull request |
+|---|---|
+| Landing page | #29 |
+| Start, with its wait | #30 |
+| Marked sample resume | #31 |
+| Profile | #32 |
+| Job | #33 |
+| Review (analysis and changes on one screen), with Add to profile | #34 |
+| Change marks on the resume page | #35 |
+| Export | #36 |
+| Applications, and one navigation on every screen | #37 |
+| Account | #38 |
 
-The review's one serious problem (anyone could stop sign-in emails to a chosen address)
-was fixed, merged and confirmed on the live site on Dec 13.
+How the redesign was decided is in `docs/DECISIONS.md` (2026-12-19 and 2026-12-20).
 
 ## Next
 
-Phase 1 is finished: you checked the live site, and the `www` redirect works (Dec 13).
-The firewall rule allows 30 requests a minute per address on `/api/auth`.
+Phase 5, part 2 (`docs/PLAN.md`, section 6): Whop checkout, the paywall and fair-use cap, an
+admin page, the price on the landing page, and the move to Vercel Pro. Each of these costs
+money or opens an account, so Claude asks you before starting them.
 
-1. Dec 15: ask Claude to apply the Next.js security patch.
-2. Start Phase 2 (see "Prompts to copy").
+Before open sales: add a daily cap on sign-in emails; many addresses can still use up the
+Resend quota.
 
-The live setup: domain `resumepro.dev` (Cloudflare DNS), Vercel project `resumepro`,
-database Neon `resumepro-prod` (Frankfurt, Postgres 17). The first Neon project,
-`ResumePRO`, is unused.
+**Any time, and important:** ask five job seekers for their resume and a job post, tailor
+each one, and see whether at least three would use it again. See `PRODUCT-BRIEF.md`.
 
-Before open sales: add a daily cap on sign-in emails; many addresses can still use up
-the Resend quota.
+## Working with Claude
 
-## Restarting Claude Code
-
-Do this between tasks, when a conversation gets long.
+On your laptop, between tasks, when a conversation gets long:
 
 1. Type `/ecc:save-session`
 2. Type `/exit`
 3. In the terminal: `cd ~/ResumePRO && claude`
 4. Type `/ecc:resume-session`
 
-## Prompts to copy
-
 | When | Type this |
 |---|---|
-| Sign-in | `Start task 4 of .claude/plans/resumepro-v1.plan.md with ecc:tdd-workflow` |
-| Screens | `Start task 5 of .claude/plans/resumepro-v1.plan.md with ecc:tdd-workflow` |
-| CI | `Start task 6 of the plan. My GitHub repository is set up.` |
-| Deploy | `Start task 7 of the plan. Walk me through Neon and Vercel.` |
-| Review (restart first, so it starts clean) | `/ecc:code-review` then `/ecc:security-review` then `/ecc:verification-loop` |
+| Plan a feature | `/ecc:plan` |
+| Review, in a fresh conversation | `/ecc:code-review` then `/ecc:security-review` then `/ecc:verification-loop` |
 | Open a pull request | `/ecc:pr` |
-| Start Phase 2 | `/ecc:plan .claude/prds/resumepro-v1.prd.md` |
 | Check spending | `/ecc:cost-report` |
 
-"Fact-Forcing Gate" errors are normal. It is an ECC hook that makes Claude explain an edit
-before making it.
+Never paste a key or secret into the chat. Put them in `.env.local` or in the Vercel settings.
 
-## Your steps
-
-Never paste a key or secret into the chat. Put them in `.env.local` (open it with
-`nano .env.local`) or in the Vercel settings.
-
-### A. Google sign-in (before checking task 4)
-
-1. Go to <https://console.cloud.google.com>, create a project named ResumePro.
-2. Set up the consent screen: user type External, and add your own email as a test user.
-3. Create an OAuth client of type Web application.
-4. Authorised JavaScript origin: `http://localhost:3000`
-5. Authorised redirect URI: `http://localhost:3000/api/auth/callback/google`
-6. Run `openssl rand -base64 32` to make a secret, then add to `.env.local` (the app no
-   longer starts without the last two):
-
-```
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-BETTER_AUTH_SECRET=
-BETTER_AUTH_URL=http://localhost:3000
-```
-
-### B. Browser for tests (once, before task 5)
-
-```bash
-sudo npx playwright install-deps chromium
-```
-
-### C. GitHub (before task 6)
-
-```bash
-sudo apt install gh
-gh auth login
-cd ~/ResumePRO && gh repo create resumepro --private --source=. --remote=origin
-```
-
-This creates an empty private repository. It does not upload your code; Claude asks first.
-
-### D. Neon, the live database (before task 7)
-
-Create a project at <https://neon.com> with Postgres 17. From "Connect", copy two strings:
-the pooled one (`DATABASE_URL`) and the direct one (`DIRECT_URL`).
-
-### E. Resend, the sign-in emails (before task 7)
-
-Create an account at <https://resend.com> and an API key. If you own a domain, verify it
-there. Without one, expect emails to reach only your own address.
-
-### F. Vercel, hosting (before task 7)
-
-Create an account at <https://vercel.com> with your GitHub login. Claude tells you which
-settings to add. Afterwards, add the live address to the Google client (steps A4 and A5).
-
-### Also on your list
-
-- **Dec 15:** ask Claude to apply the Next.js security patch.
-- **Any time, and important:** ask five job seekers for their resume and a job post, tailor
-  each by hand, and see whether at least three would use it again. See
-  `PRODUCT-BRIEF.md`.
+The live setup: domain `resumepro.dev` (Cloudflare DNS), Vercel project `resumepro`, database
+Neon `resumepro-prod` (Frankfurt, Postgres 17).
 
 ## Running the app yourself
 

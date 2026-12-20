@@ -18,9 +18,11 @@ async function Account() {
       <AppBar links={SIGNED_IN_LINKS} current="/account" />
       <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-8">
         <h1 className="text-title font-semibold">Account</h1>
-        <p className="break-words">{user.email} · Free plan</p>
-        <form action={signOut} className="flex flex-col">
-          <Button type="submit">Sign out</Button>
+        <p className="break-words">{user.email}, free plan</p>
+        <form action={signOut}>
+          <Button type="submit" variant="outline" className="min-h-11">
+            Sign out
+          </Button>
         </form>
         <DeleteAccountForm />
       </main>

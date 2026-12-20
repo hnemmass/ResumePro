@@ -187,7 +187,7 @@ export function MatchSummary({
         {addedName ? `Added “${addedName}” to your profile. ${afterAdding}` : null}
       </p>
       <details open={open} className="group">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+        <summary className="min-h-11 cursor-pointer py-2.5 underline">
           What the post asks for
         </summary>
         <ul id={listId} className="mt-2 flex flex-col divide-y border-y">
