@@ -13,7 +13,13 @@ export type ResumeEntry = {
   bullets: ResumeBullet[];
 };
 
-export type ResumeSection = { title: string; text: string; entries: ResumeEntry[] };
+export type ResumeSection = {
+  title: string;
+  text: string;
+  /** The profile line the text came from, where it is one line: the summary. */
+  textId?: string;
+  entries: ResumeEntry[];
+};
 
 export type ResumeContent = {
   name: string;
@@ -41,9 +47,10 @@ const printable = (entries: ResumeEntry[]) =>
     ({ heading, detail, dates, bullets }) => heading || detail || dates || bullets.length,
   );
 
-const textSection = (title: string, text: string): ResumeSection => ({
+const textSection = (title: string, text: string, textId?: string): ResumeSection => ({
   title,
   text,
+  ...(textId ? { textId } : {}),
   entries: [],
 });
 
@@ -57,7 +64,7 @@ export function resumeContent(profile: Profile): ResumeContent {
   const { contact } = profile;
 
   const sections = [
-    textSection("Summary", cleanLines(profile.summary?.text)),
+    textSection("Summary", cleanLines(profile.summary?.text), profile.summary?.id),
     entrySection(
       "Experience",
       profile.experience.map((job) => ({

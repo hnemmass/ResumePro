@@ -20,6 +20,7 @@ const PAID_TESTS = [
   "export",
   "next",
   "replace",
+  "marks",
 ] as const;
 export const paidEmail = (project: string, test: (typeof PAID_TESTS)[number]) =>
   `paid-${test}-${project}@example.test`;
