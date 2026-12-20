@@ -5,8 +5,11 @@ import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./help
 giveOwnAddress();
 
 const main = (page: Page) => page.getByRole("main");
+const steps = (page: Page) => page.getByRole("navigation", { name: "Steps" });
+const comparing = (page: Page) =>
+  page.getByRole("progressbar", { name: "Comparing the post" });
 const post = (page: Page) => page.getByLabel("Job post");
-const analyse = (page: Page) => page.getByRole("button", { name: "Analyse job" });
+const analyse = (page: Page) => page.getByRole("button", { name: "Compare with my profile" });
 /** A listed address also gets the Tailor button, which has a status of its own. */
 const updated = (page: Page) =>
   main(page).getByRole("status").filter({ hasText: "Updated" });
@@ -38,6 +41,11 @@ test("turns a pasted post into an analysis, saved under applications", async ({
   await signInWithProfile(page, paidEmail(project.name, "again"));
   await openNewJob(page);
   await expect(main(page)).toContainText("sent to Anthropic");
+  await expect(steps(page).locator("[aria-current=step]")).toHaveText("Job");
+  await expect(steps(page).getByRole("button", { name: "Compare with my profile" })).toBeInViewport();
+  // The title and company are read from the post, and the post has the screen.
+  await expect(main(page).getByLabel(/Job title|Company/)).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "Resume preview" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   await post(page).fill(jobPost());
@@ -77,6 +85,10 @@ test("says why a post cannot be analysed, and keeps the text", async ({ page }) 
   await post(page).fill("Hiring.");
   await analyse(page).click();
   await expect(main(page).getByRole("alert")).toContainText("at least 200");
+  // Above the post, where the step bar cannot cover it.
+  const alertBox = await main(page).getByRole("alert").boundingBox();
+  const postBox = await post(page).boundingBox();
+  expect(alertBox!.y).toBeLessThan(postBox!.y);
   await expect(post(page)).toHaveValue("Hiring.");
 
   await post(page).fill(jobPost("NOTAJOB"));
@@ -96,6 +108,8 @@ test("asks for a profile before a post", async ({ page }) => {
 
   await expect(main(page)).toContainText("Your profile is empty");
   await expect(post(page)).toHaveCount(0);
+  await steps(page).getByRole("link", { name: "Add your experience" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
 });
 
 async function openNewJobLink(page: Page) {
@@ -136,7 +150,12 @@ test("does not pull the user back once they have left", async ({ page }) => {
   await openNewJob(page);
   await post(page).fill(jobPost("SLOW"));
   await analyse(page).click();
-  await expect(main(page).getByRole("status")).toHaveText("Reading the post");
+  await expect(comparing(page)).toBeVisible();
+  await expect(main(page).getByRole("status")).toHaveText(
+    "Comparing your profile with the post",
+  );
+  await expect(post(page)).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
 
   await page.getByRole("link", { name: "Profile", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);

@@ -4,21 +4,29 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { analyzeJobAction } from "@/app/jobs/actions";
+import { EstimatedProgress } from "@/components/estimated-progress";
+import { StepBar } from "@/components/step-bar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useHydrated } from "@/components/use-hydrated";
 import type { AnalysisAllowance } from "@/lib/job/allowance";
 import { FREE_ANALYSIS_USED } from "@/lib/job/free-text";
-import { MAX_NAME } from "@/lib/profile/schema";
 
-const EMPTY = { post: "", title: "", company: "" };
+/** A guess, not measured: it only sets how fast the estimate rises. */
+const USUAL_COMPARE_MS = 15_000;
+
+const STAGES = [
+  { from: 0, text: "Sending the post" },
+  { from: 20, text: "Reading what the post asks for" },
+  { from: 60, text: "Comparing it with your profile" },
+];
+
 const UNREACHED = "We couldn't reach the server. Try again.";
 
 function useNewJob(ownerId: string) {
   const router = useRouter();
-  const [fields, setFields] = useState(EMPTY);
+  const [post, setPost] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   // A job analysed after the user had left, offered when they come back.
@@ -41,10 +49,12 @@ function useNewJob(ownerId: string) {
     setWaiting(null);
     setIsPending(true);
     try {
-      const result = await analyzeJobAction(fields, ownerId);
+      // Both names are left empty, so they are read from the post.
+      const input = { post, title: "", company: "" };
+      const result = await analyzeJobAction(input, ownerId);
       if (result.status === "failed") return setError(result.error);
       // The page is kept alive, so the next job would open with this one.
-      setFields(EMPTY);
+      setPost("");
       // Never moved off another screen.
       if (isShown.current) router.push(`/jobs/${result.jobId}`);
       else setWaiting(result.jobId);
@@ -55,33 +65,7 @@ function useNewJob(ownerId: string) {
     }
   }
 
-  const set = (name: keyof typeof EMPTY) => (value: string) =>
-    setFields((current) => ({ ...current, [name]: value }));
-
-  return { fields, set, error, waiting, isPending, submit };
-}
-
-type NameProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-};
-
-function NameField({ label, value, onChange }: NameProps) {
-  const id = useId();
-
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor={id}>{label} (optional)</Label>
-      <Input
-        id={id}
-        autoComplete="off"
-        maxLength={MAX_NAME}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
-  );
+  return { post, setPost, error, waiting, isPending, submit };
 }
 
 const ALLOWANCE_NOTES: Record<AnalysisAllowance, string | null> = {
@@ -90,57 +74,96 @@ const ALLOWANCE_NOTES: Record<AnalysisAllowance, string | null> = {
   used: FREE_ANALYSIS_USED,
 };
 
-type Props = { ownerId: string; allowance: AnalysisAllowance };
+type FieldProps = {
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  allowance: AnalysisAllowance;
+};
 
-// Stays mounted once the free analysis is used, as it may hold a link to it.
-export function NewJobForm({ ownerId, allowance }: Props) {
+/** What is sent comes first, so it is read before the button is pressed. */
+function PostField({ value, onChange, disabled, allowance }: FieldProps) {
   const id = useId();
-  const hydrated = useHydrated();
-  const { fields, set, error, waiting, isPending, submit } = useNewJob(ownerId);
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <>
+      <p className="text-sm">
+        The post and your profile, without its contact section, are sent to
+        Anthropic to be compared. The job title and company are read from the
+        post.
+      </p>
+      {ALLOWANCE_NOTES[allowance] ? (
+        <p className="text-sm text-muted-foreground">{ALLOWANCE_NOTES[allowance]}</p>
+      ) : null}
       <div className="flex flex-col gap-1">
         <Label htmlFor={id}>Job post</Label>
         <Textarea
           id={id}
           placeholder="Paste the whole post"
-          className="max-h-96 min-h-48"
-          value={fields.post}
-          disabled={!hydrated || isPending}
-          onChange={(event) => set("post")(event.target.value)}
+          className="max-h-96 min-h-60"
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
         />
       </div>
-      <NameField label="Job title" value={fields.title} onChange={set("title")} />
-      <NameField label="Company" value={fields.company} onChange={set("company")} />
-      {error ? (
-        <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
-          {error}
+    </>
+  );
+}
+
+type Props = { ownerId: string; allowance: AnalysisAllowance };
+
+// Stays mounted once the free analysis is used, as it may hold a link to it.
+export function NewJobForm({ ownerId, allowance }: Props) {
+  const hydrated = useHydrated();
+  const { post, setPost, error, waiting, isPending, submit } = useNewJob(ownerId);
+
+  return (
+    <form onSubmit={submit} className="flex flex-1 flex-col">
+      <main className="mx-auto flex w-full max-w-[592px] flex-1 flex-col gap-4 px-4 py-8">
+        <h1 className="text-title font-semibold">
+          {isPending ? "Comparing your profile" : "Paste the job post"}
+        </h1>
+        {/* Always here: a status added with its text in it is not read out. */}
+        <p role="status" className="sr-only">
+          {isPending ? "Comparing your profile with the post" : ""}
         </p>
-      ) : null}
-      {ALLOWANCE_NOTES[allowance] ? (
-        <p className="text-sm">{ALLOWANCE_NOTES[allowance]}</p>
-      ) : null}
-      {/* Keeps the focus while it waits, for someone using a keyboard. */}
-      <Button
-        type="submit"
-        disabled={!hydrated || isPending || allowance === "used"}
-        focusableWhenDisabled={isPending}
-      >
-        Analyse job
-      </Button>
-      <p role="status" className="text-sm text-muted-foreground">
-        {isPending ? "Reading the post" : ""}
-      </p>
-      {waiting ? (
-        <Link href={`/jobs/${waiting}`} className="inline-flex min-h-11 items-center self-start underline">
-          See the analysis
-        </Link>
-      ) : null}
-      <p className="text-sm text-muted-foreground">
-        The post and your profile, without its contact section, are sent to
-        Anthropic to be compared.
-      </p>
+        {/* Above the post, or the step bar could cover it on a phone. */}
+        {error ? (
+          <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
+            {error}
+          </p>
+        ) : null}
+        {isPending ? (
+          <EstimatedProgress
+            label="Comparing the post"
+            expectedMs={USUAL_COMPARE_MS}
+            stages={STAGES}
+          />
+        ) : (
+          <PostField
+            value={post}
+            onChange={setPost}
+            disabled={!hydrated}
+            allowance={allowance}
+          />
+        )}
+        {waiting ? (
+          <Link href={`/jobs/${waiting}`} className="inline-flex min-h-11 items-center self-start underline">
+            See the analysis
+          </Link>
+        ) : null}
+      </main>
+      <StepBar current="Job">
+        {/* Keeps the focus while it waits, for someone using a keyboard. */}
+        <Button
+          type="submit"
+          className="w-full split:w-auto"
+          disabled={!hydrated || isPending || allowance === "used"}
+          focusableWhenDisabled={isPending}
+        >
+          Compare with my profile
+        </Button>
+      </StepBar>
     </form>
   );
 }
