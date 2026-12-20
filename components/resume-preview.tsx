@@ -36,7 +36,7 @@ function Marked({ text, mark, onMark }: { text: string; mark: PageMark | undefin
         tabIndex={-1}
         aria-label={`See change ${mark.number}`}
         data-number={mark.number}
-        className="relative mr-1 inline-flex size-[15px] -translate-y-px items-center justify-center rounded-full border border-foreground align-middle font-sans text-[8px] leading-none font-semibold tabular-nums before:content-[attr(data-number)] after:absolute after:-inset-2 after:content-['']"
+        className="relative mr-1 inline-flex size-[15px] -translate-y-px items-center justify-center rounded-full border border-foreground align-middle font-sans text-[8px] leading-none font-semibold tabular-nums before:content-[attr(data-number)] after:absolute after:inset-y-0 after:-inset-x-2 after:content-['']"
         onClick={() => onMark?.(mark.changeId)}
       />
       {mark.pending ? (
