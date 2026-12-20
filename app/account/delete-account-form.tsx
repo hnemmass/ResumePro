@@ -18,7 +18,7 @@ export function DeleteAccountForm() {
   return (
     <details className="border-t pt-2">
       {/* Closed until asked for, so the screen's one action stays signing out. */}
-      <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+      <summary className="min-h-11 cursor-pointer py-2.5 underline">
         Delete account and data
       </summary>
       <form action={action} className="mt-2 flex flex-col gap-4">
