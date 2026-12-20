@@ -93,6 +93,7 @@ test("tailors a job, then each change is accepted, rejected or undone", async ({
 
   // The list says what is left, and takes the person back to it.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Applications" }).click();
+  await expect(page).toHaveURL(/\/applications$/);
   const application = main(page).getByRole("listitem");
   await expect(application).toContainText("1 change left to review");
   await application.getByRole("link", { name: /^Continue review of / }).click();

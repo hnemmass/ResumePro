@@ -58,7 +58,9 @@ test("keeps the header to the name and the account", async ({ page }) => {
 
   await typeIt(page).click();
 
-  await expect(header.getByRole("link")).toHaveText(["ResumePro", "Applications", "Account"]);
+  // Then the same navigation as every other screen, with this one marked.
+  await expect(header.getByRole("link")).toHaveText(["ResumePro", "Applications", "Profile", "Account"]);
+  await expect(header.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   await expect(header).toContainText("@");
 });
 

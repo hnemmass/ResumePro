@@ -178,6 +178,8 @@ test("forgets a typed DELETE after leaving the screen", async ({ page }) => {
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
 
   await page.getByRole("link", { name: "Profile" }).click();
+  // Account has a link to itself now, so wait for Profile before going back.
+  await expect(page).toHaveURL(/\/profile$/);
   await page.getByRole("link", { name: "Account" }).click();
 
   await expect(page.getByLabel("Type DELETE to confirm")).toHaveValue("");
