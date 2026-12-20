@@ -16,14 +16,8 @@ import { createAutosaver, type SaveState } from "@/lib/profile/autosave";
 import { dropOtherWarnings, setCloseWarning } from "@/lib/profile/close-warning";
 import { isBlankProfile } from "@/lib/profile/empty";
 import type { Profile } from "@/lib/profile/schema";
-import { CertificationsSection } from "./certifications-section";
-import { ContactSection } from "./contact-section";
-import { EducationSection } from "./education-section";
-import { ExperienceSection } from "./experience-section";
 import { ImportCard } from "./import-card";
-import { LanguagesSection, SkillsSection } from "./line-sections";
-import { ProfileProgress } from "./profile-progress";
-import { ProjectsSection } from "./projects-section";
+import { ProfileForm } from "./profile-form";
 
 const STATUS_TEXT: Partial<Record<SaveState["status"], string>> = {
   unsaved: "Saving",
@@ -79,6 +73,9 @@ export function ProfileEditor({
   const heading = useRef<HTMLHeadingElement>(null);
   // A new person is asked for one thing: a file, or to say they will type.
   const start = updatedAt === null && !typing && isBlankProfile(profile);
+  // The result of a first import, and what it left out, is read above the form.
+  const [importedAtStart, setImportedAtStart] = useState(false);
+  const cardFirst = start || importedAtStart;
 
   const typeInstead = () => {
     flushSync(() => setTyping(true));
@@ -112,6 +109,7 @@ export function ProfileEditor({
   };
 
   const load = (draft: Profile) => {
+    if (start) setImportedAtStart(true);
     change(draft);
     // Saved at once: the import has been paid for.
     saver.flush();
@@ -134,17 +132,38 @@ export function ProfileEditor({
     };
   }, [saver]);
 
+  const card = (
+    <ImportCard
+      key="import"
+      ownerId={ownerId}
+      prepare={prepareImport}
+      hasContent={!isBlankProfile(profile)}
+      disabled={!hydrated || save.status === "conflict"}
+      onImported={load}
+      onReadingChange={markReading}
+      start={start}
+    />
+  );
+  // Locked while a file is read, so nothing typed is then replaced.
+  const form = start ? null : (
+    <ProfileForm
+      key={`form-${imports}`}
+      profile={profile}
+      onChange={change}
+      disabled={!hydrated || reading}
+    />
+  );
+
   return (
     <>
       <AppBar email={start ? undefined : email} links={start ? START_LINKS : links} />
       <main
-        className={`mx-auto w-full ${
-          start
-            ? "flex-1 split:grid-cols-2 split:items-start"
-            : "split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
-        } max-w-[1200px] split:grid`}
+        className={`mx-auto w-full max-w-[1200px] flex-1 split:grid split:items-start ${
+          start ? "split:grid-cols-2" : "split:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        }`}
       >
-        <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6">
+        {/* First in the page for the keyboard, and on the right from 900px. */}
+        <div className={`flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6 ${start ? "" : "split:order-last"}`}>
           {start ? (
             <h1 className="text-title font-semibold">
               {reading ? "Reading your resume" : "Start with the resume you have"}
@@ -181,60 +200,11 @@ export function ProfileEditor({
           <SaveProblem save={save} onRetry={() => saver.flush()} />
           {/* Hidden, not removed, so half-typed fields survive the switch. */}
           <div className={`flex-col gap-4 ${previewing ? "hidden split:flex" : "flex"}`}>
-            <ImportCard
-              ownerId={ownerId}
-              prepare={prepareImport}
-              hasContent={!isBlankProfile(profile)}
-              disabled={!hydrated || save.status === "conflict"}
-              onImported={load}
-              onReadingChange={markReading}
-              start={start}
-            />
-            {start ? null : <ProfileProgress profile={profile} />}
             {start ? null : (
-              <>
-                {/* Locked while a file is read, so nothing typed is then replaced. */}
-                <fieldset
-                  key={imports}
-                  disabled={!hydrated || reading}
-                  className="flex min-w-0 flex-col gap-4"
-                >
-                  <ContactSection profile={profile} onChange={change} />
-                  <ExperienceSection
-                    jobs={profile.experience}
-                    onChange={(experience) => change({ ...profile, experience })}
-                  />
-                  <EducationSection
-                    education={profile.education}
-                    onChange={(education) => change({ ...profile, education })}
-                  />
-                  <SkillsSection
-                    skills={profile.skills}
-                    onChange={(skills) => change({ ...profile, skills })}
-                  />
-                  <ProjectsSection
-                    projects={profile.projects}
-                    onChange={(projects) => change({ ...profile, projects })}
-                  />
-                  <CertificationsSection
-                    certifications={profile.certifications}
-                    onChange={(certifications) => change({ ...profile, certifications })}
-                  />
-                  <LanguagesSection
-                    languages={profile.languages}
-                    onChange={(languages) => change({ ...profile, languages })}
-                  />
-                </fieldset>
-                <Link
-                  href="/jobs/new"
-                  data-slot="button"
-                  className={buttonVariants({ className: "self-start" })}
-                  onNavigate={(event) => void saveThenAddJob(event)}
-                >
-                  Add a job
-                </Link>
-              </>
+              <p className="text-sm text-muted-foreground">Open a section to change it.</p>
             )}
+            {/* Keyed, so moving one past the other keeps what each holds. */}
+            {cardFirst ? [card, form] : [form, card]}
             {start && !reading ? (
               <Button
                 type="button"
@@ -260,15 +230,31 @@ export function ProfileEditor({
         ) : (
           <aside
             aria-label="Resume preview"
-            className={`min-w-0 px-4 pb-8 split:border-l split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
+            className={`min-w-0 px-4 pb-8 split:self-stretch split:border-r split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
           >
-            <div className="split:sticky split:top-4 split:max-h-[calc(100dvh-2rem)] split:overflow-y-auto">
-              <ResumePreview profile={previewed} />
+            {/* Ends above the step bar. Focusable, so the keyboard can scroll it. */}
+            <div
+              role="group"
+              aria-label="Pages"
+              tabIndex={0}
+              className="split:sticky split:top-4 split:max-h-[calc(100dvh-7rem)] split:overflow-y-auto">
+              <ResumePreview profile={previewed} large />
             </div>
           </aside>
         )}
       </main>
-      {start ? <StepBar current="Profile" /> : null}
+      <StepBar current="Profile">
+        {start ? null : (
+          <Link
+            href="/jobs/new"
+            data-slot="button"
+            className={buttonVariants({ className: "w-full split:w-auto" })}
+            onNavigate={(event) => void saveThenAddJob(event)}
+          >
+            Add a job
+          </Link>
+        )}
+      </StepBar>
     </>
   );
 }

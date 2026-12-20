@@ -66,7 +66,14 @@ function ResumeText({ name, contact, sections }: ResumeContent) {
  * so the browser does the page breaking.
  */
 // Memoised, or deferring its profile would not spare any work.
-export const ResumePreview = memo(function ResumePreview({ profile }: { profile: Profile }) {
+export const ResumePreview = memo(function ResumePreview({
+  profile,
+  large = false,
+}: {
+  profile: Profile;
+  /** Where the page is the main thing on screen, not a side column. */
+  large?: boolean;
+}) {
   const content = resumeContent(profile);
   const frame = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
@@ -97,7 +104,7 @@ export const ResumePreview = memo(function ResumePreview({ profile }: { profile:
   }, [measure]);
 
   return (
-    <div ref={frame} className="mx-auto flex w-full max-w-[372px] flex-col gap-4">
+    <div ref={frame} className={`mx-auto flex w-full flex-col gap-4 ${large ? "max-w-[680px]" : "max-w-[372px]"}`}>
       {Array.from({ length: pages }, (_, page) => (
         <div
           key={page}

@@ -42,11 +42,17 @@ test("sits beside the editor from 900px, and behind a switch below", async ({
     await expect(preview(page)).toBeVisible();
     const editor = await fullName(page).boundingBox();
     const sheet = await sheets(page).first().boundingBox();
-    expect(sheet!.x).toBeGreaterThan(editor!.x + editor!.width);
+    expect(sheet!.x + sheet!.width).toBeLessThan(editor!.x);
+    // The resume is the largest thing on screen, and large enough to read.
+    expect(sheet!.width).toBeGreaterThan(editor!.width);
+    expect(sheet!.width).toBeGreaterThan(550);
+
+    // Reachable by keyboard, to scroll a page taller than the screen.
+    await expect(preview(page).getByRole("group", { name: "Pages" })).toHaveAttribute("tabindex", "0");
 
     // Sticky: still on screen after scrolling to the end of the editor.
-    await page.getByRole("link", { name: "Add a job" }).scrollIntoViewIfNeeded();
-    await expect(sheets(page).first()).toBeInViewport({ ratio: 0.9 });
+    await page.getByRole("button", { name: "Add language" }).scrollIntoViewIfNeeded();
+    await expect(sheets(page).first()).toBeInViewport({ ratio: 0.5 });
   } else {
     await expect(preview(page)).toBeHidden();
     await switcher.click();

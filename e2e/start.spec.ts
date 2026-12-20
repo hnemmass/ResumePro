@@ -36,7 +36,8 @@ test("asks a new person for one thing, then shows the filled form", async ({ pag
 
   await expect(fullName(page)).toHaveValue("Alex Imported");
   await expect(heading(page)).toHaveText("Your profile");
-  await expect(steps(page)).toHaveCount(0);
+  // The bar stays, and now holds the way on.
+  await expect(steps(page).getByRole("link", { name: "Add a job" })).toBeVisible();
   // The only record of what was left out must survive the change of view.
   await expect(card(page)).toContainText("Volunteering: food bank");
 });

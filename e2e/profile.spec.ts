@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { expectNoSidewaysScroll, newEmail, signIn, giveOwnAddress } from "./helpers";
+import { expectNoSidewaysScroll, newEmail, openSections, signIn, giveOwnAddress } from "./helpers";
 
 giveOwnAddress();
 
@@ -29,6 +29,8 @@ test("keeps everything typed after a reload", async ({ page }) => {
   await expectNoSidewaysScroll(page);
 
   await page.reload();
+
+  await openSections(page);
 
   await expect(fullName(page)).toHaveValue("Sam Rivera");
   await expect(page.getByLabel("Email", { exact: true })).toHaveValue("sam@example.test");
@@ -101,6 +103,7 @@ test("reorders jobs and bullets", async ({ page }) => {
   await page.getByRole("button", { name: "Move Second up" }).click();
   await expect(saveStatus(page)).toHaveText("Saved");
   await page.reload();
+  await openSections(page);
 
   const first = page.getByRole("group", { name: "Job 1" });
   await expect(first).toContainText("Second");
@@ -120,6 +123,7 @@ test("saves what was typed just before leaving the screen", async ({ page }) => 
     await expect(page).toHaveURL(/\/applications$/, { timeout: 2_000 });
   }).toPass();
   await page.getByRole("link", { name: "Profile" }).click();
+  await openSections(page);
 
   await expect(fullName(page)).toHaveValue("Sam Rivera");
 });
@@ -140,6 +144,7 @@ test("keeps the text when saving fails, and saves on retry", async ({ page }) =>
 
   await expect(saveStatus(page)).toHaveText("Saved");
   await page.reload();
+  await openSections(page);
   await expect(fullName(page)).toHaveValue("Sam Rivera");
 });
 
@@ -152,12 +157,14 @@ test("does not overwrite what another tab saved", async ({ page, context }) => {
   await expect(saveStatus(page)).toHaveText("Saved");
   // Nothing is saved yet, so this tab starts at the upload screen.
   await other.getByRole("button", { name: "I don't have a PDF, I'll type it" }).click();
+  await openSections(other);
   await fullName(other).fill("From the second tab");
 
   await expect(other.getByRole("main").getByRole("alert")).toContainText(
     "changed somewhere else",
   );
   await page.reload();
+  await openSections(page);
   await expect(fullName(page)).toHaveValue("From the first tab");
 });
 
@@ -210,6 +217,7 @@ test("keeps a saved date when its year is left unfinished", async ({ page }) => 
   await page.getByRole("button", { name: "Done" }).click();
   await expect(saveStatus(page)).toHaveText("Saved");
   await page.reload();
+  await openSections(page);
   await page.getByRole("button", { name: "Edit Coordinator" }).click();
 
   await expect(page.getByLabel("Start year")).toHaveValue("2021");

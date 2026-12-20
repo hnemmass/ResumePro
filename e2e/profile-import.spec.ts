@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
+import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn, openSections } from "./helpers";
 
 giveOwnAddress();
 
@@ -112,6 +112,7 @@ test("does not send the file when the profile cannot be saved", async ({ page, c
   await expect(saveStatus(page)).toHaveText("Saved");
   const other = await context.newPage();
   await other.goto("/profile");
+  await openSections(other);
   await fullName(other).fill("From the other tab");
   await expect(saveStatus(other)).toHaveText("Saved");
   let sent = 0;

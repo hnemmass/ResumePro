@@ -77,7 +77,7 @@
     /* Keeps a focused field clear of the profile's sticky status. */
     scroll-padding-top: 8rem;
     /* And clear of the step bar at the foot. */
-    scroll-padding-bottom: 5rem;
+    scroll-padding-bottom: 7rem;
   }
 }
 

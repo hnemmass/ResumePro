@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { extractText } from "unpdf";
 import { paidEmail, tailorEmail } from "../playwright.config";
-import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn } from "./helpers";
+import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signIn, openSections } from "./helpers";
 
 giveOwnAddress();
 
@@ -250,6 +250,7 @@ test("edits everything on the tailored resume and keeps it apart from the profil
   await expectPreview(page, edited);
 
   await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await openSections(page);
   const profileJob = page.getByRole("group", { name: "Job 1" });
   await profileJob.getByRole("button", { name: "Edit Coordinator" }).click();
   await expect(profileJob.getByRole("textbox", { name: "Bullet 1" })).toHaveValue("Ran weekly releases.");

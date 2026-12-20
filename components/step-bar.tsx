@@ -1,14 +1,19 @@
+import type { ReactNode } from "react";
+
 const STEPS = ["Profile", "Job", "Review", "Export"] as const;
 
 export type Step = (typeof STEPS)[number];
 
-/** Where the person is on the way to a PDF. Stays at the foot of the screen. */
-export function StepBar({ current }: { current: Step }) {
+/**
+ * Where the person is on the way to a PDF, with the one button that goes on.
+ * Stays at the foot of the screen.
+ */
+export function StepBar({ current, children }: { current: Step; children?: ReactNode }) {
   const now = STEPS.indexOf(current);
 
   return (
-    <nav aria-label="Steps" className="sticky bottom-0 border-t bg-card px-4 py-3 split:px-6">
-      <ol className="flex gap-1 split:gap-6">
+    <nav aria-label="Steps" className="sticky bottom-0 z-20 flex flex-wrap items-center gap-x-6 gap-y-2 border-t bg-card px-4 py-3 split:px-6">
+      <ol className="mr-auto flex w-full gap-1 split:w-auto split:gap-6">
         {STEPS.map((step, index) => (
           <li
             key={step}
@@ -23,6 +28,7 @@ export function StepBar({ current }: { current: Step }) {
           </li>
         ))}
       </ol>
+      {children}
     </nav>
   );
 }
