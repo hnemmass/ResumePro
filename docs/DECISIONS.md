@@ -2,6 +2,22 @@
 
 Final decisions. Newest first.
 
+## 2026-12-20: Review screen
+
+- Analysis and Review are one screen at `/jobs/[id]`; the old `/jobs/[id]/review` address
+  redirects there. The step bar's button reads "Next change (N left)" until every change is
+  decided, then "Continue to export". "Skip to export" stays as a quiet link, since
+  undecided changes are simply left out of the PDF.
+- **Add to profile** (Hamza's request): a requirement the analysis marks missing or unclear
+  can be added to the profile from Review, as a skill. The skill field starts with the
+  requirement's words and the person edits it before adding, so nothing goes into the
+  profile that they didn't type or confirm. The requirement then counts as met by that
+  skill. Tailoring itself still never changes the profile.
+- "Write new suggestions" asks first ("Keep this version" or "Replace it"), so choices and
+  edits are never replaced without a warning.
+- From 2026-12-20 Claude plans, builds and merges each redesign PR once CI passes, without
+  asking first. It still asks before anything that costs money or that only Hamza can do.
+
 ## 2026-12-17: Phase 4 plan approved
 
 - **Everything** on a tailored resume can be edited, not only the lines the AI rewrote. Edits

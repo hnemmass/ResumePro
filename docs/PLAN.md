@@ -304,6 +304,10 @@ The screens work but look plain, and the flow feels complicated. This is done be
 | 5. Plan and build, one screen per PR | `/plan`, `tdd-workflow`, `react-patterns`, `motion-patterns`, `make-interfaces-feel-better` | Tests pass and the flow matches the mockups |
 | 6. Check each PR | `/code-review`, `react-reviewer`, `a11y-architect`, `e2e-runner`, `seo` (landing page), `verification-loop` | WCAG 2.2 AA, and verification-loop passes |
 
+**Step 5 progress** (one screen per PR): landing (#29), Start and its wait (#30), the marked
+sample resume (#31), profile (#32), Job (#33) and Review with Add to profile are built. Still
+to build: the change marks on the page, Export, Applications and Account.
+
 **Why this order:** the costly part, the Claude calls in phase 3, gets measured before you set the final price in phase 5. Phase 6 then tests the price on real people before you spend anything on marketing.
 
 ## Sources

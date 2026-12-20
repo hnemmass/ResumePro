@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   acceptAllAction,
   decideChangeAction,
@@ -9,6 +17,7 @@ import {
 } from "@/app/jobs/[id]/review/actions";
 import { PreviewSplit } from "@/components/preview-split";
 import { SaveProblem } from "@/components/save-problem";
+import { StepBar } from "@/components/step-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { setCloseWarning } from "@/lib/profile/close-warning";
@@ -20,7 +29,10 @@ import type { ReviewedChange } from "@/lib/tailoring/review";
 import { shownScore, type ScoredChange } from "@/lib/tailoring/score";
 import { ChangeList } from "./change-list";
 import { EditResume } from "./edit-resume";
-import { ShownScore } from "./shown-score";
+import type { ShownRequirement } from "@/lib/job/summary";
+import { MatchSummary } from "./match-summary";
+import { ReplaceDialog } from "./replace-dialog";
+import { TailorProgress, useTailor } from "./use-tailor";
 import { useResumeEdits } from "./use-resume-edits";
 
 export type Decision = Decided["decision"];
@@ -40,7 +52,15 @@ type Props = {
   requirements: Requirement[] | null;
   shownIds: string[];
   reviewed: ReviewedChange[];
+  /** The analysis against the profile as it is now; null if it can't be read. */
+  summary: ShownRequirement[] | null;
+  canTailor: boolean;
+  /** The quiet "Analyse again". */
+  analyzeAgain: ReactNode;
 };
+
+/** Each change's place in the page, for "Next change". */
+const changeAnchor = (id: string) => `change-${id}`;
 
 const UNREACHED = "We couldn't reach the server. Try again.";
 
@@ -83,6 +103,9 @@ export function ReviewScreen({
   reviewed,
   requirements,
   shownIds,
+  summary,
+  canTailor,
+  analyzeAgain,
 }: Props) {
   const hydrated = useHydrated();
   const [decisions, setDecisions] = useState(() => decisionsOf(changes));
@@ -119,6 +142,9 @@ export function ReviewScreen({
   }, [warningKey]);
 
   const [editing, setEditing] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const tailoring = useTailor(jobId, ownerId);
+  const replaceDialog = useRef<HTMLDialogElement>(null);
   const baseFor = useCallback(
     (edits: Edits) =>
       applyChanges(
@@ -225,119 +251,196 @@ export function ReviewScreen({
 
   const count = (decision: Decision) =>
     changes.filter(({ id }) => decisions[id] === decision).length;
+  const left = changes.filter(({ id }) => decisions[id] === "PENDING");
+  const stored = !unsaved && (editSave.status === "idle" || editSave.status === "saved");
+
+  /** Brings the next undecided change into view, in the list order. */
+  function nextChange() {
+    const next = reviewed.find(({ id }) => decisions[id] === "PENDING");
+    if (!next) return;
+    setEditing(false);
+    setPreviewing(false);
+    // Shown on the next frame, once the list is no longer hidden.
+    requestAnimationFrame(() => {
+      const item = document.getElementById(changeAnchor(next.id));
+      item?.scrollIntoView({ block: "center" });
+      item?.focus({ preventScroll: true });
+    });
+  }
+
+  const exportWaits = failures.length > 0
+    ? "A choice isn’t saved. See the changes."
+    : "Available once everything is saved.";
 
   return (
-    <PreviewSplit workLabel="Review" profile={preview}>
-      <h1 className="wrap-anywhere text-title font-semibold">{jobName}</h1>
-      <Link className="inline-flex min-h-11 items-center self-start underline" href={`/jobs/${jobId}`}>
-        Back to the analysis
-      </Link>
-      <div className="flex gap-2">
-        {[
-          { label: "Changes", edit: false },
-          { label: "Edit resume", edit: true },
-        ].map(({ label, edit }) => (
+    <>
+      <PreviewSplit
+        workLabel="Review"
+        profile={preview}
+        previewing={previewing}
+        onPreviewingChange={setPreviewing}
+      >
+        <h1 className="wrap-anywhere text-title font-semibold">{jobName}</h1>
+        <TailorProgress tailoring={tailoring} />
+        {summary ? (
+          <MatchSummary
+            jobId={jobId}
+            ownerId={ownerId}
+            requirements={summary}
+            score={
+              score === null
+                ? {
+                    kind: "missing",
+                    note:
+                      requirements === null
+                        ? "This version was written before scores. Write new suggestions to see one."
+                        : "No score for this version. Analyse the job again, then write new suggestions.",
+                  }
+                : { kind: "shown", value: score }
+            }
+            afterAdding="Write new suggestions to use it in this resume."
+          >
+            {analyzeAgain}
+          </MatchSummary>
+        ) : null}
+        <SaveProblem save={editSave} onRetry={retry} />
+        {/* Hidden, not removed, so half-typed fields survive the switch. */}
+        <div className={editing ? "flex flex-col gap-4" : "hidden"}>
           <Button
-            key={label}
             type="button"
-            variant="outline"
-            className="min-h-11 aria-pressed:bg-accent"
-            aria-pressed={editing === edit}
+            variant="link"
+            className="min-h-11 self-start px-0 text-foreground underline"
             disabled={!hydrated}
-            onClick={() => setEditing(edit)}
+            onClick={() => setEditing(false)}
           >
-            {label}
+            Back to the changes
           </Button>
-        ))}
-      </div>
-      {/* Seen from either view: edits can lower the score too. */}
-      <ShownScore requirements={requirements?.length ?? null} score={score} />
-      <SaveProblem save={editSave} onRetry={retry} />
-      {/* Offered once all is stored, or the next screen could show less. */}
-      {!unsaved && (editSave.status === "idle" || editSave.status === "saved") ? (
-        <Link
-          className={buttonVariants({ className: "min-h-11 self-start" })}
-          href={`/jobs/${jobId}/export`}
-        >
-          Continue to export
-        </Link>
-      ) : (
-        <div className="flex flex-col items-start gap-1">
-          <Button
-            type="button"
-            className="min-h-11"
-            disabled
-            // Reachable, so that the reason is heard too.
-            focusableWhenDisabled
-            aria-describedby="export-waits"
-          >
-            Continue to export
-          </Button>
-          {/* Said here, as what failed may be in the view that is hidden. */}
-          <p id="export-waits" className="text-sm text-muted-foreground">
-            {failures.length > 0
-              ? "A choice isn’t saved. See Changes."
-              : "Available once everything is saved."}
-          </p>
+          <EditResume
+            key={revision}
+            profile={shown}
+            onChange={change}
+            save={editSave}
+            warnings={warnings}
+            ready={hydrated}
+          />
         </div>
-      )}
-      {/* Hidden, not removed, so half-typed fields survive the switch. */}
-      <div className={editing ? "" : "hidden"}>
-        <EditResume
-          key={revision}
-          profile={shown}
-          onChange={change}
-          save={editSave}
-          warnings={warnings}
-          ready={hydrated}
-        />
-      </div>
-      <div className={`flex-col gap-4 ${editing ? "hidden" : "flex"}`}>
-        {changes.length > 0 ? (
-          <div className="flex flex-col items-start gap-2">
-            <p ref={status} role="status" tabIndex={-1} className="text-sm">
-              {count("ACCEPTED")} accepted, {count("REJECTED")} rejected,{" "}
-              {count("PENDING")} not decided.
-              {saving ? " Saving…" : failures.length > 0 ? " Not all saved." : null}
-            </p>
+        <div className={`flex-col gap-4 ${editing ? "hidden" : "flex"}`}>
+          {changes.length > 0 ? (
+            <div className="flex flex-col items-start gap-2">
+              <p ref={status} role="status" tabIndex={-1} className="text-sm">
+                {count("ACCEPTED")} accepted, {count("REJECTED")} rejected,{" "}
+                {count("PENDING")} not decided.
+                {saving ? " Saving…" : failures.length > 0 ? " Not all saved." : null}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                // Waits for what is unsaved, or it could accept a change just rejected.
+                disabled={!hydrated || unsaved || open.length === 0}
+                focusableWhenDisabled={hydrated}
+                onClick={acceptAll}
+              >
+                Accept all unflagged
+              </Button>
+            </div>
+          ) : null}
+          {failures.length > 0 ? (
+            <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
+              <p role="alert" className="text-sm">
+                {failures.length === 1
+                  ? "1 choice isn’t saved."
+                  : `${failures.length} choices aren’t saved.`}{" "}
+                {errors[failures[0]]}
+              </p>
+              <Button type="button" variant="outline" className="min-h-11" onClick={saveAllAgain}>
+                Save all again
+              </Button>
+            </div>
+          ) : null}
+          <ChangeList
+            changes={reviewed}
+            decisions={decisions}
+            errors={errors}
+            overridden={overridden}
+            ready={hydrated}
+            onDecide={decide}
+            anchor={changeAnchor}
+          />
+          <div className="flex flex-wrap gap-x-6">
             <Button
               type="button"
-              variant="outline"
-              className="min-h-11"
-              // Waits for what is unsaved, or it could accept a change just rejected.
-              disabled={!hydrated || unsaved || open.length === 0}
-              focusableWhenDisabled={hydrated}
-              onClick={acceptAll}
+              variant="link"
+              className="min-h-11 px-0 text-foreground underline"
+              disabled={!hydrated}
+              onClick={() => setEditing(true)}
             >
-              Accept all
+              Edit the whole resume
             </Button>
-            <p className="text-sm text-muted-foreground">
-              Changes marked “Check this” are only accepted one at a time.
+            {canTailor ? (
+              <Button
+                type="button"
+                variant="link"
+                className="min-h-11 px-0 text-foreground underline"
+                disabled={!hydrated || tailoring.writing}
+                onClick={() => replaceDialog.current?.showModal()}
+              >
+                Write new suggestions
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </PreviewSplit>
+      <ReplaceDialog
+        ref={replaceDialog}
+        onReplace={() => {
+          setCloseWarning(warningKey, false);
+          tailoring.tailor();
+        }}
+      />
+      <StepBar current="Review">
+        {left.length > 0 ? (
+          <>
+            {stored ? (
+              <Link className="inline-flex min-h-11 items-center underline" href={`/jobs/${jobId}/export`}>
+                Skip to export
+              </Link>
+            ) : null}
+            <Button
+              type="button"
+              className="w-full split:w-auto"
+              disabled={!hydrated}
+              onClick={nextChange}
+            >
+              Next change ({left.length} left)
+            </Button>
+          </>
+        ) : stored ? (
+          <Link
+            data-slot="button"
+            className={buttonVariants({ className: "w-full split:w-auto" })}
+            href={`/jobs/${jobId}/export`}
+          >
+            Continue to export
+          </Link>
+        ) : (
+          <div className="flex w-full flex-col items-stretch gap-1 split:w-auto split:items-end">
+            <Button
+              type="button"
+              className="w-full split:w-auto"
+              disabled
+              // Reachable, so that the reason is heard too.
+              focusableWhenDisabled
+              aria-describedby="export-waits"
+            >
+              Continue to export
+            </Button>
+            <p id="export-waits" className="text-sm text-muted-foreground">
+              {exportWaits}
             </p>
           </div>
-        ) : null}
-        {failures.length > 0 ? (
-          <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
-            <p role="alert" className="text-sm">
-              {failures.length === 1
-                ? "1 choice isn’t saved."
-                : `${failures.length} choices aren’t saved.`}{" "}
-              {errors[failures[0]]}
-            </p>
-            <Button type="button" variant="outline" className="min-h-11" onClick={saveAllAgain}>
-              Save all again
-            </Button>
-          </div>
-        ) : null}
-        <ChangeList
-          changes={reviewed}
-          decisions={decisions}
-          errors={errors}
-          overridden={overridden}
-          ready={hydrated}
-          onDecide={decide}
-        />
-      </div>
-    </PreviewSplit>
+        )}
+      </StepBar>
+    </>
   );
 }

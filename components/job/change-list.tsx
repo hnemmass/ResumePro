@@ -20,6 +20,10 @@ const CHOICES = [
 
 type ChangeProps = {
   change: ReviewedChange;
+  /** Its place in the list, shown as the change's number. */
+  number: number;
+  /** The element id "Next change" moves to. */
+  anchorId: string;
   decision: Decision;
   /** Why the choice on screen is not saved. */
   error: string | undefined;
@@ -30,7 +34,16 @@ type ChangeProps = {
 };
 
 /** Every word here is plain text: a model wrote it, so nothing is linked. */
-function Change({ change, decision, error, ready, edited, onDecide }: ChangeProps) {
+function Change({
+  change,
+  number,
+  anchorId,
+  decision,
+  error,
+  ready,
+  edited,
+  onDecide,
+}: ChangeProps) {
   const id = useId();
   const { kind, heading, before, after, reason, sources, leftOut, flag } = change;
   const { highlights } = change;
@@ -38,10 +51,15 @@ function Change({ change, decision, error, ready, edited, onDecide }: ChangeProp
 
   return (
     <li
+      id={anchorId}
+      tabIndex={-1}
       aria-labelledby={id}
-      className={`flex flex-col gap-2 rounded-lg border bg-card p-4 ${flag ? "border-l-4 border-l-foreground" : ""}`}
+      className={`flex scroll-mt-4 flex-col gap-2 border-t py-4 outline-none focus:ring-3 focus:ring-ring/50 ${flag ? "border-l-4 border-l-foreground pl-3" : ""}`}
     >
-      <h3 id={id} className="wrap-anywhere text-sm font-semibold">
+      <h3 id={id} className="flex items-baseline gap-2 wrap-anywhere text-sm font-semibold">
+        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-foreground text-xs tabular-nums">
+          {number}
+        </span>
         {heading}
       </h3>
       {flag ? (
@@ -131,12 +149,20 @@ function Change({ change, decision, error, ready, edited, onDecide }: ChangeProp
 
 type ListProps = Pick<ChangeProps, "ready" | "onDecide"> & {
   changes: ReviewedChange[];
+  anchor: (id: string) => string;
   decisions: Record<string, Decision>;
   errors: Record<string, string>;
   overridden: Set<string>;
 };
 
-export function ChangeList({ changes, decisions, errors, overridden, ...rest }: ListProps) {
+export function ChangeList({
+  changes,
+  anchor,
+  decisions,
+  errors,
+  overridden,
+  ...rest
+}: ListProps) {
   const id = useId();
 
   return (
@@ -149,21 +175,23 @@ export function ChangeList({ changes, decisions, errors, overridden, ...rest }: 
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Written by AI. Check every change before you use it. Your profile
-            isn&apos;t changed.
+            Written by AI. Check every change before you use it. Tailoring
+            doesn&apos;t change your profile.
           </p>
-          <ul className="flex flex-col gap-2">
-            {changes.map((change) => (
+          <ol className="flex flex-col border-b">
+            {changes.map((change, index) => (
               <Change
                 key={change.id}
                 change={change}
+                number={index + 1}
+                anchorId={anchor(change.id)}
                 decision={decisions[change.id]}
                 error={errors[change.id]}
                 edited={overridden.has(change.id)}
                 {...rest}
               />
             ))}
-          </ul>
+          </ol>
         </>
       )}
     </section>

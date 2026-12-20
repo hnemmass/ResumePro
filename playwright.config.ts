@@ -10,7 +10,17 @@ export const SERVER_LOG = ".e2e/server.log";
 export const tailorEmail = (project: string) => `tailor-${project}@example.test`;
 const PROJECTS = ["desktop", "mobile"];
 /** Listed too, so not held to the one free analysis, for tests that need two. */
-const PAID_TESTS = ["again", "message", "unsaved", "tabs", "edits", "unchanged", "export"] as const;
+const PAID_TESTS = [
+  "again",
+  "message",
+  "unsaved",
+  "tabs",
+  "edits",
+  "unchanged",
+  "export",
+  "next",
+  "replace",
+] as const;
 export const paidEmail = (project: string, test: (typeof PAID_TESTS)[number]) =>
   `paid-${test}-${project}@example.test`;
 

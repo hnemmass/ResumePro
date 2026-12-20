@@ -7,24 +7,42 @@ import { useHydrated } from "@/components/use-hydrated";
 import type { Profile } from "@/lib/profile/schema";
 
 type Props = {
-  /** Names the left side on the switch below 900px. */
+  /** Names the work side on the switch below 900px. */
   workLabel: string;
   profile: Profile;
   children: ReactNode;
+  /** Set by a screen that has to bring its work side back into view. */
+  previewing?: boolean;
+  onPreviewingChange?: (previewing: boolean) => void;
 };
 
-/** Work on the left, the resume on the right; one at a time below 900px. */
-export function PreviewSplit({ workLabel, profile, children }: Props) {
+/**
+ * The page large on the left, the work beside it, like notes in a margin.
+ * One at a time below 900px.
+ */
+export function PreviewSplit({
+  workLabel,
+  profile,
+  children,
+  previewing: controlled,
+  onPreviewingChange,
+}: Props) {
   const hydrated = useHydrated();
-  const [previewing, setPreviewing] = useState(false);
+  const [own, setOwn] = useState(false);
+  const previewing = controlled ?? own;
+  const setPreviewing = (value: boolean) => {
+    setOwn(value);
+    onPreviewingChange?.(value);
+  };
   const views = [
     { label: workLabel, preview: false },
     { label: "Preview", preview: true },
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] split:grid split:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-      <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:px-6">
+    <main className="mx-auto w-full max-w-[1200px] flex-1 split:grid split:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] split:items-start">
+      {/* First in the page for the keyboard, and on the right from 900px. */}
+      <div className="flex min-w-0 flex-col gap-4 px-4 py-8 split:order-last split:px-6">
         <div className="flex gap-2 split:hidden">
           {views.map(({ label, preview }) => (
             <Button
@@ -47,10 +65,16 @@ export function PreviewSplit({ workLabel, profile, children }: Props) {
       </div>
       <aside
         aria-label="Resume preview"
-        className={`min-w-0 px-4 pb-8 split:border-l split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
+        className={`min-w-0 px-4 pb-8 split:self-stretch split:border-r split:px-6 split:py-8 ${previewing ? "" : "hidden split:block"}`}
       >
-        <div className="split:sticky split:top-4 split:max-h-[calc(100dvh-2rem)] split:overflow-y-auto">
-          <ResumePreview profile={profile} />
+        {/* Ends above the step bar. Focusable, so the keyboard can scroll it. */}
+        <div
+          role="group"
+          aria-label="Pages"
+          tabIndex={0}
+          className="split:sticky split:top-4 split:max-h-[calc(100dvh-7rem)] split:overflow-y-auto"
+        >
+          <ResumePreview profile={profile} large />
         </div>
       </aside>
     </main>

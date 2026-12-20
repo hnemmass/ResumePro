@@ -30,6 +30,7 @@ A returning user starts at Applications and goes straight to New job.
 
 - A change is pending until accepted or rejected. Pending changes are not exported.
 - "Accept all" skips flagged changes; each needs its own decision.
-- The base profile is never changed by tailoring.
+- The base profile is never changed by tailoring. From Review, the person can add a missing
+  requirement to it as a skill, in words they typed or confirmed.
 - At the fair-use cap (50 a month), Tailor is disabled and shows the reset date.
 - A free user has one analysis. After it, New job and Tailor say that the plan is needed.

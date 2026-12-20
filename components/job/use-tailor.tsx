@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useTransition } from "react";
 import type { TailorResponse } from "@/app/api/jobs/[id]/tailor/route";
-import { Button } from "@/components/ui/button";
-import { useHydrated } from "@/components/use-hydrated";
+import { EstimatedProgress } from "@/components/estimated-progress";
 import { OWNER_HEADER } from "@/lib/profile/import-request";
 
 type State =
@@ -17,11 +16,20 @@ type State =
 const UNREACHED =
   "We lost touch with the server. Reload the page in a few minutes before trying again.";
 
-type Props = { jobId: string; ownerId: string; again: boolean };
+/** Writing and the fact check together, as usually measured. */
+const USUAL_TAILOR_MS = 90_000;
 
-export function TailorButton({ jobId, ownerId, again }: Props) {
+const STAGES = [
+  { from: 0, text: "Sending your profile and the post" },
+  { from: 15, text: "Writing suggested changes" },
+  { from: 70, text: "Checking each change against your profile" },
+];
+
+export type Tailoring = ReturnType<typeof useTailor>;
+
+/** Asks for a new tailored version, then draws the page again with it. */
+export function useTailor(jobId: string, ownerId: string) {
   const router = useRouter();
-  const hydrated = useHydrated();
   const [state, setState] = useState<State>({ step: "idle" });
   // Pending until the refreshed page is on screen.
   const [refreshing, startRefresh] = useTransition();
@@ -30,23 +38,19 @@ export function TailorButton({ jobId, ownerId, again }: Props) {
   // Pages are kept alive: a result is old news once the screen has been left.
   useLayoutEffect(
     () => () =>
-      setState((current) =>
-        current.step === "writing" ? current : { step: "idle" },
-      ),
+      setState((current) => (current.step === "writing" ? current : { step: "idle" })),
     [],
   );
 
   async function tailor() {
     setState({ step: "writing" });
     try {
-      const response = await fetch(
-        `/api/jobs/${encodeURIComponent(jobId)}/tailor`,
-        { method: "POST", headers: { [OWNER_HEADER]: ownerId } },
-      );
+      const response = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/tailor`, {
+        method: "POST",
+        headers: { [OWNER_HEADER]: ownerId },
+      });
       const body = (await response.json()) as TailorResponse;
-      if (!body.success) {
-        return setState({ step: "failed", error: body.error });
-      }
+      if (!body.success) return setState({ step: "failed", error: body.error });
       startRefresh(() => {
         router.refresh();
         setState({ step: "done" });
@@ -56,31 +60,30 @@ export function TailorButton({ jobId, ownerId, again }: Props) {
     }
   }
 
+  return { state, writing, tailor: () => void tailor() };
+}
+
+/** The wait and its outcome, where the person is looking. */
+export function TailorProgress({ tailoring }: { tailoring: Tailoring }) {
+  const { state, writing } = tailoring;
+
   return (
-    <div className="flex flex-col items-start gap-2">
-      <Button
-        type="button"
-        // Reviewing is the main action once a version exists.
-        variant={again ? "outline" : "default"}
-        disabled={!hydrated || writing}
-        focusableWhenDisabled={writing}
-        onClick={() => void tailor()}
-      >
-        {again ? "Tailor again" : "Tailor my resume"}
-      </Button>
-      <p className="text-sm text-muted-foreground">
-        Your profile, without contact details, and this post are sent to
-        Anthropic.
-      </p>
+    <>
+      {writing ? (
+        <EstimatedProgress
+          label="Writing your changes"
+          expectedMs={USUAL_TAILOR_MS}
+          stages={STAGES}
+        />
+      ) : null}
       <p role="status" className="text-sm text-muted-foreground">
-        {writing ? "Writing your changes. This can take a few minutes." : null}
-        {state.step === "done" && !refreshing ? "Tailoring finished." : null}
+        {state.step === "done" && !writing ? "Tailoring finished." : null}
       </p>
       {state.step === "failed" ? (
         <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
           {state.error}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

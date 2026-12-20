@@ -1,19 +1,23 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { analyzeJob, type JobAnalysis } from "@/lib/ai/analysis";
 import { AiError, type AiFailure } from "@/lib/ai/client";
 import { getCurrentUser } from "@/lib/auth/require-user";
 import { FreeAnalysisUsedError } from "@/lib/db/free-analysis";
-import { createJob, getJob, saveAnalysis } from "@/lib/db/jobs";
-import { getProfile } from "@/lib/db/profile";
-import { jobAnalysisKey, withinLimit } from "@/lib/db/rate-limit";
+import { createJob, getJob, linkRequirement, saveAnalysis } from "@/lib/db/jobs";
+import { getProfile, saveProfile } from "@/lib/db/profile";
+import { jobAnalysisKey, profileSaveKey, withinLimit } from "@/lib/db/rate-limit";
 import { analysisAllowance } from "@/lib/job/allowance";
 import { FREE_ANALYSIS_USED } from "@/lib/job/free-text";
 import { clipName, readPost } from "@/lib/job/post";
+import { analysisSchema } from "@/lib/job/schema";
 import { log } from "@/lib/log";
+import { withSkill } from "@/lib/profile/add-skill";
 import { emptyProfile } from "@/lib/profile/empty";
+import { MAX_NAME, storable } from "@/lib/profile/schema";
 
 export type AnalyzeOutcome =
   | { status: "done"; jobId: string }
@@ -147,4 +151,72 @@ export async function reanalyzeJobAction(
     revalidatePath(`/jobs/${job.id}`);
     return { status: "done", jobId: job.id };
   });
+}
+
+export type AddOutcome =
+  | { status: "added"; name: string }
+  | { status: "failed"; error: string };
+
+const addSchema = z.object({
+  jobId: z.string().min(1).max(64),
+  requirementId: z.string().min(1).max(64),
+  name: storable.trim().min(1).max(MAX_NAME),
+});
+
+/**
+ * Adds a skill the owner typed or confirmed to their profile, from a
+ * requirement Review shows as missing. Nothing is added that they didn't see.
+ * Every argument comes from the browser, so none is trusted.
+ */
+export async function addRequirementAction(
+  jobId: unknown,
+  requirementId: unknown,
+  name: unknown,
+  ownerId: unknown,
+): Promise<AddOutcome> {
+  const fail = (error: string): AddOutcome => ({ status: "failed", error });
+  const user = await getCurrentUser();
+  if (!user) return fail("You're signed out. Sign in again in a new tab, then try again.");
+  if (ownerId !== user.id) {
+    return fail("You're signed in to a different account now. Reload the page and try again.");
+  }
+
+  const input = addSchema.safeParse({ jobId, requirementId, name });
+  if (!input.success) return fail("Type the skill to add, in 200 characters or fewer.");
+
+  try {
+    if (!(await withinLimit(profileSaveKey(user.id), MAX_TRIES_PER_MINUTE, 60_000))) {
+      return fail("Too many tries. Wait a minute, then try again.");
+    }
+    const job = await getJob(user.id, input.data.jobId);
+    const analysis = analysisSchema.safeParse(job?.analysis);
+    const claim = analysis.success
+      ? analysis.data.requirements.find(({ id }) => id === input.data.requirementId)
+      : undefined;
+    if (!job || !claim) return fail("That job no longer exists. Reload the page.");
+    if (claim.status === "met") return fail("Your profile already covers this.");
+
+    const stored = await getProfile(user.id);
+    const { profile, skillId } = withSkill(
+      stored?.data ?? emptyProfile(),
+      input.data.name,
+      randomUUID(),
+    );
+    if (profile !== stored?.data) {
+      const saved = await saveProfile(user.id, profile, stored?.updatedAt ?? null);
+      if (saved.status !== "saved") {
+        return fail("Your profile changed somewhere else. Reload the page, then try again.");
+      }
+    }
+    await linkRequirement(user.id, job.id, claim.id, skillId);
+
+    revalidatePath(`/jobs/${job.id}`);
+    revalidatePath("/profile");
+    return { status: "added", name: input.data.name };
+  } catch (error) {
+    // A database error message can quote the profile, so only its kind is logged.
+    const { name: errorName, code } = error as { name?: string; code?: string };
+    log.error("adding a requirement failed", { userId: user.id, errorName, code });
+    return fail("We couldn't add it to your profile. Try again.");
+  }
 }
