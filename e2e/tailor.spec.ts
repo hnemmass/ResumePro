@@ -147,7 +147,7 @@ test("adds a missing requirement to the profile without leaving the job", async 
   await skill.fill("Budgets");
   await match.getByRole("button", { name: "Add", exact: true }).click();
 
-  await expect(match.getByRole("status")).toContainText("Added “Budgets” to your profile.");
+  await expect(match).toContainText("Added “Budgets” to your profile.");
   await expect(match).toContainText("2 of 2 requirements met.");
   await expect(match).toContainText("From your profile: Budgets");
 

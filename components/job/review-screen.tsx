@@ -373,7 +373,10 @@ export function ReviewScreen({
           {changes.length > 0 ? (
             <div className="flex flex-col items-start gap-2">
               <p ref={status} role="status" tabIndex={-1} className="text-sm">
-                {arrived ? `${changes.length} ${changes.length === 1 ? "change" : "changes"} suggested. ` : null}
+                {/* Said as they arrive, until the first choice. */}
+                {arrived && count("PENDING") === changes.length
+                  ? `${changes.length} ${changes.length === 1 ? "change" : "changes"} suggested. `
+                  : null}
                 {count("ACCEPTED")} accepted, {count("REJECTED")} rejected,{" "}
                 {count("PENDING")} not decided.
                 {saving ? " Saving…" : failures.length > 0 ? " Not all saved." : null}
