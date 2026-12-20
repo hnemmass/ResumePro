@@ -261,7 +261,8 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
   // Offered once the choice is saved, with one change still undecided.
   await page.getByRole("link", { name: "Skip to export" }).click();
   await expect(page).toHaveURL(/\/export$/);
-  await expect(main(page)).toContainText("1 accepted, 0 rejected, 1 not decided.");
+  await expect(page.getByRole("heading", { name: "Your resume for Contoso" })).toBeVisible();
+  await expect(main(page)).toContainText("1 change accepted, 0 rejected.");
   await expect(main(page)).toContainText("The change you haven't decided on is left out.");
   await expectNoSidewaysScroll(page);
 
@@ -272,8 +273,9 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
 
   await page.unroute("**/api/resumes/*/pdf");
   const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
-  await expect(main(page)).toContainText("Your PDF has been downloaded.");
+  await expect(main(page)).toContainText("Your PDF has been downloaded. Did you send it?");
   await expect(main(page).getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add another job" })).toBeVisible();
 
   expect(file.suggestedFilename()).toMatch(/resume\.pdf$/);
   const bytes = new Uint8Array(await readFile(await file.path()));
@@ -282,11 +284,17 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
   expect(text).toContain("Ran weekly releases.");
   expect(text).not.toMatch(/Kept the calendar|for 40 people/);
 
-  await page.getByRole("link", { name: "Applications" }).click();
+  // Marking it as applied goes on to the list, with the status saved.
+  await page.getByRole("button", { name: "Mark as applied" }).click();
+  await expect(page).toHaveURL(/\/applications$/);
   const application = main(page).getByRole("listitem");
   await expect(application).toContainText("Resume downloaded");
 
   const status = application.getByRole("combobox", { name: /^Status of / });
+  await expect(status).toHaveValue("APPLIED");
+  const draftSaved = page.waitForResponse((response) => response.request().method() === "POST");
+  await status.selectOption("DRAFT");
+  await draftSaved;
   await expect(status).toHaveValue("DRAFT");
   // A save that fails keeps the choice on screen.
   await page.route("**/applications", (route) =>

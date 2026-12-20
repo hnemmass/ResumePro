@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
-import { DownloadPdf } from "@/components/job/download-pdf";
+import { ExportScreen } from "@/components/job/export-screen";
 import { PlaceholderRows } from "@/components/placeholder-rows";
-import { PreviewSplit } from "@/components/preview-split";
+import { StepBar } from "@/components/step-bar";
 import { requireUser } from "@/lib/auth/require-user";
 import { getJob } from "@/lib/db/jobs";
 import { getLatestTailoredResume } from "@/lib/db/resumes";
@@ -15,8 +14,9 @@ import { currentResume } from "@/lib/tailoring/current";
 export const metadata: Metadata = { title: "Export · ResumePro" };
 
 const LINKS = [
-  { href: "/profile", label: "Profile" },
   { href: "/applications", label: "Applications" },
+  { href: "/profile", label: "Profile" },
+  { href: "/account", label: "Account" },
 ] as const;
 
 /** What the PDF will and will not hold of the suggested changes. */
@@ -30,8 +30,8 @@ function Report({ decisions }: { decisions: string[] }) {
   return (
     <div>
       <p>
-        {count("ACCEPTED")} accepted, {count("REJECTED")} rejected, {pending} not
-        decided.
+        {count("ACCEPTED")} {count("ACCEPTED") === 1 ? "change" : "changes"} accepted,{" "}
+        {count("REJECTED")} rejected.
       </p>
       {pending > 0 ? (
         <p className="font-semibold">
@@ -63,21 +63,17 @@ async function Export({
   return (
     <>
       <AppBar email={user.email} links={LINKS} />
-      <PreviewSplit workLabel="Export" profile={resume}>
-        <h1 className="wrap-anywhere text-title font-semibold">{jobName(job)}</h1>
-        <Link
-          className="inline-flex min-h-11 items-center self-start underline"
-          href={`/jobs/${job.id}`}
-        >
-          Back to the review
-        </Link>
-        <Report decisions={decisions} />
-        {/* A changed resume starts over: the last download is not of it. */}
-        <DownloadPdf
-          key={`${tailored.id} ${JSON.stringify(resume)}`}
-          resumeId={tailored.id}
-        />
-      </PreviewSplit>
+      <ExportScreen
+        // A changed resume starts over: the last download is not of it.
+        key={`${tailored.id} ${JSON.stringify(resume)}`}
+        jobId={job.id}
+        resumeId={tailored.id}
+        ownerId={user.id}
+        heading={`Your resume for ${job.company || jobName(job)}`}
+        resume={resume}
+        report={<Report decisions={decisions} />}
+        draft={job.status === "DRAFT"}
+      />
     </>
   );
 }
@@ -88,7 +84,10 @@ export default function ExportPage({ params }: PageProps<"/jobs/[id]/export">) {
       fallback={
         <>
           <AppBar links={LINKS} />
-          <PlaceholderRows wide />
+          <div className="flex-1">
+            <PlaceholderRows wide />
+          </div>
+          <StepBar current="Export" />
         </>
       }
     >
