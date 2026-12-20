@@ -61,9 +61,9 @@ function JobList({ jobs, ownerId }: JobListProps) {
             >
               Continue review
             </Link>
-          ) : (
-            <StatusSelect jobId={job.id} name={jobName(job)} status={job.status} ownerId={ownerId} />
-          )}
+          ) : null}
+          {/* Kept beside it, so a job left half-reviewed can still be closed. */}
+          <StatusSelect jobId={job.id} name={jobName(job)} status={job.status} ownerId={ownerId} />
         </li>
       ))}
     </ul>

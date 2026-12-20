@@ -219,6 +219,7 @@ describe("analyzeJobAction", () => {
       "createdAt",
       "downloaded",
       "id",
+      "left",
       "status",
       "title",
     ]);

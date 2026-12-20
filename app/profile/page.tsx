@@ -36,7 +36,7 @@ export default function ProfilePage() {
     <Suspense
       fallback={
         <>
-          <AppBar links={SIGNED_IN_LINKS} />
+          <AppBar links={SIGNED_IN_LINKS} current="/profile" />
           <PlaceholderRows wide />
         </>
       }
