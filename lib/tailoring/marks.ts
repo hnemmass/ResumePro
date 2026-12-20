@@ -37,14 +37,18 @@ export function pageMarks(
     const pending = (decisions[change.id] ?? "PENDING") === "PENDING";
     const mark = { number: index + 1, changeId: change.id, pending };
 
+    // One mark a line: the first change on it, as the list reads.
+    const place = (id: string, value: PageMark) => {
+      if (!marks.has(id)) marks.set(id, value);
+    };
     if (change.kind === "REWRITE") {
-      marks.set(change.targetId, { ...mark, after: pending ? change.after : null });
+      place(change.targetId, { ...mark, after: pending ? change.after : null });
     } else if (change.kind === "ORDER_BULLETS") {
       const kept = new Set(change.sourceIds);
       const entry = entries.find(({ id }) => id === change.targetId);
       entry?.bullets
         .filter(({ id }) => !kept.has(id))
-        .forEach(({ id }) => marks.set(id, { ...mark, after: null }));
+        .forEach(({ id }) => place(id, { ...mark, after: null }));
     }
   });
   return marks;

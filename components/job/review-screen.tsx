@@ -209,9 +209,8 @@ export function ReviewScreen({
     changes: changes.map((item) => ({ ...item, decision: decisions[item.id] })),
     edits: checked,
   });
-  const overridden = useMemo(
-    () => new Set(changes.filter((item) => overrides(edits, item, snapshot)).map(({ id }) => id)),
-    [changes, edits, snapshot],
+  const overridden = new Set(
+    changes.filter((item) => overrides(edits, item, snapshot)).map(({ id }) => id),
   );
 
   /**
@@ -292,7 +291,8 @@ export function ReviewScreen({
   const stored = !unsaved && (editSave.status === "idle" || editSave.status === "saved");
 
   /** Brings one change into view, and its buttons into reach. */
-  function showChange(id: string) {
+  // Kept the same between renders, so the page is not drawn again for it.
+  const showChange = useCallback((id: string) => {
     setEditing(false);
     setPreviewing(false);
     // Shown on the next frame, once the list is no longer hidden.
@@ -301,7 +301,7 @@ export function ReviewScreen({
       item?.scrollIntoView({ block: "center" });
       item?.focus({ preventScroll: true });
     });
-  }
+  }, []);
 
   /** The next undecided change, after the one in focus. */
   function nextChange() {
@@ -313,9 +313,16 @@ export function ReviewScreen({
     if (next) showChange(next.id);
   }
 
+  // From the deferred edits, as the page is: typing stays quick in a long resume.
   const marks = useMemo(
-    () => pageMarks(changes, decisions, snapshot, overridden),
-    [changes, decisions, snapshot, overridden],
+    () =>
+      pageMarks(
+        changes,
+        decisions,
+        snapshot,
+        new Set(changes.filter((item) => overrides(checked, item, snapshot)).map(({ id }) => id)),
+      ),
+    [changes, decisions, snapshot, checked],
   );
 
   const exportWaits = failures.length > 0

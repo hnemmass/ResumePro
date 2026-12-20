@@ -44,6 +44,12 @@ describe("pageMarks", () => {
     expect(marks.has("b1")).toBe(false);
   });
 
+  test("keeps the first change's mark when two touch the same line", () => {
+    const drops = { ...order, sourceIds: ["b2"] };
+    const marks = pageMarks([rewrite, drops], {}, snapshot, new Set());
+    expect(marks.get("b1")).toMatchObject({ number: 1, changeId: "c1" });
+  });
+
   test("marks nothing for an order of skills, which prints as one line", () => {
     const skills = { id: "c4", kind: "ORDER_SKILLS" as const, targetId: "", after: "", sourceIds: [] };
     expect(pageMarks([skills], {}, snapshot, new Set()).size).toBe(0);
