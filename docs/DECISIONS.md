@@ -2,6 +2,18 @@
 
 Final decisions. Newest first.
 
+## 2026-12-20: more colour (Hamza's feedback on the live redesign)
+
+- Hamza found the site too plain ("looks vibe coded") and asked for colour. The palette now
+  adds state colours beside the accent: green for met or done, amber for what needs a look,
+  red for missing or failed, and a light green tint for bars and grouped panels
+  (`design/design-tokens.json`). This replaces "one ink colour, one accent" and "red only for
+  removed text". Colour still never stands alone: every state also has a word.
+- Each requirement under "What the post asks for" is its own card, coloured by its state.
+- The lines "Our estimate, not an employer's score" and "Estimated. It reaches 100% only
+  when the result is here" are removed at his request. The percentage still never shows
+  100% before the result arrives.
+
 ## 2026-12-20: Review screen
 
 - Analysis and Review are one screen at `/jobs/[id]`; the old `/jobs/[id]/review` address

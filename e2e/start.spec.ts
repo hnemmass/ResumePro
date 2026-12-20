@@ -97,7 +97,8 @@ test("shows an estimated percentage while reading, and can be cancelled", async 
   await expect.poll(async () => Number(await bar.getAttribute("value"))).toBeGreaterThan(0);
   expect(Number(await bar.getAttribute("value"))).toBeLessThan(100);
   await expect(card(page)).toContainText(/\d+%/);
-  await expect(card(page)).toContainText("Estimated.");
+  // Hamza asked for no "estimated" note under the number (2026-12-20).
+  await expect(card(page)).not.toContainText("Estimated");
   await expect(typeIt(page)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 

@@ -22,13 +22,14 @@ type AppBarProps = {
 
 export function AppBar({ email, links = [], current }: AppBarProps) {
   // Only visitors are offered sign-in, and signed-out screens pass no links.
-  const signedIn = links.length > 0 && links.every(({ href }) => href !== "/sign-in");
+  const signedIn =
+    links.length > 0 && links.every(({ href }) => href !== "/sign-in");
 
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-6 py-1 text-sm">
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b bg-card px-6 py-1 text-sm">
       <Link
         href={signedIn ? "/applications" : "/"}
-        className="mr-auto inline-flex min-h-11 items-center font-semibold"
+        className="mr-auto inline-flex min-h-11 items-center font-semibold text-primary"
       >
         ResumePro
       </Link>
@@ -41,7 +42,7 @@ export function AppBar({ email, links = [], current }: AppBarProps) {
             <Link
               key={link.href}
               aria-current={link.href === current ? "page" : undefined}
-              className="inline-flex min-h-11 items-center border-b-2 border-transparent underline aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:no-underline"
+              className="inline-flex min-h-11 items-center border-b-2 border-transparent underline aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:no-underline"
               href={link.href}
             >
               {link.label}

@@ -14,7 +14,7 @@ export function SaveProblem({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 border-l-4 border-foreground pl-3 text-sm"
+      className="flex flex-wrap items-center gap-3 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
     >
       <p>
         <strong>Not saved.</strong> {save.error}

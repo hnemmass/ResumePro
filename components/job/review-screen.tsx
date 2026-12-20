@@ -415,7 +415,7 @@ export function ReviewScreen({
             </div>
           ) : null}
           {failures.length > 0 ? (
-            <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
+            <div className="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-danger">
               <p role="alert" className="text-sm">
                 {failures.length === 1
                   ? "1 choice isn’t saved."

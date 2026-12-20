@@ -18,14 +18,17 @@ Flow and states: [`user-flow.md`](user-flow.md).
 | `ink`, `inkMuted` | The one ink colour, and its lighter tint for secondary text |
 | `line` | Decorative dividers only |
 | `controlBorder` | Borders of inputs and secondary buttons (3:1 or better) |
-| `accent`, `accentSoft` | The one main button per screen, and accepted changes |
-| `removedText`, `removedBg` | Removed text only, always with a strikethrough |
+| `accent`, `accentSoft` | The one main button per screen, the current step and page, change numbers |
+| `removedText`, `removedBg` | Removed text, always with a strikethrough |
+| `success`, `successSoft` | Met requirements, accepted changes, a downloaded resume |
+| `warning`, `warningSoft` | What needs a look: unclear requirements, "Check this" flags, changes left to review, empty sections |
+| `danger`, `dangerSoft` | Missing requirements and errors |
+| `tint` | The step bar and the match summary panel |
 
-Every text pair above is at least 6:1. Colour is never the only signal: removed text is
-struck through, added text is underlined, and flags carry a text label.
-
-Red is reserved for removed text, so warnings and errors use ink, a heavy left border and
-a label such as "Check this". Delete actions rely on wording and a confirmation step.
+Every text pair above is at least 5.5:1 (checked 2026-12-20). Colour is never the only
+signal: removed text is struck through, added text is underlined, and every state carries a
+word ("Met", "Missing", "Check this"). States are shown as tinted cards with a solid label,
+not as coloured side stripes. Added on 2026-12-20 at Hamza's request for more colour.
 
 ## Type, space, shape
 

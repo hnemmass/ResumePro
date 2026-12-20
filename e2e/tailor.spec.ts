@@ -176,6 +176,7 @@ test("adds a missing requirement to the profile without leaving the job", async 
   await openAnalysedJob(page, newEmail());
   const match = page.getByRole("region", { name: "Match" });
   await expect(match).toContainText("1 of 2 requirements met. Missing: Budget tracking.");
+  await expect(match).not.toContainText("estimate");
 
   await match.getByRole("button", { name: "Add to profile" }).click();
   const skill = match.getByRole("textbox", { name: "Skill to add to your profile" });

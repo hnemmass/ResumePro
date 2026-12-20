@@ -1,16 +1,43 @@
 "use client";
 
+import { ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { addRequirementAction } from "@/app/jobs/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useHydrated } from "@/components/use-hydrated";
 import { matchPercentage } from "@/lib/job/match";
-import { summarizeRequirements, type ShownRequirement } from "@/lib/job/summary";
+import {
+  summarizeRequirements,
+  type ShownRequirement,
+} from "@/lib/job/summary";
 
 const STATUS = { met: "Met", missing: "Missing", unclear: "Unclear" };
+
+/** Colour beside the word, never instead of it. */
+const TONE = {
+  met: { edge: "border-success/30 bg-success-soft/60", pill: "bg-success text-white" },
+  unclear: { edge: "border-warning/30 bg-warning-soft/70", pill: "bg-warning text-white" },
+  missing: { edge: "border-danger/30 bg-danger-soft/70", pill: "bg-danger text-white" },
+} as const;
+
+const LEVEL = {
+  high: { text: "text-success", bar: "bg-success" },
+  middle: { text: "text-warning", bar: "bg-warning" },
+  low: { text: "text-danger", bar: "bg-danger" },
+} as const;
+
+const level = (percent: number) =>
+  percent >= 70 ? "high" : percent >= 40 ? "middle" : "low";
 const IMPORTANCE = { must: "must have", nice: "nice to have" };
 
 type Score =
@@ -88,7 +115,12 @@ function AddToProfile({
         setError(null);
         startAdding(async () => {
           try {
-            const result = await addRequirementAction(jobId, claim.id, name, ownerId);
+            const result = await addRequirementAction(
+              jobId,
+              claim.id,
+              name,
+              ownerId,
+            );
             if (result.status === "failed") return setError(result.error);
             onAdded(result.name);
             router.refresh();
@@ -112,7 +144,11 @@ function AddToProfile({
         onChange={(event) => setName(event.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" className="min-h-11" disabled={adding || !name.trim()}>
+        <Button
+          type="submit"
+          className="min-h-11"
+          disabled={adding || !name.trim()}
+        >
           {adding ? "Adding" : "Add"}
         </Button>
         <Button
@@ -129,7 +165,10 @@ function AddToProfile({
         </Button>
       </div>
       {error ? (
-        <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
+        <p
+          role="alert"
+          className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
+        >
           {error}
         </p>
       ) : null}
@@ -159,48 +198,96 @@ export function MatchSummary({
     requestAnimationFrame(() => added.current?.focus());
   }
 
+  const value =
+    score.kind === "shown" ? score.value : score.kind === "none" ? match : null;
+
   return (
-    <section aria-label="Match" className="flex flex-col gap-2">
-      {score.kind === "shown" ? (
-        <p aria-live="polite" aria-atomic="true" className="text-title font-bold">
-          Shown clearly: {score.value}%
-        </p>
-      ) : score.kind === "none" && match !== null ? (
-        <p className="text-title font-bold">{match}% match</p>
+    <section
+      aria-label="Match"
+      className="flex flex-col gap-3 rounded-lg bg-tint p-4"
+    >
+      {value !== null ? (
+        <div className="flex flex-col gap-2">
+          <p
+            aria-live={score.kind === "shown" ? "polite" : undefined}
+            aria-atomic={score.kind === "shown" ? true : undefined}
+            className={`text-title font-bold tabular-nums ${LEVEL[level(value)].text}`}
+          >
+            {score.kind === "shown"
+              ? `Shown clearly: ${value}%`
+              : `${value}% match`}
+          </p>
+          {/* Drawn only: the number above says it. */}
+          <div
+            aria-hidden
+            className="h-2 w-full overflow-hidden rounded-full bg-card"
+          >
+            <div
+              className={`h-full rounded-full ${LEVEL[level(value)].bar}`}
+              style={{ width: `${value}%` }}
+            />
+          </div>
+        </div>
       ) : null}
       {score.kind === "missing" ? (
         <p className="text-sm text-muted-foreground">{score.note}</p>
-      ) : (
+      ) : score.kind === "shown" ? (
         <p className="text-sm text-muted-foreground">
-          {score.kind === "shown"
-            ? "How much of what the post asks for a reader would see. Must-haves count double. Our estimate, not an employer's score."
-            : "Our estimate, not an employer's score."}
+          How much of what the post asks for a reader would see. Must-haves
+          count double.
         </p>
-      )}
+      ) : null}
       {total > 0 ? (
         <p>
           {met} of {total} requirements met.
           {missing.length > 0 ? ` Missing: ${missing.join(", ")}.` : null}
         </p>
       ) : null}
-      <p ref={added} role="status" tabIndex={-1} className="text-sm">
-        {addedName ? `Added “${addedName}” to your profile. ${afterAdding}` : null}
+      <p
+        ref={added}
+        role="status"
+        tabIndex={-1}
+        className="text-sm font-semibold text-success"
+      >
+        {addedName
+          ? `Added “${addedName}” to your profile. ${afterAdding}`
+          : null}
       </p>
       <details open={open} className="group">
-        <summary className="min-h-11 cursor-pointer py-2.5 underline">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
+          {/* Laying the row out hides the browser's own marker. */}
+          <ChevronDownIcon
+            aria-hidden
+            className="size-4 shrink-0 -rotate-90 group-open:rotate-0"
+          />
           What the post asks for
         </summary>
-        <ul id={listId} className="mt-2 flex flex-col divide-y border-y">
+        <ul id={listId} className="mt-2 flex flex-col gap-2">
           {requirements.map((claim) => (
-            <li key={claim.id} className="flex flex-col gap-1 py-3">
-              <p id={`${listId}-${claim.id}`} className="wrap-anywhere">
-                <span className="font-semibold">{STATUS[claim.status]}:</span> {claim.text}{" "}
+            <li
+              key={claim.id}
+              className={`flex flex-col gap-1 rounded-lg border p-3 ${TONE[claim.status].edge}`}
+            >
+              <p
+                id={`${listId}-${claim.id}`}
+                className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere"
+              >
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[claim.status].pill}`}
+                >
+                  {STATUS[claim.status]}
+                </span>
+                <span className="sr-only">:</span>{" "}
+                <span className="font-medium">{claim.text}</span>{" "}
                 <span className="text-sm text-muted-foreground">
                   ({IMPORTANCE[claim.importance]})
                 </span>
               </p>
               {claim.lines.map((line, index) => (
-                <p key={index} className="wrap-anywhere text-sm text-muted-foreground">
+                <p
+                  key={index}
+                  className="wrap-anywhere text-sm text-muted-foreground"
+                >
                   From your profile: {line}
                 </p>
               ))}
