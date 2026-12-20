@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AppBar } from "@/components/app-bar";
+import { AppBar, SIGNED_IN_LINKS } from "@/components/app-bar";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { ProfileEditor } from "@/components/profile/profile-editor";
 import { requireUser } from "@/lib/auth/require-user";
@@ -10,10 +10,6 @@ import { mayTailor } from "@/lib/tailoring/access";
 
 export const metadata: Metadata = { title: "Profile · ResumePro" };
 
-const LINKS = [
-  { href: "/applications", label: "Applications" },
-  { href: "/account", label: "Account" },
-] as const;
 
 async function Profile() {
   const user = await requireUser();
@@ -26,7 +22,7 @@ async function Profile() {
         key={user.id}
         ownerId={user.id}
         email={user.email}
-        links={LINKS}
+        links={SIGNED_IN_LINKS}
         canTailor={mayTailor(user)}
         initial={stored?.data ?? emptyProfile()}
         updatedAt={stored?.updatedAt.toISOString() ?? null}
@@ -40,7 +36,7 @@ export default function ProfilePage() {
     <Suspense
       fallback={
         <>
-          <AppBar links={LINKS} />
+          <AppBar links={SIGNED_IN_LINKS} current="/profile" />
           <PlaceholderRows wide />
         </>
       }

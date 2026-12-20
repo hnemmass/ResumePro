@@ -19,12 +19,21 @@ export async function listJobs(userId: string) {
       status: true,
       createdAt: true,
       // One downloaded version is enough to say so.
-      tailoredResumes: { where: { exportedAt: { not: null } }, select: { id: true }, take: 1 },
+      _count: { select: { tailoredResumes: { where: { exportedAt: { not: null } } } } },
+      // The newest version, as Review opens it, with what is left to decide there.
+      tailoredResumes: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: { _count: { select: { changes: { where: { decision: "PENDING" } } } } },
+      },
     },
   });
-  return jobs.map(({ tailoredResumes, ...job }) => ({
+
+  return jobs.map(({ tailoredResumes: [newest], _count, ...job }) => ({
     ...job,
-    downloaded: tailoredResumes.length > 0,
+    downloaded: _count.tailoredResumes > 0,
+    /** Null for a job never tailored. */
+    left: newest ? newest._count.changes : null,
   }));
 }
 

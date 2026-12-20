@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppBar } from "@/components/app-bar";
+import { AppBar, SIGNED_IN_LINKS } from "@/components/app-bar";
 import { NewJobForm } from "@/components/job/new-job-form";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { StepBar } from "@/components/step-bar";
@@ -16,10 +16,6 @@ export const metadata: Metadata = { title: "New job · ResumePro" };
 /** Time for the token count and the call to Claude, with room to spare. */
 export const maxDuration = 90;
 
-const LINKS = [
-  { href: "/profile", label: "Profile" },
-  { href: "/applications", label: "Applications" },
-] as const;
 
 /** There is nothing to compare a post with, so the next step goes back. */
 function EmptyProfile() {
@@ -49,7 +45,7 @@ async function NewJob() {
 
   return (
     <>
-      <AppBar email={user.email} links={LINKS} />
+      <AppBar email={user.email} links={SIGNED_IN_LINKS} />
       {isBlankProfile(profile) ? (
         <EmptyProfile />
       ) : (
@@ -65,7 +61,7 @@ export default function NewJobPage() {
     <Suspense
       fallback={
         <>
-          <AppBar links={LINKS} />
+          <AppBar links={SIGNED_IN_LINKS} />
           <div className="flex-1">
             <PlaceholderRows />
           </div>

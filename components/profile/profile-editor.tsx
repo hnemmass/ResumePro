@@ -166,7 +166,9 @@ export function ProfileEditor({
 
   return (
     <>
-      <AppBar email={start ? undefined : email} links={start ? START_LINKS : links} />
+      <AppBar email={start ? undefined : email} links={start ? START_LINKS : links}
+        current={start ? undefined : "/profile"}
+      />
       <main
         className={`mx-auto w-full max-w-[1200px] flex-1 split:grid split:items-start ${
           start ? "split:grid-cols-2" : "split:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"

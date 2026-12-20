@@ -44,6 +44,44 @@ describe("the applications list", () => {
     ]);
   });
 
+  test("counts the changes left to review on the newest version", async () => {
+    const { user, job, resume } = await signedIn();
+    expect((await listJobs(user.id))[0].left).toBe(1);
+
+    await db.change.updateMany({ where: { tailoredResumeId: resume.id }, data: { decision: "ACCEPTED" } });
+    expect((await listJobs(user.id))[0].left).toBe(0);
+
+    // A newer version starts over, with its own choices.
+    await db.tailoredResume.create({
+      data: {
+        jobId: job.id,
+        profileSnapshot: {},
+        result: {},
+        model: "test-model",
+        createdAt: new Date(Date.now() + 1_000),
+        changes: {
+          create: [0, 1].map((position) => ({
+            position,
+            kind: "REWRITE" as const,
+            targetId: `b${position}`,
+            before: "Before",
+            after: "After",
+            reason: "Why",
+            sourceIds: [],
+          })),
+        },
+      },
+    });
+    expect((await listJobs(user.id))[0].left).toBe(2);
+  });
+
+  test("has nothing left to review for a job never tailored", async () => {
+    const { user, job } = await signedIn();
+    await db.tailoredResume.deleteMany({ where: { jobId: job.id } });
+
+    expect((await listJobs(user.id))[0].left).toBeNull();
+  });
+
   test("says downloaded when any version of the job was", async () => {
     const { user, job, resume } = await signedIn();
     await db.tailoredResume.update({

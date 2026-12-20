@@ -5,13 +5,22 @@ export type AppLink = {
   label: string;
 };
 
+/** The same three places on every signed-in screen, in the same order. */
+export const SIGNED_IN_LINKS = [
+  { href: "/applications", label: "Applications" },
+  { href: "/profile", label: "Profile" },
+  { href: "/account", label: "Account" },
+] as const satisfies readonly AppLink[];
+
 type AppBarProps = {
   /** Shown on signed-in screens, so it is clear whose account is open. */
   email?: string;
   links?: readonly AppLink[];
+  /** The link for the screen that is open, marked as the current page. */
+  current?: AppLink["href"];
 };
 
-export function AppBar({ email, links = [] }: AppBarProps) {
+export function AppBar({ email, links = [], current }: AppBarProps) {
   // Only visitors are offered sign-in, and signed-out screens pass no links.
   const signedIn = links.length > 0 && links.every(({ href }) => href !== "/sign-in");
 
@@ -26,15 +35,20 @@ export function AppBar({ email, links = [] }: AppBarProps) {
       {email ? (
         <span className="min-w-0 break-all text-muted-foreground">{email}</span>
       ) : null}
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          className="inline-flex min-h-11 items-center underline"
-          href={link.href}
-        >
-          {link.label}
-        </Link>
-      ))}
+      {links.length > 0 ? (
+        <nav aria-label="Main" className="flex flex-wrap gap-x-6">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              aria-current={link.href === current ? "page" : undefined}
+              className="inline-flex min-h-11 items-center border-b-2 border-transparent underline aria-[current=page]:border-foreground aria-[current=page]:font-semibold aria-[current=page]:no-underline"
+              href={link.href}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
     </header>
   );
 }
