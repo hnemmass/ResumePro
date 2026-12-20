@@ -34,7 +34,7 @@ async function openAnalysedJob(page: Page, email: string, post = jobPost) {
   await expect(main(page).getByRole("status")).toHaveText("Saved");
   await page.getByRole("link", { name: "Add a job" }).click();
   await page.getByLabel("Job post").fill(post);
-  await page.getByRole("button", { name: "Analyse job" }).click();
+  await page.getByRole("button", { name: "Compare with my profile" }).click();
   await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
 }
 
