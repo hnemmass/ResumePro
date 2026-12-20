@@ -67,7 +67,7 @@ async function Export({
         <h1 className="wrap-anywhere text-title font-semibold">{jobName(job)}</h1>
         <Link
           className="inline-flex min-h-11 items-center self-start underline"
-          href={`/jobs/${job.id}/review`}
+          href={`/jobs/${job.id}`}
         >
           Back to the review
         </Link>

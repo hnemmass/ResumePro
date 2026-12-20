@@ -10,6 +10,7 @@ const comparing = (page: Page) =>
   page.getByRole("progressbar", { name: "Comparing the post" });
 const post = (page: Page) => page.getByLabel("Job post");
 const analyse = (page: Page) => page.getByRole("button", { name: "Compare with my profile" });
+const match = (page: Page) => page.getByRole("region", { name: "Match" });
 /** A listed address also gets the Tailor button, which has a status of its own. */
 const updated = (page: Page) =>
   main(page).getByRole("status").filter({ hasText: "Updated" });
@@ -55,14 +56,15 @@ test("turns a pasted post into an analysis, saved under applications", async ({
   await expect(
     page.getByRole("heading", { name: "Project coordinator, Contoso" }),
   ).toBeVisible();
+  // Analysis and review are one step.
+  await expect(steps(page).locator("[aria-current=step]")).toHaveText("Review");
   // A met must-have and a missing nice-to-have: 2 of 3.
-  await expect(main(page)).toContainText("66% match");
-  const must = page.getByRole("region", { name: "Must have" });
-  await expect(must).toContainText("Met");
-  await expect(must).toContainText("From your profile: Ran weekly releases.");
-  const nice = page.getByRole("region", { name: "Nice to have" });
-  await expect(nice).toContainText("Missing");
-  await expect(nice.getByRole("link", { name: "Add it to your profile" })).toBeVisible();
+  await expect(match(page)).toContainText("66% match");
+  await expect(match(page)).toContainText("1 of 2 requirements met. Missing: Budget tracking.");
+  await expect(match(page)).toContainText("Met: Release coordination (must have)");
+  await expect(match(page)).toContainText("From your profile: Ran weekly releases.");
+  await expect(match(page)).toContainText("Missing: Budget tracking (nice to have)");
+  await expect(match(page).getByRole("button", { name: "Add to profile" })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("button", { name: "Analyse again" }).click();
@@ -70,7 +72,7 @@ test("turns a pasted post into an analysis, saved under applications", async ({
 
   await page.getByRole("link", { name: "Applications" }).click();
   await page.getByRole("link", { name: "Project coordinator, Contoso" }).click();
-  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+  await expect(match(page)).toContainText("requirements met");
 
   await page.getByRole("link", { name: "Applications" }).click();
   await page.getByRole("link", { name: "New job" }).click();
@@ -165,7 +167,7 @@ test("does not pull the user back once they have left", async ({ page }) => {
 
   await openNewJobLink(page);
   await page.getByRole("link", { name: "See the analysis" }).click();
-  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+  await expect(match(page)).toContainText("requirements met");
 });
 
 test("drops an old message once the page is left", async ({ page }, {
@@ -180,11 +182,11 @@ test("drops an old message once the page is left", async ({ page }, {
   // Still on the button, so a keyboard user carries on from here.
   await expect(page.getByRole("button", { name: "Analyse again" })).toBeFocused();
 
-  await page.getByRole("link", { name: "Add it to your profile" }).click();
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await page.goBack();
 
-  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+  await expect(match(page)).toContainText("requirements met");
   await expect(updated(page)).toHaveCount(0);
 });
 
@@ -193,8 +195,7 @@ test("stops calling a requirement met once its source is gone", async ({ page })
   await openNewJob(page);
   await post(page).fill(jobPost());
   await analyse(page).click();
-  const must = page.getByRole("region", { name: "Must have" });
-  await expect(must).toContainText("Met");
+  await expect(match(page)).toContainText("Met: Release coordination");
   const address = page.url();
 
   await page.getByRole("link", { name: "Profile", exact: true }).click();
@@ -204,8 +205,8 @@ test("stops calling a requirement met once its source is gone", async ({ page })
   await expect(main(page).getByRole("status")).toHaveText("Saved");
   await page.goto(address);
 
-  await expect(must).toContainText("Unclear");
-  await expect(main(page)).toContainText("33% match");
+  await expect(match(page)).toContainText("Unclear: Release coordination");
+  await expect(match(page)).toContainText("33% match");
 });
 
 test("gives one analysis free, and says when it is used", async ({ page }) => {
@@ -216,7 +217,7 @@ test("gives one analysis free, and says when it is used", async ({ page }) => {
   await analyse(page).click();
 
   await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
-  await expect(page.getByRole("heading", { name: "Must have" })).toBeVisible();
+  await expect(match(page)).toContainText("requirements met");
   await expect(main(page)).toContainText("used your free analysis");
   await expect(page.getByRole("button", { name: "Analyse again" })).toBeDisabled();
   await expectNoSidewaysScroll(page);

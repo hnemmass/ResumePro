@@ -41,7 +41,7 @@ Someone saves their career profile once, pastes a job post, and gets a resume ta
 ## Product rules
 - Never invent facts: tailoring may reorder, reword and emphasise, but every claim must trace to the profile. Flag any number or skill not in the profile.
 - Every AI edit is shown as a diff with a one-line reason; the user accepts or rejects each one.
-- The base resume is never changed by tailoring; each tailored version is saved under its job.
+- Tailoring never changes the base profile; each tailored version is saved under its job. The person may add a missing requirement to their profile from Review, in words they typed or confirmed (`docs/DECISIONS.md`, 2026-12-20).
 - One main action per screen. The live A4 preview stays visible while editing.
 - Design: near-white background, one ink colour, one accent, soft red only for removed text. One sans-serif font (Inter or Geist), 3 sizes. No gradients or glow.
 

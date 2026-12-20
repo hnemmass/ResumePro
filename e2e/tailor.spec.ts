@@ -13,7 +13,7 @@ const jobPost = `Contoso is hiring a project coordinator. ${"You will run releas
 async function expectPreview(page: Page, lines: string[]) {
   const toggle = page.getByRole("button", { name: "Preview", exact: true });
   // Asked too soon after a load, a narrow screen looks like a wide one.
-  await expect(page.getByRole("button", { name: "Changes", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Edit the whole resume" })).toBeEnabled();
   const narrow = await toggle.isVisible();
   if (narrow) await toggle.click();
   const sheet = page.getByRole("complementary", { name: "Resume preview" });
@@ -44,8 +44,10 @@ test("tailors a job, then each change is accepted, rejected or undone", async ({
   await openAnalysedJob(page, tailorEmail(project.name));
 
   await page.getByRole("button", { name: "Tailor my resume" }).press("Enter");
-  await page.getByRole("link", { name: "Review 2 suggested changes" }).press("Enter");
-  await expect(page).toHaveURL(/\/review$/);
+  // The changes arrive on the same screen, under the analysis, and are announced.
+  await expect(page.getByRole("button", { name: "Next change (2 left)" })).toBeVisible();
+  await expect(main(page).getByText(/^2 changes suggested\./)).toBeFocused();
+  await expect(page).toHaveURL(/\/jobs\/(?!new)[\w-]+$/);
 
   const changes = page.getByRole("region", { name: "Suggested changes" });
   const rewrite = changes.getByRole("listitem", { name: "Bullet under Coordinator" });
@@ -90,28 +92,97 @@ test("tailors a job, then each change is accepted, rejected or undone", async ({
   await expect(rewrite.getByRole("button", { name: "Reject" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("moves to the next undecided change, then on to export", async ({ page }, { project }) => {
+  await openAnalysedJob(page, paidEmail(project.name, "next"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+
+  const next = page.getByRole("button", { name: "Next change (2 left)" });
+  await next.click();
+  const rewrite = page.getByRole("listitem", { name: "Bullet under Coordinator" });
+  await expect(rewrite).toBeFocused();
+  await rewrite.getByRole("button", { name: "Accept" }).click();
+
+  await page.getByRole("button", { name: "Next change (1 left)" }).click();
+  const order = page.getByRole("listitem", { name: "Order of bullets under Coordinator" });
+  await expect(order).toBeFocused();
+  await order.getByRole("button", { name: "Reject" }).click();
+
+  await page.getByRole("link", { name: "Continue to export" }).click();
+  await expect(page).toHaveURL(/\/export$/);
+});
+
+test("asks before new suggestions replace the choices made", async ({ page }, { project }) => {
+  await openAnalysedJob(page, paidEmail(project.name, "replace"));
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  const order = page.getByRole("listitem", { name: "Order of bullets under Coordinator" });
+  await order.getByRole("button", { name: "Reject" }).click();
+  await expect(main(page).getByRole("status").filter({ hasText: "not decided" })).toHaveText(
+    "0 accepted, 1 rejected, 1 not decided.",
+  );
+
+  await page.getByRole("button", { name: "Write new suggestions" }).click();
+  const dialog = page.getByRole("dialog", { name: "Write new suggestions?" });
+  await expect(dialog).toContainText("Your choices and edits on this version are replaced.");
+  // Keeping is where focus starts, so a stray Enter loses nothing.
+  await expect(dialog.getByRole("button", { name: "Keep this version" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Keep this version" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(order.getByRole("button", { name: "Reject" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Write new suggestions" }).click();
+  await dialog.getByRole("button", { name: "Replace it" }).click();
+  // The new version starts with nothing decided.
+  await expect(order.getByRole("button", { name: "Reject" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Next change (2 left)" })).toBeVisible();
+});
+
+test("adds a missing requirement to the profile without leaving the job", async ({ page }) => {
+  await openAnalysedJob(page, newEmail());
+  const match = page.getByRole("region", { name: "Match" });
+  await expect(match).toContainText("1 of 2 requirements met. Missing: Budget tracking.");
+
+  await match.getByRole("button", { name: "Add to profile" }).click();
+  const skill = match.getByRole("textbox", { name: "Skill to add to your profile" });
+  await expect(skill).toHaveValue("Budget tracking");
+  await skill.fill("Budgets");
+  await match.getByRole("button", { name: "Add", exact: true }).click();
+
+  await expect(match).toContainText("Added “Budgets” to your profile.");
+  await expect(match).toContainText("2 of 2 requirements met.");
+  await expect(match).toContainText("From your profile: Budgets");
+
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  // Below 900px the preview is behind a switch.
+  const toggle = page.getByRole("button", { name: "Preview", exact: true });
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  if (await toggle.isVisible()) await toggle.click();
+  await expect(page.getByRole("complementary", { name: "Resume preview" })).toContainText("Budgets");
+});
+
 test("keeps a choice on screen when it cannot be saved", async ({ page }, { project }) => {
   await openAnalysedJob(page, paidEmail(project.name, "unsaved"));
   await page.getByRole("button", { name: "Tailor my resume" }).click();
-  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
   const rewrite = page.getByRole("listitem", { name: "Bullet under Coordinator" });
   const reject = rewrite.getByRole("button", { name: "Reject" });
   await expect(reject).toBeEnabled();
 
-  await page.route("**/review", (route) =>
+  // Choices are saved by a POST to the job's own page.
+  await page.route(/\/jobs\/[\w-]+$/, (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
   await reject.click();
 
   await expect(main(page).getByRole("alert")).toContainText("1 choice isn’t saved.");
-  // Export waits, and says why from the other view too.
-  await expect(page.getByRole("button", { name: "Continue to export" })).toBeDisabled();
-  await page.getByRole("button", { name: "Edit resume", exact: true }).click();
-  await expect(main(page)).toContainText("A choice isn’t saved. See Changes.");
-  await page.getByRole("button", { name: "Changes", exact: true }).click();
+  // Export waits until every choice is stored.
+  await expect(page.getByRole("link", { name: "Skip to export" })).toHaveCount(0);
+  // Focus goes with the view, as the button pressed is hidden.
+  await page.getByRole("button", { name: "Edit the whole resume" }).click();
+  await expect(page.getByRole("button", { name: "Back to the changes" })).toBeFocused();
+  await page.getByRole("button", { name: "Back to the changes" }).click();
+  await expect(page.getByRole("button", { name: "Edit the whole resume" })).toBeFocused();
   await expect(reject).toHaveAttribute("aria-pressed", "true");
 
-  await page.unroute("**/review");
+  await page.unroute(/\/jobs\/[\w-]+$/);
   await rewrite.getByRole("button", { name: "Save again" }).press("Enter");
   // Focus stays with the change, not at the top of the page.
   await expect(reject).toBeFocused();
@@ -126,7 +197,6 @@ test("accept all leaves alone what another tab rejected", async ({
 }, { project }) => {
   await openAnalysedJob(page, paidEmail(project.name, "tabs"));
   await page.getByRole("button", { name: "Tailor my resume" }).click();
-  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
   const acceptAll = page.getByRole("button", { name: "Accept all" });
   await expect(acceptAll).toBeEnabled();
 
@@ -134,7 +204,9 @@ test("accept all leaves alone what another tab rejected", async ({
   await other.goto(page.url());
   const elsewhere = other.getByRole("listitem", { name: "Order of bullets under Coordinator" });
   await elsewhere.getByRole("button", { name: "Reject" }).click();
-  await expect(main(other).getByRole("status")).toHaveText(/1 rejected, 1 not decided\.$/);
+  await expect(
+    main(other).getByRole("status").filter({ hasText: "not decided" }),
+  ).toHaveText(/1 rejected, 1 not decided\.$/);
 
   await acceptAll.click();
 
@@ -146,23 +218,20 @@ test("opens the resume even when no changes are suggested", async ({ page }, { p
   await page.getByRole("button", { name: "Tailor my resume" }).click();
 
   await expect(main(page)).toContainText("No changes suggested for this job.");
-  await page.getByRole("link", { name: "Open the tailored resume" }).click();
-
-  await expect(page).toHaveURL(/\/review$/);
   await expect(main(page).getByText(/^Shown clearly: \d+%$/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit resume", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Edit the whole resume" })).toBeEnabled();
+  await expect(page.getByRole("link", { name: "Continue to export" })).toBeVisible();
 });
 
 test("goes from a job post to a downloaded PDF", async ({ page }, { project }) => {
   test.slow();
   await openAnalysedJob(page, paidEmail(project.name, "export"));
   await page.getByRole("button", { name: "Tailor my resume" }).click();
-  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
   const order = page.getByRole("listitem", { name: "Order of bullets under Coordinator" });
   await order.getByRole("button", { name: "Accept" }).click();
 
-  // Offered once the choice is saved.
-  await page.getByRole("link", { name: "Continue to export" }).click();
+  // Offered once the choice is saved, with one change still undecided.
+  await page.getByRole("link", { name: "Skip to export" }).click();
   await expect(page).toHaveURL(/\/export$/);
   await expect(main(page)).toContainText("1 accepted, 0 rejected, 1 not decided.");
   await expect(main(page)).toContainText("The change you haven't decided on is left out.");
@@ -212,8 +281,9 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
 test("offers no tailoring to anyone else", async ({ page }) => {
   await openAnalysedJob(page, newEmail());
 
-  await expect(main(page)).toContainText("isn't available yet");
+  await expect(main(page)).toContainText("Suggested changes to your resume are a paid feature");
   await expect(page.getByRole("button", { name: "Tailor my resume" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tailoring not available yet" })).toBeDisabled();
 });
 
 test("edits everything on the tailored resume and keeps it apart from the profile", async ({
@@ -223,9 +293,8 @@ test("edits everything on the tailored resume and keeps it apart from the profil
   test.slow();
   await openAnalysedJob(page, paidEmail(project.name, "edits"));
   await page.getByRole("button", { name: "Tailor my resume" }).click();
-  await page.getByRole("link", { name: "Review 2 suggested changes" }).click();
 
-  const editResume = page.getByRole("button", { name: "Edit resume", exact: true });
+  const editResume = page.getByRole("button", { name: "Edit the whole resume" });
   await editResume.press("Enter");
   const editor = page.getByRole("region", { name: "Edit this resume" });
   const job = editor.getByRole("group", { name: "Job 1" });
@@ -238,7 +307,7 @@ test("edits everything on the tailored resume and keeps it apart from the profil
   await expectNoSidewaysScroll(page);
 
   // The edit wins over the rewrite of the same line.
-  await page.getByRole("button", { name: "Changes", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Back to the changes" }).press("Enter");
   const rewrite = page.getByRole("listitem", { name: "Bullet under Coordinator" });
   await rewrite.getByRole("button", { name: "Accept" }).click();
   await expect(rewrite).toContainText("You edited this");

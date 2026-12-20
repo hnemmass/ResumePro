@@ -103,3 +103,33 @@ export async function saveAnalysis(
     if (count === 1 && usesFreeAnalysis) await spendFreeAnalysis(tx, userId);
   });
 }
+
+/**
+ * Marks one requirement as met by a profile line its owner just added. Saves
+ * only over the analysis the caller read, so a newer "Analyse again" is kept.
+ * Returns false, changing nothing, when the job or that analysis is gone.
+ */
+export async function linkRequirement(
+  userId: string,
+  jobId: string,
+  read: Analysis,
+  requirementId: string,
+  sourceId: string,
+): Promise<boolean> {
+  if (!read.requirements.some(({ id }) => id === requirementId)) return false;
+
+  const requirements = read.requirements.map((claim) =>
+    claim.id === requirementId
+      ? { ...claim, status: "met" as const, sourceIds: [sourceId] }
+      : claim,
+  );
+  const { count } = await db.job.updateMany({
+    where: {
+      id: requireId("jobId", jobId),
+      userId: requireId("userId", userId),
+      analysis: { equals: read },
+    },
+    data: { analysis: { ...read, requirements } },
+  });
+  return count === 1;
+}

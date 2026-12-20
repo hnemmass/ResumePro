@@ -4,6 +4,7 @@ import { requireId } from "./require-id";
 
 export const profileSaveKey = (userId: string) => `profile-save:${userId}`;
 export const profileImportKey = (userId: string) => `profile-import:${userId}`;
+export const requirementAddKey = (userId: string) => `requirement-add:${userId}`;
 export const jobAnalysisKey = (userId: string) => `job-analysis:${userId}`;
 export const tailoringKey = (userId: string) => `tailoring:${userId}`;
 export const reviewKey = (userId: string) => `review:${userId}`;
