@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { adminEmail } from "../playwright.config";
 import { expectNoSidewaysScroll, giveOwnAddress, newEmail, signInToStart } from "./helpers";
@@ -7,11 +8,13 @@ giveOwnAddress();
 test("is not found for anyone but an admin", async ({ page }) => {
   await signInToStart(page, newEmail());
 
-  const response = await page.goto("/admin");
+  await page.goto("/admin");
 
-  expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Admin" })).toHaveCount(0);
+  // Streamed, so the status is already sent: the page says it instead.
+  await expect(page.getByText(/could not be found/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin", exact: true })).toHaveCount(0);
   await page.goto("/account");
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the admin page" })).toHaveCount(0);
 });
 
@@ -19,14 +22,14 @@ test("gives a person the paid plan by hand, then ends it", async ({ page, browse
   // The person, in their own browser.
   const person = await browser.newContext();
   const theirs = await person.newPage();
-  await theirs.setExtraHTTPHeaders({ "x-forwarded-for": "10.200.1.1" });
+  await theirs.setExtraHTTPHeaders({ "x-forwarded-for": `10.201.${randomInt(256)}.${randomInt(256)}` });
   const email = newEmail();
   await signInToStart(theirs, email);
 
   await signInToStart(page, adminEmail(project.name), /\/(profile|applications)$/);
-  await page.goto("/account");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Account" }).click();
   await page.getByRole("link", { name: "Open the admin page" }).click();
-  await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin", exact: true })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("Email contains").fill(email);
