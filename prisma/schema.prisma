@@ -22,6 +22,7 @@ model User {
   profile       Profile?
   jobs          Job[]
   usageEvents   UsageEvent[]
+  paidAccess    PaidAccess[]
 
   @@map("user")
 }
@@ -217,4 +218,35 @@ model UsageEvent {
   @@index([quotaKey, createdAt])
   @@index([purpose, createdAt])
   @@map("usage_event")
+}
+
+enum AccessSource {
+  MANUAL
+  CHECKOUT
+}
+
+// The paid plan. A person has it while one row is open: started, not yet
+// ended, and not revoked. The admin page and, later, checkout both write here.
+// See `lib/billing/access.ts`.
+model PaidAccess {
+  id          String       @id @default(cuid())
+  userId      String
+  source      AccessSource
+  /// The checkout provider's own id for the subscription. Null when granted by hand.
+  providerRef String?      @unique
+  /// A key of `PLANS` in `lib/billing/plans.ts`, or "manual".
+  plan        String
+  startsAt    DateTime     @default(now())
+  /// Null for no end.
+  endsAt      DateTime?
+  revokedAt   DateTime?
+  /// The admin who granted or revoked it by hand, by email.
+  grantedBy   String?
+  revokedBy   String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("paid_access")
 }

@@ -244,7 +244,7 @@ export function ProfileEditor({
             <SampleResume />
             {canTailor ? null : (
               <p className="mt-3 text-sm text-muted-foreground">
-                This is an example. Suggested changes aren&apos;t available yet.
+                This is an example. Suggested changes come with the paid plan.
               </p>
             )}
           </aside>

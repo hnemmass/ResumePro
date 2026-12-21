@@ -2,6 +2,26 @@
 
 Final decisions. Newest first.
 
+## 2026-12-21: paywall, before checkout (defaults Claude chose)
+
+Hamza asked for the paywall and admin page. The checkout provider (Whop or his Paddle seller
+account) and hosting (Vercel Pro or a free server) are still his to choose, so nothing here
+costs money or opens an account. Each default below changes in one place.
+
+- **Paid access is a row.** `paid_access` holds one row per grant: by hand from the admin
+  page, or later from checkout. A person has the paid plan while a row is open (started,
+  not ended, not revoked). Deleting the account removes its rows.
+- **One interface for checkout.** `lib/billing/checkout.ts` is where Whop or Paddle plugs
+  in: an adapter gives the checkout page's address and reads the provider's webhook, and
+  `/api/billing/webhook` saves it. Until one is added, the upgrade screen says "Checkout
+  opens soon" and the webhook answers 404.
+- **Prices on the upgrade screen** are the suggested ones from `PLAN.md`: $12 for 1 month,
+  $29 for 3 months, in `lib/billing/plans.ts`. The landing page still shows no price.
+- **Fair use:** 50 tailored resumes in 30 days, on top of the 3 a day.
+- **`TAILOR_EMAILS` stays** and always counts as paying, so the owner never needs a row.
+- **Revoking from the admin page ends only access given by hand.** Paid access from
+  checkout is cancelled at the provider, which would otherwise keep charging.
+
 ## 2026-12-21: the same colours on every page
 
 - Hamza liked the Review colours and asked for them across the app. Every page now uses the

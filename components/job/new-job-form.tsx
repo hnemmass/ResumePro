@@ -6,7 +6,7 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { analyzeJobAction } from "@/app/jobs/actions";
 import { EstimatedProgress } from "@/components/estimated-progress";
 import { StepBar } from "@/components/step-bar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useHydrated } from "@/components/use-hydrated";
@@ -70,7 +70,7 @@ function useNewJob(ownerId: string) {
 
 const ALLOWANCE_NOTES: Record<AnalysisAllowance, string | null> = {
   paid: null,
-  free: "Your first analysis is free. Tailoring is paid, and isn't available yet.",
+  free: "Your first analysis is free. Tailoring comes with the paid plan.",
   used: FREE_ANALYSIS_USED,
 };
 
@@ -160,15 +160,25 @@ export function NewJobForm({ ownerId, allowance }: Props) {
         ) : null}
       </main>
       <StepBar current="Job">
-        {/* Keeps the focus while it waits, for someone using a keyboard. */}
-        <Button
-          type="submit"
-          className="w-full split:w-auto"
-          disabled={!hydrated || isPending || allowance === "used"}
-          focusableWhenDisabled={isPending}
-        >
-          Compare with my profile
-        </Button>
+        {allowance === "used" ? (
+          <Link
+            data-slot="button"
+            className={buttonVariants({ className: "w-full split:w-auto" })}
+            href="/upgrade"
+          >
+            See the paid plan
+          </Link>
+        ) : (
+          // Keeps the focus while it waits, for someone using a keyboard.
+          <Button
+            type="submit"
+            className="w-full split:w-auto"
+            disabled={!hydrated || isPending}
+            focusableWhenDisabled={isPending}
+          >
+            Compare with my profile
+          </Button>
+        )}
       </StepBar>
     </form>
   );

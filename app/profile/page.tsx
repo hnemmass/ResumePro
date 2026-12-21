@@ -6,14 +6,14 @@ import { ProfileEditor } from "@/components/profile/profile-editor";
 import { requireUser } from "@/lib/auth/require-user";
 import { getProfile } from "@/lib/db/profile";
 import { emptyProfile } from "@/lib/profile/empty";
-import { mayTailor } from "@/lib/tailoring/access";
+import { hasPaidPlan } from "@/lib/billing/paid";
 
 export const metadata: Metadata = { title: "Profile · ResumePro" };
 
 
 async function Profile() {
   const user = await requireUser();
-  const stored = await getProfile(user.id);
+  const [stored, paid] = await Promise.all([getProfile(user.id), hasPaidPlan(user)]);
 
   return (
     <>
@@ -23,7 +23,7 @@ async function Profile() {
         ownerId={user.id}
         email={user.email}
         links={SIGNED_IN_LINKS}
-        canTailor={mayTailor(user)}
+        canTailor={paid}
         initial={stored?.data ?? emptyProfile()}
         updatedAt={stored?.updatedAt.toISOString() ?? null}
       />

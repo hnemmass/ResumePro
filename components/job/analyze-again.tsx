@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { reanalyzeJobAction } from "@/app/jobs/actions";
@@ -65,6 +66,11 @@ export function AnalyzeAgain({ jobId, ownerId, allowance }: Props) {
       </Button>
       {ALLOWANCE_NOTES[allowance] ? (
         <p className="text-sm">{ALLOWANCE_NOTES[allowance]}</p>
+      ) : null}
+      {allowance === "used" ? (
+        <Link href="/upgrade" className="inline-flex min-h-11 items-center text-sm underline">
+          See the paid plan
+        </Link>
       ) : null}
       <p role="status" className="text-sm text-muted-foreground">
         {state.step === "reading" ? "Reading the post" : null}

@@ -17,7 +17,6 @@ import { analysisSchema } from "@/lib/job/schema";
 import { showRequirements } from "@/lib/job/summary";
 import { emptyProfile } from "@/lib/profile/empty";
 import { profileSchema } from "@/lib/profile/schema";
-import { mayTailor } from "@/lib/tailoring/access";
 import { editsSchema, NO_EDITS } from "@/lib/tailoring/edits";
 import { reviewChanges } from "@/lib/tailoring/review";
 import { savedRequirements } from "@/lib/tailoring/score";
@@ -42,7 +41,7 @@ async function Review({ params }: { params: PageProps<"/jobs/[id]">["params"] })
     ? showRequirements(analysis.data.requirements, profile)
     : null;
   const allowance = await analysisAllowance(user);
-  const canTailor = mayTailor(user);
+  const canTailor = allowance === "paid";
   const tailored = await getLatestTailoredResume(user.id, job.id);
   // The profile as it was then, which the changes point into.
   const snapshot = profileSchema.safeParse(tailored?.profileSnapshot);

@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { PreviewSplit } from "@/components/preview-split";
 import { StepBar } from "@/components/step-bar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import type { Profile } from "@/lib/profile/schema";
 import type { ShownRequirement } from "@/lib/job/summary";
@@ -71,7 +72,7 @@ export function AnalysisScreen({
             Anthropic.
           </p>
         ) : (
-          <p>Suggested changes to your resume are a paid feature, and aren&apos;t available yet.</p>
+          <p>Suggested changes to your resume come with the paid plan.</p>
         )}
       </PreviewSplit>
       <StepBar current="Review">
@@ -86,9 +87,13 @@ export function AnalysisScreen({
             Tailor my resume
           </Button>
         ) : (
-          <Button type="button" className="w-full split:w-auto" disabled focusableWhenDisabled>
-            Tailoring not available yet
-          </Button>
+          <Link
+            data-slot="button"
+            className={buttonVariants({ className: "w-full split:w-auto" })}
+            href="/upgrade"
+          >
+            See the paid plan
+          </Link>
         )}
       </StepBar>
     </>
