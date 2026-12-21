@@ -225,6 +225,10 @@ test("gives one analysis free, and says when it is used", async ({ page }) => {
   await page.getByRole("link", { name: "Applications" }).click();
   await page.getByRole("link", { name: "New job" }).click();
   await expect(main(page)).toContainText("used your free analysis");
-  await expect(analyse(page)).toBeDisabled();
+  // The one button on is now the plan, in place of a dead end.
+  await expect(analyse(page)).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: "See the paid plan" }),
+  ).toHaveAttribute("href", "/upgrade");
   await expectNoSidewaysScroll(page);
 });
