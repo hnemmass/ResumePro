@@ -15,5 +15,5 @@ docker compose -f deploy/compose.yml exec caddy caddy reload --config /etc/caddy
 
 The other stack must then not start a Caddy of its own (two can't both hold
 ports 80 and 443), and its app must join `edge` under the name the file uses.
-For Billing Watchdog that needs a small change in its own repo: see
-`docs/deploy.md`, part 4.
+Billing Watchdog does both with three settings in its own `deploy/.env`: see
+its `docs/deploy.md`, section 1c, and this repo's `docs/deploy.md`, part 8.
