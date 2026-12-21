@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { grantAccessAction, revokeAccessAction } from "@/app/admin/actions";
+import { changeAccessAction } from "@/app/admin/actions";
 import { isAdmin, requireAdmin } from "@/lib/admin/access";
 import { adminTotals, adminUsers, USER_LIST_SIZE } from "@/lib/admin/overview";
 import { applyCheckoutEvent, grantAccess, paidStatus } from "@/lib/billing/access";
@@ -29,6 +29,17 @@ const DAY = 24 * 60 * 60 * 1000;
 function signedInAsAdmin() {
   vi.stubEnv("ADMIN_EMAILS", ADMIN);
   current.user = { id: "admin-id", email: ADMIN, emailVerified: true };
+}
+
+const grant = (fields: Record<string, string>) =>
+  changeAccessAction({}, form({ intent: "grant", ...fields }));
+const revoke = (fields: Record<string, string>) =>
+  changeAccessAction({}, form({ intent: "revoke", ...fields }));
+
+/** The factory's people have not verified their address. */
+async function verifiedPerson() {
+  const { user } = await createUserWithData();
+  return db.user.update({ where: { id: user.id }, data: { emailVerified: true } });
 }
 
 const form = (fields: Record<string, string>) => {
@@ -85,10 +96,10 @@ describe("the admin's actions", () => {
     vi.stubEnv("ADMIN_EMAILS", ADMIN);
     current.user = { id: user.id, email: user.email, emailVerified: true };
 
-    await expect(grantAccessAction({}, form({ userId: user.id, length: "none" }))).rejects.toThrow(
+    await expect(grant({ userId: user.id, length: "none" })).rejects.toThrow(
       "not-found",
     );
-    await expect(revokeAccessAction({}, form({ userId: user.id }))).rejects.toThrow("not-found");
+    await expect(revoke({ userId: user.id })).rejects.toThrow("not-found");
     expect(await db.paidAccess.count()).toBe(0);
   });
 
@@ -97,10 +108,10 @@ describe("the admin's actions", () => {
     ["3", 3],
     ["none", null],
   ])("grants %s, and records who", async (length, months) => {
-    const { user } = await createUserWithData();
+    const user = await verifiedPerson();
     signedInAsAdmin();
 
-    const state = await grantAccessAction({}, form({ userId: user.id, length }));
+    const state = await grant({ userId: user.id, length });
 
     expect(state.message).toContain(user.email);
     const [row] = await db.paidAccess.findMany({ where: { userId: user.id } });
@@ -109,58 +120,77 @@ describe("the admin's actions", () => {
   });
 
   test.each<Record<string, string>>([{ length: "12" }, { length: "" }, {}])("refuses the length %j", async (fields) => {
-    const { user } = await createUserWithData();
+    const user = await verifiedPerson();
     signedInAsAdmin();
 
-    const state = await grantAccessAction({}, form({ userId: user.id, ...fields }));
+    const state = await grant({ userId: user.id, ...fields });
 
-    expect(state.error).toBe("Choose how long, then try again.");
+    expect(state.error).toBe("Reload the page and try again.");
     expect(await db.paidAccess.count()).toBe(0);
   });
 
   test("says when the account is gone", async () => {
     signedInAsAdmin();
 
-    expect(await grantAccessAction({}, form({ userId: "gone", length: "1" }))).toEqual({
+    expect(await grant({ userId: "gone", length: "1" })).toEqual({
       error: "That account no longer exists.",
     });
-    expect(await revokeAccessAction({}, form({ userId: "gone" }))).toEqual({
+    expect(await revoke({ userId: "gone" })).toEqual({
       error: "That account no longer exists.",
     });
-    expect(await revokeAccessAction({}, form({}))).toEqual({
+    expect(await revoke({})).toEqual({
       error: "Reload the page and try again.",
     });
   });
 
-  test("revokes what was given by hand", async () => {
+  test("refuses an unknown intent", async () => {
+    const user = await verifiedPerson();
+    signedInAsAdmin();
+
+    expect(await changeAccessAction({}, form({ intent: "delete", userId: user.id }))).toEqual({
+      error: "Reload the page and try again.",
+    });
+  });
+
+  test("won't grant to an address that was never verified", async () => {
     const { user } = await createUserWithData();
     signedInAsAdmin();
-    await grantAccessAction({}, form({ userId: user.id, length: "1" }));
 
-    const state = await revokeAccessAction({}, form({ userId: user.id }));
+    const state = await grant({ userId: user.id, length: "1" });
+
+    expect(state.error).toMatch(/hasn't verified/);
+    expect(await db.paidAccess.count()).toBe(0);
+  });
+
+  test("revokes what was given by hand", async () => {
+    const user = await verifiedPerson();
+    signedInAsAdmin();
+    await grant({ userId: user.id, length: "1" });
+
+    const state = await revoke({ userId: user.id });
 
     expect(state.message).toContain(user.email);
     expect(await paidStatus(user.id)).toEqual({ paid: false });
-    expect((await revokeAccessAction({}, form({ userId: user.id }))).error).toMatch(
+    expect((await revoke({ userId: user.id })).error).toMatch(
       /no paid plan given by hand/,
     );
   });
 
   test("says so when saving fails", async () => {
-    const { user } = await createUserWithData();
+    const user = await verifiedPerson();
     signedInAsAdmin();
     vi.spyOn(db.paidAccess, "create").mockRejectedValueOnce(new Error("down"));
     vi.spyOn(db.paidAccess, "updateMany").mockRejectedValueOnce(new Error("down"));
 
     const failed = { error: "We couldn't save that. Nothing changed. Try again." };
-    expect(await grantAccessAction({}, form({ userId: user.id, length: "1" }))).toEqual(failed);
-    expect(await revokeAccessAction({}, form({ userId: user.id }))).toEqual(failed);
+    expect(await grant({ userId: user.id, length: "1" })).toEqual(failed);
+    expect(await revoke({ userId: user.id })).toEqual(failed);
   });
 });
 
 describe("the admin overview", () => {
   test("counts people, payers and AI cost by kind", async () => {
-    const { user: payer } = await createUserWithData();
+    const payer = await verifiedPerson();
     const { user: free } = await createUserWithData();
     await grantAccess({ userId: payer.id, months: 1, by: ADMIN });
     await db.usageEvent.createMany({
@@ -170,6 +200,9 @@ describe("the admin overview", () => {
         { userId: null, purpose: "analysis", model: "m", inputTokens: 1, outputTokens: 1, costUsd: "1", createdAt: new Date(Date.now() - 40 * DAY) },
       ],
     });
+
+    // Unverified, so the plan does nothing and isn't counted.
+    await grantAccess({ userId: free.id, months: 1, by: ADMIN });
 
     const totals = await adminTotals();
 

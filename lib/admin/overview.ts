@@ -12,7 +12,10 @@ export type CostLine = { purpose: string; calls: number; costUsd: number };
 
 export type Totals = {
   users: number;
-  /** People with an open paid-access row. `TAILOR_EMAILS` is not counted. */
+  /**
+   * Verified people with an open paid-access row, as `hasPaidPlan` counts
+   * them. `TAILOR_EMAILS` is not counted.
+   */
   paying: number;
   day: CostLine[];
   month: CostLine[];
@@ -36,7 +39,7 @@ async function costSince(since: Date): Promise<CostLine[]> {
 export async function adminTotals(now = new Date()): Promise<Totals> {
   const [users, paying, day, month] = await Promise.all([
     db.user.count(),
-    db.user.count({ where: { paidAccess: { some: openAt(now) } } }),
+    db.user.count({ where: { emailVerified: true, paidAccess: { some: openAt(now) } } }),
     costSince(new Date(now.getTime() - DAY_MS)),
     costSince(new Date(now.getTime() - 30 * DAY_MS)),
   ]);

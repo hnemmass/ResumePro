@@ -21,12 +21,20 @@ export async function hasPaidPlan(user: Account): Promise<boolean> {
   return (await paidStatus(user.id)).paid;
 }
 
-/** What the account and upgrade screens show, decided as `hasPaidPlan` does. */
-export async function planOf(
-  user: Account,
-): Promise<{ paid: boolean; listed: boolean; status: PaidStatus }> {
+export type Plan = { paid: boolean; listed: boolean; status: PaidStatus };
+
+/** From a status already read, decided as `hasPaidPlan` does. */
+export function planFrom(
+  user: Pick<Account, "email" | "emailVerified">,
+  status: PaidStatus,
+): Plan {
   if (!user.emailVerified) return { paid: false, listed: false, status: { paid: false } };
   const listed = listedAsPaying(user);
-  const status = await paidStatus(user.id);
   return { paid: listed || status.paid, listed, status };
+}
+
+/** What the account and upgrade screens show. */
+export async function planOf(user: Account): Promise<Plan> {
+  if (!user.emailVerified) return planFrom(user, { paid: false });
+  return planFrom(user, await paidStatus(user.id));
 }

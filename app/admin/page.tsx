@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { requireAdmin } from "@/lib/admin/access";
 import { adminTotals, adminUsers, type CostLine, USER_LIST_SIZE } from "@/lib/admin/overview";
 import { formatDay, planLabel } from "@/lib/billing/describe";
-import { listedAsPaying } from "@/lib/billing/paid";
+import { planFrom } from "@/lib/billing/paid";
 import { AccessForms } from "./access-forms";
 
 export const metadata: Metadata = {
@@ -48,7 +48,7 @@ function CostTable({ day, month }: { day: CostLine[]; month: CostLine[] }) {
       <tbody>
         {purposes.map((purpose) => (
           <tr key={purpose} className="border-b">
-            <th scope="row" className="py-2 pr-4 font-normal">{purpose.replace("_", " ")}</th>
+            <th scope="row" className="py-2 pr-4 font-normal">{purpose.replaceAll("_", " ")}</th>
             <td className="py-2 pr-4">{cell(day, purpose)}</td>
             <td className="py-2">{cell(month, purpose)}</td>
           </tr>
@@ -88,14 +88,15 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
           </form>
           <p className="text-sm text-muted-foreground">
             {search
-              ? `${users.length} found${users.length === USER_LIST_SIZE ? ", the first shown" : ""}.`
+              ? users.length === USER_LIST_SIZE
+                ? `Showing the first ${USER_LIST_SIZE} matches.`
+                : `${users.length} found.`
               : `The newest ${USER_LIST_SIZE} at most. Costs and tailorings are over 30 days.`}
           </p>
           {users.length === 0 ? <p>No one matches.</p> : null}
           <ul className="flex flex-col gap-2">
             {users.map((user) => {
-              const listed = user.emailVerified && listedAsPaying(user);
-              const paid = listed || user.status.paid;
+              const { paid, listed, status } = planFrom(user, user.status);
               return (
                 <li key={user.id} className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -103,8 +104,8 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
                     <span
                       className={`rounded-md px-2 py-0.5 text-sm font-semibold ${paid ? "bg-success-soft text-success" : "bg-accent text-primary"}`}
                     >
-                      {planLabel(user.status, listed)}
-                      {user.status.paid && user.status.source === "CHECKOUT" ? ", through checkout" : ""}
+                      {planLabel(status, listed)}
+                      {status.paid && status.source === "CHECKOUT" ? ", through checkout" : ""}
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -112,7 +113,9 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
                     {user.emailVerified ? "" : ", address not verified"} · {usd(user.costUsd30d)} ·{" "}
                     {user.tailorings30d} {user.tailorings30d === 1 ? "tailoring" : "tailorings"}
                   </p>
-                  <AccessForms userId={user.id} email={user.email} grantedByHand={user.grantedByHand} />
+                  {user.emailVerified ? (
+                    <AccessForms userId={user.id} email={user.email} grantedByHand={user.grantedByHand} />
+                  ) : null}
                 </li>
               );
             })}
