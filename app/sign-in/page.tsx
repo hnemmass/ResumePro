@@ -21,7 +21,7 @@ async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParam
   const env = parseEnv(process.env);
 
   return (
-    <div className="mx-auto my-8 flex w-[calc(100%-2rem)] max-w-md flex-col gap-4 rounded-lg bg-tint p-6">
+    <div className="mx-auto my-8 flex w-[calc(100%-2rem)] max-w-md flex-col gap-4 rounded-lg border border-primary/15 bg-tint p-6">
       <h1 className="text-title font-semibold">Sign in or sign up</h1>
       {deleted ? (
         <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-success">

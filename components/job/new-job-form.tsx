@@ -87,7 +87,7 @@ function PostField({ value, onChange, disabled, allowance }: FieldProps) {
 
   return (
     <>
-      <p className="rounded-lg bg-tint p-4 text-sm">
+      <p className="rounded-lg border border-primary/15 bg-tint p-4 text-sm">
         The post and your profile, without its contact section, are sent to
         Anthropic to be compared. The job title and company are read from the
         post.
@@ -95,7 +95,7 @@ function PostField({ value, onChange, disabled, allowance }: FieldProps) {
       {ALLOWANCE_NOTES[allowance] ? (
         <p
           className={`rounded-md px-3 py-1.5 text-sm font-semibold ${
-            allowance === "used" ? "bg-warning-soft text-warning" : "bg-success-soft text-success"
+            allowance === "used" ? "bg-warning-soft text-warning" : "bg-accent text-primary"
           }`}
         >
           {ALLOWANCE_NOTES[allowance]}

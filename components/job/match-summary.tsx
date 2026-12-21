@@ -209,7 +209,7 @@ export function MatchSummary({
   return (
     <section
       aria-label="Match"
-      className="flex flex-col gap-3 rounded-lg bg-tint p-4"
+      className="flex flex-col gap-3 rounded-lg border border-primary/15 bg-tint p-4"
     >
       {value !== null ? (
         <div className="flex flex-col gap-2">

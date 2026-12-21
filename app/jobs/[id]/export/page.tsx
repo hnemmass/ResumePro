@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Export · ResumePro" };
 /** What the PDF will and will not hold of the suggested changes. */
 function Report({ decisions }: { decisions: string[] }) {
   if (decisions.length === 0) {
-    return <p className="rounded-lg bg-tint p-4">No changes were suggested for this job.</p>;
+    return <p className="rounded-lg border border-primary/15 bg-tint p-4">No changes were suggested for this job.</p>;
   }
 
   const count = (decision: string) =>
@@ -25,7 +25,7 @@ function Report({ decisions }: { decisions: string[] }) {
   const pending = count("PENDING");
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-tint p-4">
+    <div className="flex flex-col gap-2 rounded-lg border border-primary/15 bg-tint p-4">
       <p>
         <span className="font-semibold text-success">
           {count("ACCEPTED")} {count("ACCEPTED") === 1 ? "change" : "changes"} accepted

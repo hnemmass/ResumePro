@@ -180,10 +180,10 @@ export function ImportCard({ disabled, start, ...options }: CardProps) {
       aria-labelledby={title}
       onDragOver={start ? dragged : undefined}
       onDrop={start ? dropped : undefined}
-      className={`flex flex-col gap-3 rounded-lg bg-card ${
+      className={`flex flex-col gap-3 rounded-lg ${
         start
           ? "items-center border-2 border-dashed border-primary/50 bg-tint px-6 py-12 text-center"
-          : "bg-tint p-4"
+          : "border border-primary/15 bg-tint p-4"
       }`}
     >
       <h2 id={title} className="sr-only">
