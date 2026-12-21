@@ -198,6 +198,17 @@ describe("who may tailor", () => {
     await expectRefused(await tailor("missing-job"), 404, /no longer exists/i);
   });
 
+  test("answers in its own words when the plan can't be read", async () => {
+    const { jobId } = await signedIn({ listed: false });
+    vi.spyOn(db.paidAccess, "findMany").mockRejectedValueOnce(new Error("connection lost"));
+
+    const response = await tailor(jobId);
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({ success: false, data: null });
+    expectNothingPaid();
+  });
+
   test("refuses paid access that has ended", async () => {
     const { userId, jobId } = await signedIn({ listed: false });
     await db.paidAccess.create({

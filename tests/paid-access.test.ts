@@ -3,12 +3,13 @@ import {
   addMonths,
   applyCheckoutEvent,
   CheckoutOwnerError,
+  CheckoutUserGoneError,
   grantAccess,
   paidStatus,
   revokeAccess,
 } from "@/lib/billing/access";
 import { formatDay, planLabel } from "@/lib/billing/describe";
-import { hasPaidPlan, listedAsPaying } from "@/lib/billing/paid";
+import { hasPaidPlan, listedAsPaying, planOf } from "@/lib/billing/paid";
 import { isPlanKey, PLANS } from "@/lib/billing/plans";
 import { db } from "@/lib/db/client";
 import { createUserWithData } from "./factories";
@@ -172,6 +173,22 @@ describe("applyCheckoutEvent", () => {
     expect(await paidStatus(user.id)).toEqual({ paid: false });
   });
 
+  test("never opens an ended subscription again, whatever comes late", async () => {
+    const user = await aUser();
+    const event = { providerRef: `sub_${user.id}`, userId: user.id, plan: "monthly" as const };
+    await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + DAY), ended: true });
+
+    await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + 31 * DAY), ended: false });
+
+    expect(await paidStatus(user.id)).toEqual({ paid: false });
+  });
+
+  test("refuses a subscription for an account that is gone", async () => {
+    await expect(
+      applyCheckoutEvent({ providerRef: "sub_gone", userId: "gone", plan: "monthly", endsAt: null, ended: false }),
+    ).rejects.toThrow(CheckoutUserGoneError);
+  });
+
   test("never moves a subscription to another account", async () => {
     const owner = await aUser();
     const other = await aUser();
@@ -230,6 +247,35 @@ describe("hasPaidPlan", () => {
     vi.stubEnv("TAILOR_EMAILS", "sam@example.test");
 
     expect(listedAsPaying({ email: "sam+extra@example.test" })).toBe(false);
+  });
+});
+
+describe("planOf", () => {
+  test("gives the screens the same answer as hasPaidPlan", async () => {
+    const user = await aUser();
+    await grantAccess({ userId: user.id, months: 1, by: ADMIN });
+
+    expect(await planOf({ ...user, emailVerified: true })).toMatchObject({
+      paid: true,
+      listed: false,
+      status: { paid: true },
+    });
+    expect(await planOf({ ...user, emailVerified: false })).toEqual({
+      paid: false,
+      listed: false,
+      status: { paid: false },
+    });
+  });
+
+  test("marks an address on the list", async () => {
+    const user = await aUser();
+    vi.stubEnv("TAILOR_EMAILS", user.email);
+
+    expect(await planOf({ ...user, emailVerified: true })).toEqual({
+      paid: true,
+      listed: true,
+      status: { paid: false },
+    });
   });
 });
 

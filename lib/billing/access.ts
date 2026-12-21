@@ -118,9 +118,18 @@ export class CheckoutOwnerError extends Error {
   }
 }
 
+export class CheckoutUserGoneError extends Error {
+  constructor() {
+    super("The subscription's account does not exist");
+    this.name = "CheckoutUserGoneError";
+  }
+}
+
 /**
  * Creates or updates the row for one subscription. Safe to repeat, as
- * providers send a webhook more than once.
+ * providers send a webhook more than once, and in any order: once a
+ * subscription has ended, a late renewal never opens it again. Paying again
+ * is a new subscription, with its own reference.
  */
 export async function applyCheckoutEvent(event: CheckoutEvent): Promise<void> {
   const userId = requireId("userId", event.userId);
@@ -129,10 +138,14 @@ export async function applyCheckoutEvent(event: CheckoutEvent): Promise<void> {
   await db.$transaction(async (tx) => {
     const existing = await tx.paidAccess.findUnique({
       where: { providerRef },
-      select: { userId: true },
+      select: { userId: true, revokedAt: true },
     });
     // A subscription never moves to another account.
     if (existing && existing.userId !== userId) throw new CheckoutOwnerError();
+    if (existing?.revokedAt) return;
+    if (!existing && (await tx.user.count({ where: { id: userId } })) === 0) {
+      throw new CheckoutUserGoneError();
+    }
     const state = {
       plan: event.plan,
       endsAt: event.endsAt,

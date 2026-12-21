@@ -1,4 +1,8 @@
-import { applyCheckoutEvent, CheckoutOwnerError } from "@/lib/billing/access";
+import {
+  applyCheckoutEvent,
+  CheckoutOwnerError,
+  CheckoutUserGoneError,
+} from "@/lib/billing/access";
 import { checkoutProvider } from "@/lib/billing/checkout";
 import { log } from "@/lib/log";
 
@@ -17,10 +21,16 @@ export async function POST(request: Request): Promise<Response> {
     await applyCheckoutEvent(event);
     return new Response(null, { status: 200 });
   } catch (error) {
-    if (error instanceof CheckoutOwnerError) {
-      // Kept, so the payment can be matched by hand from the provider's records.
-      log.error("checkout event for another account", { provider: provider.name });
-      return new Response(null, { status: 409 });
+    if (error instanceof CheckoutOwnerError || error instanceof CheckoutUserGoneError) {
+      // Sending it again changes nothing, so it is answered and logged, for the
+      // payment to be matched by hand in the provider's records.
+      log.error("checkout event not matched to an account", {
+        provider: provider.name,
+        reason: error.name,
+        providerRef: event.providerRef,
+        userId: event.userId,
+      });
+      return new Response(null, { status: 200 });
     }
     const name = error instanceof Error ? error.name : "unknown";
     log.error("checkout event not saved", { provider: provider.name, errorName: name });

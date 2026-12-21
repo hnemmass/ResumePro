@@ -3,6 +3,13 @@
  * Paddle are both open (`docs/DECISIONS.md`, 2026-12-21). To add one, write
  * an adapter that implements `CheckoutProvider` and return it below. The
  * upgrade screen and the webhook route need no other change.
+ *
+ * Before checkout opens, also:
+ * - cancel the subscription at the provider when an account is deleted, as
+ *   deleting removes its `paid_access` rows while the card would still be charged;
+ * - raise `TAILORING_LIMIT.appMax` in `lib/ai/tailoring.ts`, sized today for
+ *   a few listed addresses;
+ * - say in the privacy page what the provider receives.
  */
 
 import type { CheckoutEvent } from "./access";

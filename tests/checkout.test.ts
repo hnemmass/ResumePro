@@ -52,10 +52,17 @@ async function signedIn() {
 const webhook = () =>
   POST(new Request("http://localhost:3000/api/billing/webhook", { method: "POST", body: "{}" }));
 
+let written = "";
+const logged = () => written;
+
 beforeEach(() => {
   current.user = null;
   current.provider = null;
-  vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  written = "";
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    written += String(chunk);
+    return true;
+  });
 });
 
 afterAll(async () => {
@@ -155,7 +162,7 @@ describe("the checkout webhook", () => {
     expect((await paidStatus(user.id)).paid).toBe(true);
   });
 
-  test("refuses to move a subscription to another account", async () => {
+  test("answers, and logs for matching by hand, a subscription for another account", async () => {
     const { user: owner } = await createUserWithData();
     const { user: other } = await createUserWithData();
     const event: CheckoutEvent = {
@@ -171,15 +178,31 @@ describe("the checkout webhook", () => {
     current.provider = fakeProvider({
       readWebhook: async () => ({ ...event, userId: other.id }),
     });
-    expect((await webhook()).status).toBe(409);
+    expect((await webhook()).status).toBe(200);
     expect((await paidStatus(other.id)).paid).toBe(false);
+    expect(logged()).toContain(`sub_${owner.id}`);
+  });
+
+  test("answers, and logs, a subscription whose account is gone", async () => {
+    current.provider = fakeProvider({
+      readWebhook: async () => ({
+        providerRef: "sub_gone",
+        userId: "no-such-user",
+        plan: "monthly",
+        endsAt: null,
+        ended: false,
+      }),
+    });
+
+    expect((await webhook()).status).toBe(200);
+    expect(logged()).toContain("CheckoutUserGoneError");
   });
 
   test("asks the provider to send it again when it can't be saved", async () => {
     current.provider = fakeProvider({
       readWebhook: async () => ({
-        providerRef: "sub_missing",
-        userId: "no-such-user",
+        providerRef: "",
+        userId: "any-user",
         plan: "monthly",
         endsAt: null,
         ended: false,

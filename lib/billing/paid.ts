@@ -1,5 +1,5 @@
 import { parseEnv } from "@/lib/env";
-import { paidStatus } from "./access";
+import { type PaidStatus, paidStatus } from "./access";
 
 type Account = { id: string; email: string; emailVerified: boolean };
 
@@ -23,4 +23,14 @@ export async function hasPaidPlan(user: Account): Promise<boolean> {
   if (!user.emailVerified) return false;
   if (listedAsPaying(user)) return true;
   return (await paidStatus(user.id)).paid;
+}
+
+/** What the account and upgrade screens show, decided as `hasPaidPlan` does. */
+export async function planOf(
+  user: Account,
+): Promise<{ paid: boolean; listed: boolean; status: PaidStatus }> {
+  if (!user.emailVerified) return { paid: false, listed: false, status: { paid: false } };
+  const listed = listedAsPaying(user);
+  const status = await paidStatus(user.id);
+  return { paid: listed || status.paid, listed, status };
 }

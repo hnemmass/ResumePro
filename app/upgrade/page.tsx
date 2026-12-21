@@ -5,20 +5,18 @@ import { AppBar, SIGNED_IN_LINKS } from "@/components/app-bar";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/require-user";
-import { paidStatus } from "@/lib/billing/access";
 import { checkoutProvider } from "@/lib/billing/checkout";
 import { planLabel } from "@/lib/billing/describe";
-import { listedAsPaying } from "@/lib/billing/paid";
+import { planOf } from "@/lib/billing/paid";
 import { CheckoutForm } from "./checkout-form";
 
 export const metadata: Metadata = { title: "Paid plan · ResumePro" };
 
 async function Upgrade() {
   const user = await requireUser();
-  const listed = user.emailVerified && listedAsPaying(user);
-  const status = await paidStatus(user.id);
+  const { paid, listed, status } = await planOf(user);
 
-  if (listed || status.paid) {
+  if (paid) {
     return (
       <>
         <AppBar email={user.email} links={SIGNED_IN_LINKS} />

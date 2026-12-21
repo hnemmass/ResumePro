@@ -61,7 +61,10 @@ const TOO_LONG: Refusal = {
     "Your profile and this post are too long together. Shorten your profile.",
 };
 
-/** Fair use on the paid plan, over the daily limit. Not a limit on everyone. */
+/**
+ * Fair use on the paid plan, over the daily limit. Not a limit on everyone.
+ * A look, not a hold: one run at a time can pass it by one at most.
+ */
 const FAIR_USE: UsageLimit = {
   max: FAIR_USE_TAILORINGS,
   appMax: Number.POSITIVE_INFINITY,
@@ -193,12 +196,11 @@ export async function POST(
         "You're signed in to a different account now. Reload the page and try again.",
     });
   }
-  // Before anything that costs money.
-  if (!(await hasPaidPlan(user))) {
-    return refuse({ status: 403, error: "Tailoring comes with the paid plan." });
-  }
-
   try {
+    // Before anything that costs money.
+    if (!(await hasPaidPlan(user))) {
+      return refuse({ status: 403, error: "Tailoring comes with the paid plan." });
+    }
     const key = tailoringKey(user.id);
     if (!(await withinLimit(key, MAX_TRIES_PER_MINUTE, 60_000))) {
       return refuse({
