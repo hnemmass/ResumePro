@@ -318,7 +318,7 @@ and one navigation (#37), and Account (#38). Each passed review and CI before me
   its two options and, until a provider is set up, "Checkout opens soon". Fair use is 50
   tailored resumes in 30 days. A checkout provider plugs in at `lib/billing/checkout.ts`, with
   its webhook at `/api/billing/webhook`.
-- **Admin page (#42):** `/admin`, for the addresses in `ADMIN_EMAILS` only. People, payers,
+- **Admin page (#43):** `/admin`, for the addresses in `ADMIN_EMAILS` only. People, payers,
   AI cost by kind over 24 hours and 30 days, search by email, and the paid plan given or
   ended by hand.
 

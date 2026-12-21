@@ -29,7 +29,7 @@ Phase 5, part 2 (`docs/PLAN.md`, section 6) has started. Built and merged, at no
 | Piece | Pull request |
 |---|---|
 | Paywall: paid access, `/upgrade` screen, fair use of 50 tailored resumes in 30 days | #41 |
-| Admin page at `/admin` | #42 |
+| Admin page at `/admin` | #43 |
 
 **To open the admin page:** in Vercel, Settings, Environment Variables, add `ADMIN_EMAILS`
 with your sign-in email, then redeploy. Without it, `/admin` answers "not found" to everyone.
