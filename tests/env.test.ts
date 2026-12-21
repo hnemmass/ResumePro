@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { assertProductionEnv, parseEnv } from "@/lib/env";
+import { assertProductionEnv, onList, parseEnv } from "@/lib/env";
 
 const valid = {
   DATABASE_URL: "postgresql://user:pw@localhost:5433/db",
@@ -65,6 +65,12 @@ describe("parseEnv", () => {
     expect(env.TAILOR_EMAILS).toBe("sam@example.test");
   });
 
+  test("reads the list of admins", () => {
+    const env = parseEnv({ ...valid, ADMIN_EMAILS: " sam@example.test \n" });
+
+    expect(env.ADMIN_EMAILS).toBe("sam@example.test");
+  });
+
   test("never puts the rejected value in the error", () => {
     const secret = "mysql://admin:hunter2@host/db";
 
@@ -113,5 +119,16 @@ describe("assertProductionEnv", () => {
     const env = parseEnv({ ...production, [name]: undefined });
 
     expect(() => assertProductionEnv(env)).toThrow(name);
+  });
+});
+
+describe("onList", () => {
+  test("finds an address, ignoring capitals and spaces", () => {
+    expect(onList("alex@example.test, Sam@Example.test ", "sam@EXAMPLE.test")).toBe(true);
+  });
+
+  test.each([undefined, "", " , ", "sam@example.test"])("doesn't match against %j", (list) => {
+    expect(onList(list, "alex@example.test")).toBe(false);
+    expect(onList(list, "")).toBe(false);
   });
 });

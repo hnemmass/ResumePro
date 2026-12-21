@@ -1,4 +1,4 @@
-import { parseEnv } from "@/lib/env";
+import { onList, parseEnv } from "@/lib/env";
 import { type PaidStatus, paidStatus } from "./access";
 
 type Account = { id: string; email: string; emailVerified: boolean };
@@ -8,11 +8,7 @@ type Account = { id: string; email: string; emailVerified: boolean };
  * end, so the owner never loses access to their own site.
  */
 export function listedAsPaying({ email }: { email: string }): boolean {
-  const listed = (parseEnv(process.env).TAILOR_EMAILS ?? "")
-    .split(",")
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-  return listed.includes(email.trim().toLowerCase());
+  return onList(parseEnv(process.env).TAILOR_EMAILS, email);
 }
 
 /**

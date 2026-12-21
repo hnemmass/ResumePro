@@ -29,6 +29,8 @@ const envSchema = z.object({
   CRON_SECRET: pasted,
   // Treated as paying until payment exists: email addresses, comma separated.
   TAILOR_EMAILS: pasted,
+  // Who may open /admin: email addresses, comma separated. Empty means no one.
+  ADMIN_EMAILS: pasted,
   // Scrambles the address kept when the free analysis is used. Used for nothing
   // else. Named for the free resume it was first made for.
   FREE_RESUME_SECRET: z.preprocess(
@@ -38,6 +40,16 @@ const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Whether `email` is on a comma-separated list, ignoring capitals and spaces. */
+export function onList(list: string | undefined, email: string): boolean {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return false;
+  return (list ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .includes(wanted);
+}
 
 /** Optional on a developer's machine, required on the live site. */
 const PRODUCTION_ONLY = [

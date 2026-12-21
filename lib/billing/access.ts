@@ -16,7 +16,8 @@ export type PaidStatus =
   /** `until` is null for no end. */
   | { paid: true; until: Date | null; source: AccessSource };
 
-function openAt(now: Date): Prisma.PaidAccessWhereInput {
+/** The rows that give the paid plan at `now`. */
+export function openAt(now: Date): Prisma.PaidAccessWhereInput {
   return {
     revokedAt: null,
     startsAt: { lte: now },
@@ -24,7 +25,6 @@ function openAt(now: Date): Prisma.PaidAccessWhereInput {
   };
 }
 
-/** The open row that lasts longest decides the date shown. */
 export async function paidStatus(
   userId: string,
   now = new Date(),
@@ -33,6 +33,13 @@ export async function paidStatus(
     where: { userId: requireId("userId", userId), ...openAt(now) },
     select: { endsAt: true, source: true },
   });
+  return statusOf(rows);
+}
+
+/** From open rows already read: the one that lasts longest decides the date. */
+export function statusOf(
+  rows: readonly { endsAt: Date | null; source: AccessSource }[],
+): PaidStatus {
   if (rows.length === 0) return { paid: false };
   const longest =
     rows.find(({ endsAt }) => endsAt === null) ??
