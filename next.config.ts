@@ -13,10 +13,14 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The Docker image (Dockerfile) runs Next's own small server. Vercel builds
+  // without this, so the live site there is unchanged.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // The PDF route reads these from disk, which Vercel only ships if told to.
+  // The PDF route reads these from disk, which Vercel and the Docker image only
+  // ship if told to.
   outputFileTracingIncludes: {
     "/api/resumes/**": ["./templates/fonts/*.ttf"],
   },

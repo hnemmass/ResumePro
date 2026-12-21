@@ -1,0 +1,87 @@
+name: Server stack
+
+# Builds the Docker images and starts the whole server stack (deploy/compose.yml)
+# the way docs/deploy.md does, with made-up secrets and DOMAIN=localhost, then
+# checks the site answers through Caddy. Catches a change that would build on
+# Vercel but not on the server.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Settings and made-up secrets
+        run: |
+          # Docker Hub refuses anonymous pulls at times; Google mirrors its official images.
+          cat > deploy/.env <<'ENV'
+          DOMAIN=localhost
+          ACME_EMAIL=ci@example.com
+          IMAGE_TAG=latest
+          NODE_IMAGE=mirror.gcr.io/library/node:24
+          NODE_SLIM_IMAGE=mirror.gcr.io/library/node:24-slim
+          CADDY_IMAGE=mirror.gcr.io/library/caddy:2-alpine
+          POSTGRES_IMAGE=mirror.gcr.io/library/postgres:17-alpine
+          BACKUP_DIR=/tmp/resumepro-backups
+          ENV
+          deploy/scripts/init-secrets.sh
+          source deploy/scripts/lib.sh
+          set_value DATABASE_URL "postgresql://resumepro:$(cat deploy/secrets/postgres_password)@db:5432/resumepro" deploy/app.env
+          for name in BETTER_AUTH_SECRET FREE_RESUME_SECRET; do
+            set_value "$name" "ci-only-placeholder-$(openssl rand -hex 16)" deploy/app.env
+          done
+          for name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET RESEND_API_KEY ANTHROPIC_API_KEY \
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY; do
+            set_value "$name" ci-only-placeholder deploy/app.env
+          done
+          set_value EMAIL_FROM "ResumePro <signin@example.com>" deploy/app.env
+
+      - name: Deploy, as on the server
+        run: deploy/scripts/deploy.sh
+
+      - name: The site answers through Caddy
+        run: |
+          check() {
+            code=$(curl -sk -o /dev/null -w '%{http_code}' "$@")
+            echo "$code $*"
+          }
+          [ "$(check https://localhost/api/health)" = "200 https://localhost/api/health" ]
+          [ "$(check https://localhost/)" = "200 https://localhost/" ]
+          [ "$(check https://localhost/sign-in)" = "200 https://localhost/sign-in" ]
+          # www goes to the bare domain, as vercel.json did.
+          location=$(curl -sk -o /dev/null -w '%{redirect_url}' --resolve www.localhost:443:127.0.0.1 https://www.localhost/jobs)
+          [ "$location" = "https://localhost/jobs" ] || { echo "www went to: $location"; exit 1; }
+
+      - name: Only Caddy publishes ports, and only 80 and 443
+        run: |
+          # "->" marks a port published on the host.
+          docker ps --filter label=com.docker.compose.project=resumepro-prod --format '{{.Label "com.docker.compose.service"}} {{.Ports}}' \
+            | tee /dev/stderr | grep -- '->' > published.txt || true
+          [ "$(cut -d' ' -f1 published.txt)" = "caddy" ] || { echo "only caddy may publish ports"; exit 1; }
+          others=$(grep -oE '[0-9]+->' published.txt | sort -u | tr -d '>-' | tr '\n' ' ')
+          [ "$others" = "443 80 " ] || { echo "caddy publishes: $others"; exit 1; }
+
+      - name: The daily cleanup reaches the app and the database
+        run: docker compose -f deploy/compose.yml exec -T cron node scripts/daily-cleanup.mjs --once
+
+      - name: A backup can be taken
+        run: deploy/scripts/backup.sh
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f deploy/compose.yml logs --no-color --tail 200

@@ -1,0 +1,41 @@
+# The server's front door: HTTPS for every site on it. DOMAIN and ACME_EMAIL come
+# from deploy/.env. Caddy gets and renews Let's Encrypt certificates itself once
+# the domain points at this server and ports 80 and 443 are open.
+# DOMAIN=localhost (CI) uses Caddy's own local certificate instead.
+{
+	email {$ACME_EMAIL}
+	# No access logs: sign-in links carry single-use tokens in their query string.
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The app sets HSTS and its other security headers itself (next.config.ts).
+	header {
+		-Server
+		-Via
+	}
+
+	# Above the largest upload the app takes (a 4 MB PDF resume).
+	request_body {
+		max_size 6MB
+	}
+
+	# Caddy keeps the visitor's Host header (Next.js compares it with Origin on every
+	# server action) and sets X-Forwarded-For/-Proto itself, ignoring any the visitor
+	# sent, so Better Auth's per-address limits see the real address.
+	# While the app restarts during a deploy, keep trying for up to 15 s instead of
+	# answering 502 at once.
+	reverse_proxy app:3000 {
+		lb_try_duration 15s
+		lb_try_interval 250ms
+	}
+}
+
+# What vercel.json did: www goes to the bare domain.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+# Other sites on this server, such as Billing Watchdog (deploy/sites/README.md).
+import /etc/caddy/sites/*.caddy
