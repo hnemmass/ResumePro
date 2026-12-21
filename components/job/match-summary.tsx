@@ -200,6 +200,11 @@ export function MatchSummary({
 
   const value =
     score.kind === "shown" ? score.value : score.kind === "none" ? match : null;
+  // A score that rises as changes are accepted starts low, so it stays in the accent.
+  const tone =
+    score.kind === "shown"
+      ? { text: "text-primary", bar: "bg-primary" }
+      : LEVEL[level(value ?? 0)];
 
   return (
     <section
@@ -211,7 +216,7 @@ export function MatchSummary({
           <p
             aria-live={score.kind === "shown" ? "polite" : undefined}
             aria-atomic={score.kind === "shown" ? true : undefined}
-            className={`text-title font-bold tabular-nums ${LEVEL[level(value)].text}`}
+            className={`text-title font-bold tabular-nums ${tone.text}`}
           >
             {score.kind === "shown"
               ? `Shown clearly: ${value}%`
@@ -223,7 +228,7 @@ export function MatchSummary({
             className="h-2 w-full overflow-hidden rounded-full bg-card"
           >
             <div
-              className={`h-full rounded-full ${LEVEL[level(value)].bar}`}
+              className={`h-full rounded-full ${tone.bar}`}
               style={{ width: `${value}%` }}
             />
           </div>
@@ -254,7 +259,7 @@ export function MatchSummary({
           : null}
       </p>
       <details open={open} className="group">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
           {/* Laying the row out hides the browser's own marker. */}
           <ChevronDownIcon
             aria-hidden

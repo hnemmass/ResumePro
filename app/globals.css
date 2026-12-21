@@ -27,7 +27,7 @@
   --ring: #0b6b53;
   --removed: #8f2d25;
   --removed-background: #fbeae8;
-  /* States: met or done, needs a look, missing or failed. Each text pair is 6:1 or more. */
+  /* States: met or done, needs a look, missing or failed. Each text pair is 5.5:1 or more. */
   --success: #0b6b53;
   --success-soft: #e5f1ed;
   --warning: #7a4a00;

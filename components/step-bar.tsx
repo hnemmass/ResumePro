@@ -36,6 +36,7 @@ export function StepBar({
             }`}
           >
             {step}
+            {index < now ? <span className="sr-only">, done</span> : null}
           </li>
         ))}
       </ol>

@@ -20,7 +20,7 @@ export function ProfileSection({
 
   return (
     <details open={open} className="group border-b">
-      <summary className="flex min-h-11 cursor-pointer scroll-mt-20 items-center gap-3 py-2">
+      <summary className="flex min-h-11 cursor-pointer list-none scroll-mt-20 items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
         {/* Laying the row out hides the browser's own marker. */}
         <ChevronDownIcon
           aria-hidden
