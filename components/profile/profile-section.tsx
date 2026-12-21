@@ -20,14 +20,22 @@ export function ProfileSection({
 
   return (
     <details open={open} className="group border-b">
-      <summary className="flex min-h-11 cursor-pointer scroll-mt-20 items-center gap-3 py-2">
+      <summary className="flex min-h-11 cursor-pointer list-none scroll-mt-20 items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
         {/* Laying the row out hides the browser's own marker. */}
         <ChevronDownIcon
           aria-hidden
           className="size-4 shrink-0 -rotate-90 group-open:rotate-0"
         />
         <h2 className="font-semibold">{title}</h2>
-        <span className="ml-auto min-w-0 text-right text-sm wrap-anywhere text-muted-foreground">
+        <span
+          className={`ml-auto min-w-0 rounded-full px-2 py-0.5 text-right text-sm wrap-anywhere ${
+            status === "Empty"
+              ? "bg-warning-soft text-warning"
+              : status === "Optional"
+                ? "text-muted-foreground"
+                : "bg-success-soft text-success"
+          }`}
+        >
           {status}
         </span>
       </summary>

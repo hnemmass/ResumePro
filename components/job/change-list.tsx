@@ -6,6 +6,13 @@ import type { Decision } from "./review-screen";
 const TEXT = "wrap-anywhere whitespace-pre-line";
 const REMOVED = "rounded-md bg-removed-background px-2 py-1 text-removed";
 
+/** The card's colour shows where the change stands, beside its words. */
+const DECIDED_EDGE: Record<Decision, string> = {
+  PENDING: "bg-card",
+  ACCEPTED: "border-success/40 bg-success-soft/50",
+  REJECTED: "bg-muted/40",
+};
+
 const DECIDED: Record<Decision, string> = {
   PENDING: "Not decided",
   ACCEPTED: "Accepted",
@@ -45,7 +52,8 @@ function Change({
   onDecide,
 }: ChangeProps) {
   const id = useId();
-  const { kind, heading, before, after, reason, sources, leftOut, flag } = change;
+  const { kind, heading, before, after, reason, sources, leftOut, flag } =
+    change;
   const { highlights } = change;
   const chosen = useRef<HTMLButtonElement>(null);
 
@@ -54,20 +62,29 @@ function Change({
       id={anchorId}
       tabIndex={-1}
       aria-labelledby={id}
-      className={`flex scroll-mt-4 flex-col gap-2 border-t py-4 outline-none focus:ring-3 focus:ring-ring/50 ${flag ? "border-l-4 border-l-foreground pl-3" : ""}`}
+      className={`flex scroll-mt-4 flex-col gap-2 rounded-lg border p-4 outline-none focus:ring-3 focus:ring-ring/50 ${
+        flag ? "border-warning/40 bg-warning-soft/60" : DECIDED_EDGE[decision]
+      }`}
     >
-      <h3 id={id} className="flex items-baseline gap-2 wrap-anywhere text-sm font-semibold">
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-foreground text-xs tabular-nums">
+      <h3
+        id={id}
+        className="flex items-baseline gap-2 wrap-anywhere text-sm font-semibold"
+      >
+        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground tabular-nums">
           {number}
         </span>
         {heading}
       </h3>
       {flag ? (
-        <p className="wrap-anywhere text-sm font-semibold">Check this: {flag}</p>
+        <p className="wrap-anywhere text-sm font-semibold text-warning">
+          Check this: {flag}
+        </p>
       ) : null}
       <div>
         <p className="text-sm text-muted-foreground">Before</p>
-        <p className={`${TEXT} ${kind === "REWRITE" ? REMOVED : ""}`}>{before}</p>
+        <p className={`${TEXT} ${kind === "REWRITE" ? REMOVED : ""}`}>
+          {before}
+        </p>
       </div>
       <div>
         <p className="text-sm text-muted-foreground">After</p>
@@ -123,10 +140,14 @@ function Change({
             </Button>
           );
         })}
-        <span className="text-sm text-muted-foreground">{DECIDED[decision]}</span>
+        <span
+          className={`text-sm ${decision === "ACCEPTED" ? "font-semibold text-success" : "text-muted-foreground"}`}
+        >
+          {DECIDED[decision]}
+        </span>
       </div>
       {error ? (
-        <div className="flex flex-col items-start gap-2 border-l-4 border-foreground pl-3">
+        <div className="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-danger">
           <p className="text-sm">Not saved. {error}</p>
           <Button
             type="button"
@@ -178,7 +199,7 @@ export function ChangeList({
             Written by AI. Check every change before you use it. Tailoring
             doesn&apos;t change your profile.
           </p>
-          <ol className="flex flex-col border-b">
+          <ol className="flex flex-col gap-3">
             {changes.map((change, index) => (
               <Change
                 key={change.id}

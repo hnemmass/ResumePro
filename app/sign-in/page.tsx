@@ -25,7 +25,7 @@ async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParam
       <h1 className="text-title font-semibold">Sign in or sign up</h1>
       {deleted ? <p role="status">Your account was deleted.</p> : null}
       {message ? (
-        <p role="alert" className="border-l-4 border-foreground pl-3">
+        <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-danger">
           {message}
         </p>
       ) : null}

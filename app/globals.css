@@ -21,13 +21,21 @@
   --muted-foreground: #565a61;
   --accent: #e5f1ed;
   --accent-foreground: #17191c;
-  /* Red is reserved for removed text, so destructive actions use ink. */
-  --destructive: #17191c;
+  --destructive: #8f2d25;
   --border: #e4e4e0;
   --input: #80848b;
   --ring: #0b6b53;
   --removed: #8f2d25;
   --removed-background: #fbeae8;
+  /* States: met or done, needs a look, missing or failed. Each text pair is 5.5:1 or more. */
+  --success: #0b6b53;
+  --success-soft: #e5f1ed;
+  --warning: #7a4a00;
+  --warning-soft: #fcefd4;
+  --danger: #8f2d25;
+  --danger-soft: #fbeae8;
+  /* A lightly tinted surface for bars and grouped panels. */
+  --tint: #f0f5f2;
   --radius: 10px;
   --control-radius: 6px;
   --control-height: 44px;
@@ -55,6 +63,13 @@
   --color-ring: var(--ring);
   --color-removed: var(--removed);
   --color-removed-background: var(--removed-background);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-tint: var(--tint);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --text-title: 28px;

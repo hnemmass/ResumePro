@@ -25,7 +25,8 @@ export function EstimatedProgress({ label, expectedMs, stages }: Props) {
   useEffect(() => {
     const started = (startedAt.current ??= performance.now());
     const timer = setInterval(
-      () => setPercent(estimatePercent(performance.now() - started, expectedMs)),
+      () =>
+        setPercent(estimatePercent(performance.now() - started, expectedMs)),
       TICK_MS,
     );
     return () => clearInterval(timer);
@@ -33,18 +34,19 @@ export function EstimatedProgress({ label, expectedMs, stages }: Props) {
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <p className="text-title font-bold">{percent}%</p>
+      <p className="text-title font-bold text-primary tabular-nums">
+        {percent}%
+      </p>
       <progress
         aria-label={label}
         className="h-3 w-full appearance-none overflow-hidden rounded-full bg-border [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary"
         value={percent}
         max={100}
       />
-      <p className="text-sm text-muted-foreground">
-        Estimated. It reaches 100% only when the result is here.
-      </p>
       {/* Read out as it changes; the number would be too much. */}
-      <p aria-live="polite">{stages.findLast(({ from }) => percent >= from)?.text}</p>
+      <p aria-live="polite">
+        {stages.findLast(({ from }) => percent >= from)?.text}
+      </p>
     </div>
   );
 }

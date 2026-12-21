@@ -33,7 +33,7 @@ async function Confirm({
         Sign in as <b className="break-all">{email}</b>
       </p>
       {switching ? (
-        <div role="alert" className="flex flex-col gap-2 border-l-4 border-foreground pl-3">
+        <div role="alert" className="flex flex-col gap-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-danger">
           <p>
             You are signed in as <b className="break-all">{user.email}</b>. Continuing
             switches to the account above.

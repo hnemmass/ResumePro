@@ -43,7 +43,7 @@ Someone saves their career profile once, pastes a job post, and gets a resume ta
 - Every AI edit is shown as a diff with a one-line reason; the user accepts or rejects each one.
 - Tailoring never changes the base profile; each tailored version is saved under its job. The person may add a missing requirement to their profile from Review, in words they typed or confirmed (`docs/DECISIONS.md`, 2026-12-20).
 - One main action per screen. The live A4 preview stays visible while editing.
-- Design: near-white background, one ink colour, one accent, soft red only for removed text. One sans-serif font (Inter or Geist), 3 sizes. No gradients or glow.
+- Design: near-white background, one ink colour, the accent, and state colours (green met, amber needs a look, red missing or removed), each with a word beside it (`docs/DECISIONS.md`, 2026-12-20). One sans-serif font (Inter or Geist), 3 sizes. No gradients or glow.
 
 ## Hard rules
 - No secrets in code. Read them from env vars; keep `.env*` out of git.

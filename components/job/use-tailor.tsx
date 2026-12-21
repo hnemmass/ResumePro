@@ -91,7 +91,7 @@ export function TailorProgress({ tailoring }: { tailoring: Tailoring }) {
         {state.step === "done" && !writing ? "Tailoring finished." : null}
       </p>
       {state.step === "failed" ? (
-        <p role="alert" className="border-l-4 border-foreground pl-3 text-sm">
+        <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       ) : null}

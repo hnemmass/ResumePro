@@ -2,7 +2,10 @@ import { CertificationsSection } from "@/components/profile/certifications-secti
 import { ContactSection } from "@/components/profile/contact-section";
 import { EducationSection } from "@/components/profile/education-section";
 import { ExperienceSection } from "@/components/profile/experience-section";
-import { LanguagesSection, SkillsSection } from "@/components/profile/line-sections";
+import {
+  LanguagesSection,
+  SkillsSection,
+} from "@/components/profile/line-sections";
 import { ProjectsSection } from "@/components/profile/projects-section";
 import type { SaveState } from "@/lib/profile/autosave";
 import type { Profile } from "@/lib/profile/schema";
@@ -23,7 +26,13 @@ type Props = {
 };
 
 /** Everything on this version, with the same fields as the profile. */
-export function EditResume({ profile, onChange, save, warnings, ready }: Props) {
+export function EditResume({
+  profile,
+  onChange,
+  save,
+  warnings,
+  ready,
+}: Props) {
   return (
     <section aria-label="Edit this resume" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -37,7 +46,10 @@ export function EditResume({ profile, onChange, save, warnings, ready }: Props) 
         used over a suggested change to the same text.
       </p>
       {warnings.length > 0 ? (
-        <ul aria-label="Check your edits" className="flex flex-col gap-2 border-l-4 border-foreground pl-3">
+        <ul
+          aria-label="Check your edits"
+          className="flex flex-col gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-warning"
+        >
           {warnings.map((warning) => (
             <li key={warning.id} className="wrap-anywhere text-sm">
               <strong>Check this:</strong> “{warning.text}” {warning.flag}
@@ -65,7 +77,9 @@ export function EditResume({ profile, onChange, save, warnings, ready }: Props) 
         />
         <CertificationsSection
           certifications={profile.certifications}
-          onChange={(certifications) => onChange({ ...profile, certifications })}
+          onChange={(certifications) =>
+            onChange({ ...profile, certifications })
+          }
         />
         <LanguagesSection
           languages={profile.languages}
