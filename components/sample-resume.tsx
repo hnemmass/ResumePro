@@ -5,7 +5,7 @@ const AFTER = "Coordinated weekly releases for three teams.";
 
 const HEADING = "mt-5 mb-1.5 border-b border-foreground font-bold tracking-wide uppercase";
 const NUMBER =
-  "flex shrink-0 items-center justify-center rounded-full border border-foreground font-sans text-sm font-semibold";
+  "flex shrink-0 items-center justify-center rounded-full bg-primary font-sans text-sm font-semibold text-primary-foreground";
 
 /** A made-up person's page with one change on it, and the note that explains it. */
 export function SampleResume() {
@@ -43,7 +43,7 @@ export function SampleResume() {
         <h2 className={HEADING}>Skills</h2>
         <p>Scheduling, release planning</p>
       </div>
-      <figcaption className="flex gap-3 text-sm">
+      <figcaption className="flex gap-3 rounded-lg border bg-card p-3 text-sm">
         <span aria-hidden className={`${NUMBER} size-7`}>
           1
         </span>

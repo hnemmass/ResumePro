@@ -16,12 +16,12 @@ export function DeleteAccountForm() {
   useLayoutEffect(() => () => setConfirmation(""), []);
 
   return (
-    <details className="border-t pt-2">
+    <details className="rounded-lg border border-danger/30 bg-danger-soft/40 px-4">
       {/* Closed until asked for, so the screen's one action stays signing out. */}
-      <summary className="min-h-11 cursor-pointer py-2.5 underline">
+      <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-danger">
         Delete account and data
       </summary>
-      <form action={action} className="mt-2 flex flex-col gap-4">
+      <form action={action} className="flex flex-col gap-4 pb-4">
         <p className="text-sm">
           Removes your profile, jobs and resumes. This cannot be undone.
         </p>

@@ -14,6 +14,15 @@ type StatusSelectProps = {
   ownerId: string;
 };
 
+/** Where the application stands, in colour beside its name. */
+const STATUS_TONE: Record<ApplicationStatus, string> = {
+  DRAFT: "border-input bg-card",
+  APPLIED: "border-primary/50 bg-accent text-primary",
+  INTERVIEW: "border-warning/50 bg-warning-soft text-warning",
+  OFFER: "border-success/50 bg-success-soft text-success",
+  CLOSED: "border-input bg-muted text-muted-foreground",
+};
+
 const UNREACHABLE = "We couldn't save the status. Check your connection and try again.";
 
 export function StatusSelect({ jobId, name, status, ownerId }: StatusSelectProps) {
@@ -42,7 +51,7 @@ export function StatusSelect({ jobId, name, status, ownerId }: StatusSelectProps
     <div className="flex flex-col items-end gap-1">
       <select
         aria-label={`Status of ${name}`}
-        className="min-h-11 rounded-sm border border-input bg-card px-2 text-base md:text-sm"
+        className={`min-h-11 rounded-sm border px-2 text-base font-semibold md:text-sm [&>option]:bg-card [&>option]:text-foreground ${STATUS_TONE[choice ?? status]}`}
         disabled={!hydrated}
         value={choice ?? status}
         onChange={(event) => save(event.target.value as ApplicationStatus)}

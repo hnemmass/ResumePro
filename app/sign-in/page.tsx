@@ -21,9 +21,13 @@ async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParam
   const env = parseEnv(process.env);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-8">
+    <div className="mx-auto my-8 flex w-[calc(100%-2rem)] max-w-md flex-col gap-4 rounded-lg border border-primary/15 bg-tint p-6">
       <h1 className="text-title font-semibold">Sign in or sign up</h1>
-      {deleted ? <p role="status">Your account was deleted.</p> : null}
+      {deleted ? (
+        <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-success">
+          Your account was deleted.
+        </p>
+      ) : null}
       {message ? (
         <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-danger">
           {message}

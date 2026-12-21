@@ -203,7 +203,16 @@ export function ProfileEditor({
                 <h1 ref={heading} tabIndex={-1} className="text-title font-semibold">
                   Your profile
                 </h1>
-                <span role="status" className="text-sm text-muted-foreground">
+                <span
+                  role="status"
+                  className={`text-sm font-semibold ${
+                    save.error
+                      ? "text-danger"
+                      : save.status === "saved"
+                        ? "text-success"
+                        : "text-muted-foreground"
+                  }`}
+                >
                   {save.error ? "Not saved" : STATUS_TEXT[save.status]}
                 </span>
               </div>
