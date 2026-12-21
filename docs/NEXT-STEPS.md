@@ -31,8 +31,9 @@ Phase 5, part 2 (`docs/PLAN.md`, section 6) has started. Built and merged, at no
 | Paywall: paid access, `/upgrade` screen, fair use of 50 tailored resumes in 30 days | #41 |
 | Admin page at `/admin` | #43 |
 
-**To open the admin page:** in Vercel, Settings, Environment Variables, add `ADMIN_EMAILS`
-with your sign-in email, then redeploy. Without it, `/admin` answers "not found" to everyone.
+**To open the admin page:** add `ADMIN_EMAILS` with your sign-in email, then redeploy: in
+Vercel under Settings, Environment Variables, or on the server in `deploy/app.env`
+(`docs/deploy.md`). Without it, `/admin` answers "not found" to everyone.
 From the admin page you can give someone the paid plan by hand (1 month, 3 months or no end)
 and end it again.
 
@@ -40,7 +41,8 @@ and end it again.
 
 1. Checkout: Whop (the plan) or your Paddle seller account. Claude then writes the adapter in
    `lib/billing/checkout.ts`.
-2. Hosting: Vercel Pro ($20 a month; Hobby isn't for paid products) or a free server.
+2. Hosting: Vercel Pro ($20 a month; Hobby isn't for paid products) or the shared server
+   prepared in #42 (`docs/deploy.md`).
 3. The price shown on the landing page. The upgrade screen uses $12 a month or $29 for
    3 months until you change it.
 

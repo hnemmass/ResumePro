@@ -325,7 +325,7 @@ and one navigation (#37), and Account (#38). Each passed review and CI before me
 **Waiting on the owner's choices, each costs money or opens an account:**
 
 1. The checkout provider: Whop, as planned, or the Paddle seller account he already has.
-2. Hosting: Vercel Pro ($20 a month) or a free server.
+2. Hosting: Vercel Pro ($20 a month) or the shared server prepared in #42 (`docs/deploy.md`).
 3. The price on the landing page. The upgrade screen shows $12 a month or $29 for 3 months
    for now (`lib/billing/plans.ts`).
 
