@@ -227,9 +227,10 @@ there's no rush.
 ## 8. Sharing the server with Billing Watchdog
 
 Only one program can hold ports 80 and 443. ResumePro's Caddy is the server's front door, so
-Billing Watchdog must not start its own Caddy and its app joins ResumePro's `edge` network instead.
-That needs a small change in the Billing Watchdog repo (a compose option that leaves out its Caddy
-and puts its app on the external `edge` network under the name `billing-watchdog-app`). Then:
+Billing Watchdog runs without its own Caddy and its app joins ResumePro's `edge` network instead.
+Deploy ResumePro first (it creates `edge`), then follow Billing Watchdog's runbook, `docs/deploy.md`
+section 1c in that repo. In short, in Billing Watchdog's `deploy/.env` set `CADDY_REPLICAS=0`,
+`EDGE_NETWORK=edge` and `EDGE_EXTERNAL=true`, deploy it, then add its site here:
 
 ```sh
 cd /opt/resumepro
