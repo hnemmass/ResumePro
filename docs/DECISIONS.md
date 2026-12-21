@@ -2,6 +2,14 @@
 
 Final decisions. Newest first.
 
+## 2026-12-21: the same colours on every page
+
+- Hamza liked the Review colours and asked for them across the app. Every page now uses the
+  same pieces: a tinted panel for the main block of a screen (landing, sign-in, Start, the
+  new-job note, Export's report, Account), coloured notes with their words (free analysis,
+  "not available yet", "sent", "downloaded", "Saved"), profile sections as cards, and the
+  application status coloured by where it stands. Delete account sits in a red-tinted card.
+
 ## 2026-12-20: more colour (Hamza's feedback on the live redesign)
 
 - Hamza found the site too plain ("looks vibe coded") and asked for colour. The palette now

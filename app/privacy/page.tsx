@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         <h1 className="text-title font-semibold">Privacy</h1>
         {SECTIONS.map((section) => (
           <section key={section.title} className="flex flex-col gap-2">
-            <h2 className="font-semibold">{section.title}</h2>
+            <h2 className="font-semibold text-primary">{section.title}</h2>
             <ul className="flex list-disc flex-col gap-1 pl-5">
               {section.lines.map((line) => (
                 <li key={line}>{line}</li>

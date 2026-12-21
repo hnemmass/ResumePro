@@ -99,7 +99,14 @@ export function ExportScreen({
         {building ? (
           <EstimatedProgress label="Building your PDF" expectedMs={USUAL_BUILD_MS} stages={STAGES} />
         ) : null}
-        <p role="status" className="font-semibold">
+        <p
+          role="status"
+          className={
+            state.status === "downloaded"
+              ? "rounded-md bg-success-soft px-3 py-2 font-semibold text-success"
+              : undefined
+          }
+        >
           {state.status === "downloaded"
             ? `Your PDF has been downloaded.${draft ? " Did you send it?" : ""}`
             : null}

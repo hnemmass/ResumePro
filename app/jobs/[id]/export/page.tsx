@@ -16,20 +16,24 @@ export const metadata: Metadata = { title: "Export · ResumePro" };
 
 /** What the PDF will and will not hold of the suggested changes. */
 function Report({ decisions }: { decisions: string[] }) {
-  if (decisions.length === 0) return <p>No changes were suggested for this job.</p>;
+  if (decisions.length === 0) {
+    return <p className="rounded-lg bg-tint p-4">No changes were suggested for this job.</p>;
+  }
 
   const count = (decision: string) =>
     decisions.filter((other) => other === decision).length;
   const pending = count("PENDING");
 
   return (
-    <div>
+    <div className="flex flex-col gap-2 rounded-lg bg-tint p-4">
       <p>
-        {count("ACCEPTED")} {count("ACCEPTED") === 1 ? "change" : "changes"} accepted,{" "}
-        {count("REJECTED")} rejected.
+        <span className="font-semibold text-success">
+          {count("ACCEPTED")} {count("ACCEPTED") === 1 ? "change" : "changes"} accepted
+        </span>
+        , {count("REJECTED")} rejected.
       </p>
       {pending > 0 ? (
-        <p className="font-semibold">
+        <p className="rounded-md bg-warning-soft px-3 py-1.5 text-sm font-semibold text-warning">
           {pending === 1
             ? "The change you haven't decided on is left out."
             : `The ${pending} changes you haven't decided on are left out.`}

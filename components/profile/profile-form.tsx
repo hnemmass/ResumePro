@@ -26,7 +26,7 @@ export function ProfileForm({
   return (
       <fieldset
         disabled={disabled}
-        className="flex min-w-0 flex-col border-t"
+        className="flex min-w-0 flex-col gap-2"
       >
         <ProfileSection
           title="Contact"

@@ -10,7 +10,7 @@ export default function Home() {
     <>
       <AppBar links={LINKS} />
       <main className="mx-auto grid w-full max-w-[1200px] items-start gap-8 px-4 py-8 split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:px-6">
-        <div className="flex min-w-0 flex-col items-start gap-4">
+        <div className="flex min-w-0 flex-col items-start gap-4 rounded-lg bg-tint p-6">
           <h1 className="text-title font-semibold">
             See every change before it goes on your resume
           </h1>
@@ -22,10 +22,10 @@ export default function Home() {
             Try it free
           </Link>
           {/* Remove once visitors can tailor. */}
-          <p className="text-sm font-semibold">
+          <p className="rounded-md bg-warning-soft px-3 py-1.5 text-sm font-semibold text-warning">
             Suggested changes aren&apos;t available yet. Job analysis is.
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="rounded-md bg-success-soft px-3 py-1.5 text-sm font-semibold text-success">
             Your first job analysis is free.
           </p>
           <Link className="inline-flex min-h-11 items-center text-sm underline" href="/privacy">

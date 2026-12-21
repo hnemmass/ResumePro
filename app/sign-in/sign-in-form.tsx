@@ -104,7 +104,12 @@ export function SignInForm({ googleEnabled, turnstileSiteKey }: Props) {
   return (
     <div className="flex flex-col gap-4">
       {/* Stays mounted, so screen readers announce the text when it arrives. */}
-      <p role="status" tabIndex={-1} ref={confirmation} className={sent ? "" : "sr-only"}>
+      <p
+        role="status"
+        tabIndex={-1}
+        ref={confirmation}
+        className={sent ? "rounded-md bg-success-soft px-3 py-2 text-success" : "sr-only"}
+      >
         {sent ? (
           <>
             Check your inbox. We sent a sign-in link to{" "}
