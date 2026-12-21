@@ -326,9 +326,14 @@ test("goes from a job post to a downloaded PDF", async ({ page }, { project }) =
 test("offers no tailoring to anyone else", async ({ page }) => {
   await openAnalysedJob(page, newEmail());
 
-  await expect(main(page)).toContainText("Suggested changes to your resume are a paid feature");
+  await expect(main(page)).toContainText("Suggested changes to your resume come with the paid plan");
   await expect(page.getByRole("button", { name: "Tailor my resume" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Tailoring not available yet" })).toBeDisabled();
+
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: "See the paid plan" }).click();
+  await expect(page.getByRole("heading", { name: "Get the paid plan" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /1 month/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Checkout opens soon" })).toBeDisabled();
+  await expectNoSidewaysScroll(page);
 });
 
 test("edits everything on the tailored resume and keeps it apart from the profile", async ({

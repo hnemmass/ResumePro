@@ -4,6 +4,8 @@ import { maxDuration, POST } from "@/app/api/jobs/[id]/tailor/route";
 import { COUNT_TIMEOUT_MS, WRITING_TIMEOUT_MS } from "@/lib/ai/client";
 import { FACT_CHECK_TIMEOUT_MS } from "@/lib/ai/fact-check";
 import { OPUS } from "@/lib/ai/pricing";
+import { grantAccess } from "@/lib/billing/access";
+import { FAIR_USE_TAILORINGS } from "@/lib/billing/plans";
 import { deleteUser } from "@/lib/db/account";
 import { db } from "@/lib/db/client";
 import { saveProfile } from "@/lib/db/profile";
@@ -184,7 +186,50 @@ describe("who may tailor", () => {
   ])("refuses an address that is %s, before anything is paid for", async (_, who) => {
     const { jobId } = await signedIn(who);
 
-    await expectRefused(await tailor(jobId), 403, /isn't available/i);
+    await expectRefused(await tailor(jobId), 403, /paid plan/i);
+    expectNothingPaid();
+  });
+
+  test("lets in someone with open paid access who is not on the list", async () => {
+    const { userId } = await signedIn({ listed: false });
+    await grantAccess({ userId, months: 1, by: "admin@example.test" });
+
+    // Past the plan check: the job is the next thing looked at.
+    await expectRefused(await tailor("missing-job"), 404, /no longer exists/i);
+  });
+
+  test("refuses paid access that has ended", async () => {
+    const { userId, jobId } = await signedIn({ listed: false });
+    await db.paidAccess.create({
+      data: {
+        userId,
+        source: "MANUAL",
+        plan: "manual",
+        startsAt: new Date(Date.now() - 60_000),
+        endsAt: new Date(Date.now() - 1_000),
+      },
+    });
+
+    await expectRefused(await tailor(jobId), 403, /paid plan/i);
+    expectNothingPaid();
+  });
+
+  test("stops at the fair-use limit over 30 days, before anything is paid for", async () => {
+    const { userId, jobId } = await signedIn();
+    const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+    await db.usageEvent.createMany({
+      data: Array.from({ length: FAIR_USE_TAILORINGS }, () => ({
+        userId,
+        purpose: "tailoring",
+        model: OPUS,
+        inputTokens: 1,
+        outputTokens: 1,
+        costUsd: "0.01",
+        createdAt: twentyDaysAgo,
+      })),
+    });
+
+    await expectRefused(await tailor(jobId), 429, /fair-use limit/i);
     expectNothingPaid();
   });
 

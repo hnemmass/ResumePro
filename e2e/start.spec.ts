@@ -46,7 +46,7 @@ test("shows what a suggested change looks like, without promising it", async ({ 
   const example = page.getByRole("complementary", { name: "Example" });
 
   await expect(example.getByRole("figure", { name: "Sample resume" })).toContainText("Change 1");
-  await expect(example).toContainText("Suggested changes aren't available yet.");
+  await expect(example).toContainText("Suggested changes come with the paid plan.");
   await expectNoSidewaysScroll(page);
 });
 

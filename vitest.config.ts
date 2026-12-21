@@ -28,7 +28,7 @@ export default defineConfig({
     },
     coverage: {
       provider: "v8",
-      include: ["lib/**/*.ts", "app/**/actions.ts", "app/api/{profile,cron,jobs,resumes}/**/route.ts", "templates/**/*.{ts,tsx}"],
+      include: ["lib/**/*.ts", "app/**/actions.ts", "app/api/{profile,cron,jobs,resumes,billing}/**/route.ts", "templates/**/*.{ts,tsx}"],
       // utils.ts is shadcn's one-line re-export; generated/ is Prisma output.
       exclude: ["lib/utils.ts", "lib/generated/**"],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

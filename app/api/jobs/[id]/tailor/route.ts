@@ -8,6 +8,8 @@ import { z } from "zod";
 import { AiError, type AiFailure } from "@/lib/ai/client";
 import { tailorResume } from "@/lib/ai/tailoring";
 import { getCurrentUser } from "@/lib/auth/require-user";
+import { hasPaidPlan } from "@/lib/billing/paid";
+import { FAIR_USE_TAILORINGS, FAIR_USE_WINDOW_MS } from "@/lib/billing/plans";
 import { getJob } from "@/lib/db/jobs";
 import { getProfile } from "@/lib/db/profile";
 import {
@@ -17,6 +19,7 @@ import {
   withinLimit,
 } from "@/lib/db/rate-limit";
 import { createTailoredResume } from "@/lib/db/resumes";
+import { type UsageLimit, usageLimitReached } from "@/lib/db/usage";
 import { parseEnv } from "@/lib/env";
 import { readPost } from "@/lib/job/post";
 import {
@@ -28,7 +31,6 @@ import { log } from "@/lib/log";
 import { emptyProfile } from "@/lib/profile/empty";
 import type { Profile } from "@/lib/profile/schema";
 import { OWNER_HEADER } from "@/lib/profile/import-request";
-import { mayTailor } from "@/lib/tailoring/access";
 
 /** The writing call may take 240 seconds, and the fact check follows it. */
 export const maxDuration = 300;
@@ -57,6 +59,18 @@ const TOO_LONG: Refusal = {
   status: 422,
   error:
     "Your profile and this post are too long together. Shorten your profile.",
+};
+
+/** Fair use on the paid plan, over the daily limit. Not a limit on everyone. */
+const FAIR_USE: UsageLimit = {
+  max: FAIR_USE_TAILORINGS,
+  appMax: Number.POSITIVE_INFINITY,
+  windowMs: FAIR_USE_WINDOW_MS,
+};
+
+const FAIR_USE_REACHED: Refusal = {
+  status: 429,
+  error: `You've made ${FAIR_USE_TAILORINGS} tailored resumes in the last 30 days, the plan's fair-use limit. Try again in a few days.`,
 };
 
 const GONE: Refusal = { status: 404, error: "That job no longer exists." };
@@ -180,8 +194,8 @@ export async function POST(
     });
   }
   // Before anything that costs money.
-  if (!mayTailor(user)) {
-    return refuse({ status: 403, error: "Tailoring isn't available yet." });
+  if (!(await hasPaidPlan(user))) {
+    return refuse({ status: 403, error: "Tailoring comes with the paid plan." });
   }
 
   try {
@@ -191,6 +205,9 @@ export async function POST(
         status: 429,
         error: "Too many tries. Wait a minute, then try again.",
       });
+    }
+    if (await usageLimitReached(user.id, "tailoring", FAIR_USE)) {
+      return refuse(FAIR_USE_REACHED);
     }
     const id = z.string().min(1).max(64).safeParse((await params).id);
     if (!id.success) return refuse(GONE);
