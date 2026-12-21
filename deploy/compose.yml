@@ -1,0 +1,178 @@
+# ResumePro on one small server. Runbook: docs/deploy.md.
+#   Caddy (HTTPS, the only published ports 80/443) -> app (Next.js) -> database
+#   cron (calls the daily cleanup) and migrate (one-off, before the app starts)
+# The database is Neon at first, then optionally Postgres here (docs/deploy.md, part 3).
+# Run from the repo root:  deploy/scripts/deploy.sh
+# Settings that aren't secret: deploy/.env (copy deploy/env.example).
+# Secrets: deploy/app.env and deploy/secrets/ (deploy/scripts/init-secrets.sh). Neither is in git.
+#
+# Sharing the server with Billing Watchdog: this Caddy is the one front door for
+# both. Its `edge` network has a fixed name, so the other stack's app can join it,
+# and deploy/sites/*.caddy adds more sites (deploy/sites/README.md).
+
+name: resumepro-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      # Certificates live here: keep this volume, or Let's Encrypt limits can bite on redeploys.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 128M }
+    logging: *logging
+
+  # Empty until you move the data off Neon (docs/deploy.md, part 3). Small while empty.
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: resumepro
+      POSTGRES_DB: resumepro
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No ports and no internet: only the app, cron and migrate reach it.
+    networks: [backend]
+    shm_size: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resumepro -d resumepro"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }
+    logging: *logging
+
+  # Applies Prisma migrations, then exits. What Vercel's build did (scripts/vercel-build.mjs).
+  migrate:
+    image: resumepro-migrate:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      target: migrate
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24}
+    env_file: ./app.env
+    # edge: Neon is on the internet. backend: Postgres here.
+    networks: [edge, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    <<: *hardening
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }
+    logging: *logging
+
+  app:
+    image: resumepro-app:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      target: app
+      args:
+        APP_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
+        NODE_IMAGE: ${NODE_IMAGE:-node:24}
+        NODE_SLIM_IMAGE: ${NODE_SLIM_IMAGE:-node:24-slim}
+    restart: unless-stopped
+    init: true
+    env_file: ./app.env
+    environment:
+      BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
+    # No ports: Caddy reaches it on edge. edge also gives it the internet
+    # (Claude, Resend, Google, Turnstile, Neon).
+    networks: [edge, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # A tailoring can run for minutes after its page has answered; give it time to finish.
+    stop_grace_period: 60s
+    # Healthcheck: /api/health, from the Dockerfile.
+    <<: *hardening
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 1G }
+    logging: *logging
+
+  # Calls the daily cleanup at 03:00 UTC, as Vercel's cron did (scripts/daily-cleanup.mjs).
+  cron:
+    image: resumepro-app:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    command: ["node", "scripts/daily-cleanup.mjs"]
+    env_file: ./app.env
+    environment:
+      CLEANUP_URL: http://app:3000/api/cron/erase-quota-keys
+    # Reaches only the app; no internet.
+    networks: [backend]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    <<: *hardening
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+    logging: *logging
+
+networks:
+  # Fixed name, so Billing Watchdog's app can join it (deploy/sites/README.md).
+  edge:
+    name: edge
+  # No internet access for Postgres.
+  backend:
+    internal: true
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password

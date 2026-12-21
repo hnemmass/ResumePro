@@ -1,0 +1,23 @@
+# Billing Watchdog behind ResumePro's front door. Copy to billing-watchdog.caddy
+# and put its real domain in place of billingwatchdog.example.
+# Same settings as Billing Watchdog's own deploy/Caddyfile.
+billingwatchdog.example {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+	}
+
+	# Bigger than anything that app accepts (server actions 1 MB, Paddle webhook 512 KB).
+	request_body {
+		max_size 2MB
+	}
+
+	# Its app joins the edge network under this name.
+	reverse_proxy billing-watchdog-app:3000 {
+		lb_try_duration 15s
+		lb_try_interval 250ms
+	}
+}

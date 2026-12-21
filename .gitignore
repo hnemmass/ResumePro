@@ -54,3 +54,10 @@ next-env.d.ts
 /.e2e/
 /test-results/
 /playwright-report/
+
+# server deploy files that hold secrets or belong to one server (docs/deploy.md)
+/deploy/app.env
+/deploy/secrets/
+/deploy/sites/*.caddy
+/deploy/.deploy-history
+/deploy/app.env.neon-backup
