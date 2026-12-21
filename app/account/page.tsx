@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppBar, SIGNED_IN_LINKS } from "@/components/app-bar";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { Button } from "@/components/ui/button";
+import { isAdmin } from "@/lib/admin/access";
 import { requireUser } from "@/lib/auth/require-user";
 import { planLabel } from "@/lib/billing/describe";
 import { planOf } from "@/lib/billing/paid";
@@ -36,6 +37,11 @@ async function Account() {
               See the paid plan
             </Link>
           )}
+          {isAdmin(user) ? (
+            <Link href="/admin" className="inline-flex min-h-11 items-center underline">
+              Open the admin page
+            </Link>
+          ) : null}
           <form action={signOut}>
           <Button type="submit" variant="outline" className="min-h-11">
             Sign out

@@ -1,4 +1,4 @@
-import { parseEnv } from "@/lib/env";
+import { onList, parseEnv } from "@/lib/env";
 import { type PaidStatus, paidStatus } from "./access";
 
 type Account = { id: string; email: string; emailVerified: boolean };
@@ -8,11 +8,7 @@ type Account = { id: string; email: string; emailVerified: boolean };
  * end, so the owner never loses access to their own site.
  */
 export function listedAsPaying({ email }: { email: string }): boolean {
-  const listed = (parseEnv(process.env).TAILOR_EMAILS ?? "")
-    .split(",")
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-  return listed.includes(email.trim().toLowerCase());
+  return onList(parseEnv(process.env).TAILOR_EMAILS, email);
 }
 
 /**
@@ -25,12 +21,20 @@ export async function hasPaidPlan(user: Account): Promise<boolean> {
   return (await paidStatus(user.id)).paid;
 }
 
-/** What the account and upgrade screens show, decided as `hasPaidPlan` does. */
-export async function planOf(
-  user: Account,
-): Promise<{ paid: boolean; listed: boolean; status: PaidStatus }> {
+export type Plan = { paid: boolean; listed: boolean; status: PaidStatus };
+
+/** From a status already read, decided as `hasPaidPlan` does. */
+export function planFrom(
+  user: Pick<Account, "email" | "emailVerified">,
+  status: PaidStatus,
+): Plan {
   if (!user.emailVerified) return { paid: false, listed: false, status: { paid: false } };
   const listed = listedAsPaying(user);
-  const status = await paidStatus(user.id);
   return { paid: listed || status.paid, listed, status };
+}
+
+/** What the account and upgrade screens show. */
+export async function planOf(user: Account): Promise<Plan> {
+  if (!user.emailVerified) return planFrom(user, { paid: false });
+  return planFrom(user, await paidStatus(user.id));
 }

@@ -1,6 +1,6 @@
 # Your next steps
 
-Updated Dec 20, 2026, after the redesign (Phase 5, part 1).
+Updated Dec 21, 2026, after the paywall and admin page (Phase 5, part 2).
 
 ## Where we are
 
@@ -24,9 +24,31 @@ How the redesign was decided is in `docs/DECISIONS.md` (2026-12-19 and 2026-12-2
 
 ## Next
 
-Phase 5, part 2 (`docs/PLAN.md`, section 6): Whop checkout, the paywall and fair-use cap, an
-admin page, the price on the landing page, and the move to Vercel Pro. Each of these costs
-money or opens an account, so Claude asks you before starting them.
+Phase 5, part 2 (`docs/PLAN.md`, section 6) has started. Built and merged, at no cost:
+
+| Piece | Pull request |
+|---|---|
+| Paywall: paid access, `/upgrade` screen, fair use of 50 tailored resumes in 30 days | #41 |
+| Admin page at `/admin` | #43 |
+
+**To open the admin page:** add `ADMIN_EMAILS` with your sign-in email, then redeploy: in
+Vercel under Settings, Environment Variables, or on the server in `deploy/app.env`
+(`docs/deploy.md`). Without it, `/admin` answers "not found" to everyone.
+From the admin page you can give someone the paid plan by hand (1 month, 3 months or no end)
+and end it again.
+
+**Your choices, before payment opens.** Each costs money or opens an account:
+
+1. Checkout: Whop (the plan) or your Paddle seller account. Claude then writes the adapter in
+   `lib/billing/checkout.ts`.
+2. Hosting: Vercel Pro ($20 a month; Hobby isn't for paid products) or the shared server
+   prepared in #42 (`docs/deploy.md`).
+3. The price shown on the landing page. The upgrade screen uses $12 a month or $29 for
+   3 months until you change it.
+
+When checkout is added, Claude also: cancels the subscription when an account is deleted,
+raises the app-wide limit of 30 tailorings a day, and adds the provider to the privacy page
+(listed at the top of `lib/billing/checkout.ts`).
 
 Before open sales: add a daily cap on sign-in emails; many addresses can still use up the
 Resend quota.

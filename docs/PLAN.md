@@ -309,6 +309,29 @@ The screens work but look plain, and the flow feels complicated. This is done be
 Review with Add to profile (#34), change marks on the page (#35), Export (#36), Applications
 and one navigation (#37), and Account (#38). Each passed review and CI before merging.
 
+### Phase 5, part 2: billing (started 2026-12-21)
+
+**Done, free of cost (2026-12-21):** the paywall and the admin page.
+
+- **Paywall (#41):** paid access is a row in `paid_access`. Tailoring and job analyses after
+  the free one check it. Free users get "See the paid plan", which opens `/upgrade`: the plan,
+  its two options and, until a provider is set up, "Checkout opens soon". Fair use is 50
+  tailored resumes in 30 days. A checkout provider plugs in at `lib/billing/checkout.ts`, with
+  its webhook at `/api/billing/webhook`.
+- **Admin page (#43):** `/admin`, for the addresses in `ADMIN_EMAILS` only. People, payers,
+  AI cost by kind over 24 hours and 30 days, search by email, and the paid plan given or
+  ended by hand.
+
+**Waiting on the owner's choices, each costs money or opens an account:**
+
+1. The checkout provider: Whop, as planned, or the Paddle seller account he already has.
+2. Hosting: Vercel Pro ($20 a month) or the shared server prepared in #42 (`docs/deploy.md`).
+3. The price on the landing page. The upgrade screen shows $12 a month or $29 for 3 months
+   for now (`lib/billing/plans.ts`).
+
+Then: the provider's adapter, a test payment that unlocks the plan, the steps listed at the
+top of `lib/billing/checkout.ts`, the security scan and the production audit.
+
 **Why this order:** the costly part, the Claude calls in phase 3, gets measured before you set the final price in phase 5. Phase 6 then tests the price on real people before you spend anything on marketing.
 
 ## Sources

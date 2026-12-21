@@ -25,6 +25,9 @@ const PAID_TESTS = [
 export const paidEmail = (project: string, test: (typeof PAID_TESTS)[number]) =>
   `paid-${test}-${project}@example.test`;
 
+/** Who may open the admin page in these tests. */
+export const adminEmail = (project: string) => `admin-${project}@example.test`;
+
 const databaseUrl =
   process.env.E2E_DATABASE_URL ??
   "postgresql://resumepro:resumepro@localhost:5433/resumepro_e2e";
@@ -79,6 +82,7 @@ export default defineConfig({
           tailorEmail(project),
           ...PAID_TESTS.map((test) => paidEmail(project, test)),
         ]).join(","),
+        ADMIN_EMAILS: PROJECTS.map(adminEmail).join(","),
         FREE_RESUME_SECRET: "e2e-only-free-analysis-secret-32-chars",
       },
     },

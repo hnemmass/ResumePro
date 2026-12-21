@@ -24,6 +24,7 @@ export default defineConfig({
       ANTHROPIC_API_KEY: "test-only-key",
       // Tests that need these set their own.
       TAILOR_EMAILS: "",
+      ADMIN_EMAILS: "",
       FREE_RESUME_SECRET: "",
     },
     coverage: {

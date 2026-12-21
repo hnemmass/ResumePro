@@ -2,6 +2,16 @@
 
 Final decisions. Newest first.
 
+## 2026-12-21: admin page (defaults Claude chose)
+
+- **Who is an admin:** the verified addresses in `ADMIN_EMAILS`. Anyone else gets "not
+  found", so the address gives nothing away. The admin page is reached from Account.
+- **What it shows:** people (newest 50, or a search by email), who has the paid plan, AI cost
+  by kind over 24 hours and 30 days, and each person's cost and tailorings over 30 days.
+- **What it changes:** it gives the paid plan by hand for 1 month, 3 months or with no end,
+  and ends what was given by hand. It won't give the plan to an unverified address, which
+  could not use it. Every grant and end records the admin's email.
+
 ## 2026-12-21: paywall, before checkout (defaults Claude chose)
 
 Hamza asked for the paywall and admin page. The checkout provider (Whop or his Paddle seller
