@@ -29,7 +29,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function CostTable({ day, month }: { day: CostLine[]; month: CostLine[] }) {
   const purposes = [...new Set([...month, ...day].map(({ purpose }) => purpose))].sort();
-  if (purposes.length === 0) return <p>No AI calls in the last 30 days.</p>;
+  if (purposes.length === 0) return <p>No requests in the last 30 days.</p>;
   const cell = (lines: CostLine[], purpose: string) => {
     const line = lines.find((entry) => entry.purpose === purpose);
     return line ? `${usd(line.costUsd)} (${line.calls})` : "none";
@@ -37,7 +37,7 @@ function CostTable({ day, month }: { day: CostLine[]; month: CostLine[] }) {
 
   return (
     <table className="w-full text-left text-sm">
-      <caption className="mb-2 text-left font-semibold">AI cost by kind of call, with the number of calls</caption>
+      <caption className="mb-2 text-left font-semibold">Cost by kind of request, with the number of requests</caption>
       <thead>
         <tr className="border-b">
           <th scope="col" className="py-2 pr-4">Kind</th>
@@ -72,8 +72,8 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         <dl className="flex flex-wrap gap-3">
           <Stat label="People" value={String(totals.users)} />
           <Stat label="With a paid plan" value={String(totals.paying)} />
-          <Stat label="AI cost, last 24 hours" value={usd(total(totals.day))} />
-          <Stat label="AI cost, last 30 days" value={usd(total(totals.month))} />
+          <Stat label="Cost, last 24 hours" value={usd(total(totals.day))} />
+          <Stat label="Cost, last 30 days" value={usd(total(totals.month))} />
         </dl>
         <CostTable day={totals.day} month={totals.month} />
 

@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 test("asks a new person for one thing, then shows the filled form", async ({ page }) => {
   await expect(heading(page)).toHaveText("Start with the resume you have");
   await expect(card(page)).toContainText("Drop a resume or LinkedIn PDF here");
-  await expect(card(page)).toContainText("sent to Anthropic to be read");
+  await expect(card(page)).toContainText("We read it once and don't keep the file.");
   await expect(steps(page).locator('[aria-current="step"]')).toHaveText("Profile");
   await expect(steps(page).getByRole("listitem")).toHaveText(["Profile", "Job", "Review", "Export"]);
   await expect(fullName(page)).toHaveCount(0);

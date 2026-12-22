@@ -196,8 +196,8 @@ export function ChangeList({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Written by AI. Check every change before you use it. Tailoring
-            doesn&apos;t change your profile.
+            Check every change before you use it. Tailoring doesn&apos;t
+            change your profile.
           </p>
           <ol className="flex flex-col gap-3">
             {changes.map((change, index) => (

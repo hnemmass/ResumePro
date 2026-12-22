@@ -88,9 +88,11 @@ function PostField({ value, onChange, disabled, allowance }: FieldProps) {
   return (
     <>
       <p className="rounded-lg border border-primary/15 bg-tint p-4 text-sm">
-        The post and your profile, without its contact section, are sent to
-        Anthropic to be compared. The job title and company are read from the
-        post.
+        We compare the post with your profile, without its contact section. The
+        job title and company are read from the post.{" "}
+        <Link className="underline" href="/privacy">
+          How we handle your data
+        </Link>
       </p>
       {ALLOWANCE_NOTES[allowance] ? (
         <p

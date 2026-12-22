@@ -189,7 +189,7 @@ describe("the admin's actions", () => {
 });
 
 describe("the admin overview", () => {
-  test("counts people, payers and AI cost by kind", async () => {
+  test("counts people, payers and request cost by kind", async () => {
     const payer = await verifiedPerson();
     const { user: free } = await createUserWithData();
     await grantAccess({ userId: payer.id, months: 1, by: ADMIN });

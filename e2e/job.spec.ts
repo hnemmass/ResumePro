@@ -41,7 +41,7 @@ test("turns a pasted post into an analysis, saved under applications", async ({
 }, { project }) => {
   await signInWithProfile(page, paidEmail(project.name, "again"));
   await openNewJob(page);
-  await expect(main(page)).toContainText("sent to Anthropic");
+  await expect(main(page)).toContainText("We compare the post with your profile");
   await expect(steps(page).locator("[aria-current=step]")).toHaveText("Job");
   await expect(steps(page).getByRole("button", { name: "Compare with my profile" })).toBeInViewport();
   // The title and company are read from the post, and the post has the screen.

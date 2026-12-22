@@ -195,8 +195,7 @@ export function ImportCard({ disabled, start, ...options }: CardProps) {
         )
       ) : (
         <p className="text-sm">
-          Have a resume or LinkedIn PDF? It&apos;s sent to Anthropic to be read, and we don&apos;t
-          keep the file.
+          Have a resume or LinkedIn PDF? We read it once and don&apos;t keep the file.
         </p>
       )}
       <input
@@ -253,7 +252,7 @@ export function ImportCard({ disabled, start, ...options }: CardProps) {
       )}
       {start && state.step !== "reading" ? (
         <p className="text-sm text-muted-foreground">
-          It&apos;s sent to Anthropic to be read, and we don&apos;t keep the file.
+          We read it once and don&apos;t keep the file.
         </p>
       ) : null}
     </section>

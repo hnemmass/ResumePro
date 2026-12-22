@@ -68,8 +68,10 @@ export function AnalysisScreen({
         )}
         {canTailor ? (
           <p className="text-sm text-muted-foreground">
-            Tailoring sends your profile, without contact details, and this post to
-            Anthropic.
+            Tailoring reads your profile, without contact details, and this post.{" "}
+            <Link className="underline" href="/privacy">
+              How we handle your data
+            </Link>
           </p>
         ) : (
           <p>Suggested changes to your resume come with the paid plan.</p>
