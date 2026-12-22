@@ -241,6 +241,19 @@ docker compose -f deploy/compose.yml exec caddy caddy reload --config /etc/caddy
 
 Its own Postgres, migrations, worker and backups stay in its own stack, unchanged.
 
+Both apps are a compose service called `app`, and both sit on `edge`, so the name `app` reaches
+either one at random there. That's why the front door sends resumepro.dev to `resumepro-app` and
+Billing Watchdog's site to `billing-watchdog-app`: each is a name only one app has. Never proxy to
+plain `app` in a file under `deploy/sites/`. CI checks this with a decoy app (workflow "Server stack").
+
+**If Billing Watchdog is already live with its own Caddy** (how the move went on 2026-12-22): start
+ResumePro without its Caddy first (`docker compose -f deploy/compose.yml up -d --wait app cron`), write
+`deploy/sites/billing-watchdog.caddy`, then in one go set the three settings in Billing Watchdog's
+`deploy/.env`, run `docker compose -f deploy/compose.yml up -d --wait` there, and start ResumePro's
+Caddy (`docker compose -f deploy/compose.yml up -d --wait caddy`). Billing Watchdog is unreachable for
+the few seconds in between. Don't `export IMAGE_TAG` in your shell for this: the other stack would
+pick it up.
+
 ## 9. Logs and troubleshooting
 
 - Everything at a glance: `docker compose -f deploy/compose.yml ps`

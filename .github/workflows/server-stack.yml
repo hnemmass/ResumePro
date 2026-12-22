@@ -76,6 +76,19 @@ jobs:
           others=$(grep -oE '[0-9]+->' published.txt | sort -u | tr -d '>-' | tr '\n' ' ')
           [ "$others" = "443 80 " ] || { echo "caddy publishes: $others"; exit 1; }
 
+      - name: The site still reaches ResumePro when another app named "app" shares the edge network
+        run: |
+          # On a shared server Billing Watchdog's app joins edge, and it is also a
+          # compose service called "app". A decoy with that name must never get traffic.
+          docker run -d --name decoy --network edge --network-alias app \
+            mirror.gcr.io/library/caddy:2-alpine caddy respond --listen :3000 "decoy-app"
+          sleep 3
+          for i in $(seq 1 20); do curl -sk https://localhost/ | grep -o '<title>[^<]*\|decoy-app' | head -1; done \
+            | sort | uniq -c | tee "$RUNNER_TEMP/titles.txt"
+          if grep -q decoy-app "$RUNNER_TEMP/titles.txt"; then echo "requests reached the decoy"; exit 1; fi
+          grep -q '20 <title>ResumePro' "$RUNNER_TEMP/titles.txt"
+          docker rm -f decoy
+
       - name: The daily cleanup reaches the app and the database
         run: docker compose -f deploy/compose.yml exec -T cron node scripts/daily-cleanup.mjs --once
 
