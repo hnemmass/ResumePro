@@ -20,15 +20,7 @@ import {
   summarizeRequirements,
   type ShownRequirement,
 } from "@/lib/job/summary";
-
-const STATUS = { met: "Met", missing: "Missing", unclear: "Unclear" };
-
-/** Colour beside the word, never instead of it. */
-const TONE = {
-  met: { edge: "border-success/30 bg-success-soft/60", pill: "bg-success text-white" },
-  unclear: { edge: "border-warning/30 bg-warning-soft/70", pill: "bg-warning text-white" },
-  missing: { edge: "border-danger/30 bg-danger-soft/70", pill: "bg-danger text-white" },
-} as const;
+import { IMPORTANCE, STATUS, TONE } from "./requirement-tones";
 
 const LEVEL = {
   high: { text: "text-success", bar: "bg-success" },
@@ -38,7 +30,6 @@ const LEVEL = {
 
 const level = (percent: number) =>
   percent >= 70 ? "high" : percent >= 40 ? "middle" : "low";
-const IMPORTANCE = { must: "must have", nice: "nice to have" };
 
 type Score =
   /** No tailored version yet: the analysis's match is shown instead. */
