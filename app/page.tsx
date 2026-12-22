@@ -1,30 +1,77 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppBar } from "@/components/app-bar";
-import { SampleJob } from "@/components/landing/sample-job";
+import {
+  ChangesPreview,
+  ExportPreview,
+  HeroPreview,
+  MatchPreview,
+  ProfilePreview,
+} from "@/components/landing/previews";
 import { buttonVariants } from "@/components/ui/button";
 
 const LINKS = [{ href: "/sign-in", label: "Sign in" }] as const;
+const ACTION = "Try it free";
 
-/** The same four steps as the step bar inside the app. */
-const STEPS = [
+/** One step per section, named as in the app's step bar. */
+const STEPS: { step: string; title: string; text: string; preview: ReactNode }[] = [
   {
-    name: "Profile",
-    text: "Upload the resume you have, or type it in. You save it once.",
+    step: "Profile",
+    title: "Save your experience once",
+    text: "Upload your resume as a PDF, or type it in.",
+    preview: <ProfilePreview />,
   },
   {
-    name: "Job",
-    text: "Paste a job post. The title and company are read from it.",
+    step: "Job",
+    title: "Paste a job post and see your match",
+    text: "See what you meet, what’s unclear and what’s missing.",
+    preview: <MatchPreview />,
   },
   {
-    name: "Review",
-    text: "See your match: what you meet, what’s unclear and what’s missing. Then go through the suggested changes, each tied to a line in your profile.",
-    note: "Suggested changes come with the paid plan.",
+    step: "Review",
+    title: "Accept or reject each change",
+    text: "Each suggestion comes from a line you wrote, with the reason beside it.",
+    preview: <ChangesPreview />,
   },
   {
-    name: "Export",
-    text: "Download a clean PDF, saved under that job. Your profile never changes.",
+    step: "Export",
+    title: "Download a PDF for that job",
+    text: "Each resume is saved under its job. Your profile stays as it was.",
+    preview: <ExportPreview />,
   },
-] as const;
+];
+
+const QUESTIONS: { question: string; answer: ReactNode }[] = [
+  {
+    question: "Is it free?",
+    answer:
+      "Your first job analysis is free. Suggested changes come with the paid plan.",
+  },
+  {
+    question: "Can it add skills or numbers I don’t have?",
+    answer:
+      "No. Every change starts from your profile. Anything that goes further is marked “Check this” and needs your decision.",
+  },
+  {
+    question: "Does it change my saved profile?",
+    answer:
+      "No. Each tailored resume is a separate version saved under its job.",
+  },
+  {
+    question: "What happens to my data?",
+    answer: (
+      <>
+        The{" "}
+        <Link className="underline" href="/privacy">
+          privacy page
+        </Link>{" "}
+        says what we keep, who processes it and for how long.
+      </>
+    ),
+  },
+];
+
+const WIDTH = "mx-auto w-full max-w-[1100px] px-4 split:px-6";
 
 export default function Home() {
   return (
@@ -33,76 +80,91 @@ export default function Home() {
       <main className="flex-1">
         <section
           aria-labelledby="hero"
-          className="mx-auto grid w-full max-w-[1200px] items-start gap-10 px-4 pt-12 pb-8 split:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] split:px-6 split:pt-20"
+          className={`${WIDTH} grid items-center gap-10 py-12 split:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] split:py-20`}
         >
           <div className="flex min-w-0 flex-col items-start gap-5">
             <h1 id="hero" className="text-title font-bold">
-              A resume for each job, built only from what you’ve done
+              Your resume, tailored to each job you apply for
             </h1>
             <p>
-              Save your experience once. Paste a job post, and ResumePro shows how well
-              you match it, what’s missing, and which changes would help. Every change
-              comes from your own profile, and you accept or reject each one before
+              Paste a job post. See how well you match, then review each change before
               you download.
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Link href="/sign-in" data-slot="button" className={buttonVariants()}>
-                Try it free
-              </Link>
-              <p className="text-sm text-muted-foreground">
-                Your first job analysis is free.
-              </p>
-            </div>
+            <Link href="/sign-in" data-slot="button" className={buttonVariants()}>
+              {ACTION}
+            </Link>
+            <p className="text-sm text-muted-foreground">Your first job analysis is free.</p>
           </div>
-          <section
-            aria-labelledby="how"
-            className="flex min-w-0 flex-col gap-4 rounded-lg border border-primary/15 bg-tint p-6"
-          >
-            <h2 id="how" className="font-semibold">
+          <HeroPreview />
+        </section>
+
+        <section aria-labelledby="how" className="border-t">
+          <div className={`${WIDTH} flex flex-col py-12`}>
+            <h2 id="how" className="text-title font-semibold">
               How it works
             </h2>
-            <ol className="flex flex-col gap-4">
-              {STEPS.map((step, index) => (
-                <li key={step.name} className="flex gap-3">
-                  <span
-                    aria-hidden
-                    className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <p className="font-semibold">{step.name}</p>
-                    <p className="text-sm">{step.text}</p>
-                    {"note" in step ? (
-                      <p className="text-sm text-muted-foreground">{step.note}</p>
-                    ) : null}
+            <ol>
+              {STEPS.map(({ step, title, text, preview }, index) => (
+                <li
+                  key={step}
+                  aria-labelledby={`step-${index}`}
+                  className="grid items-center gap-6 border-b py-10 last:border-b-0 split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:gap-12"
+                >
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <p className="text-sm font-semibold text-primary">
+                      Step {index + 1}: {step}
+                    </p>
+                    <h3 id={`step-${index}`} className="text-title font-semibold">
+                      {title}
+                    </h3>
+                    <p>{text}</p>
                   </div>
+                  <div className="min-w-0">{preview}</div>
                 </li>
               ))}
             </ol>
-          </section>
-        </section>
-        <SampleJob />
-        <section aria-labelledby="start" className="border-t bg-tint">
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col items-start gap-3 px-4 py-12 split:px-6">
-            <h2 id="start" className="text-title font-semibold">
-              Start with the resume you have
-            </h2>
-            <p className="max-w-2xl">
-              Upload a PDF and your profile fills in. Then paste the job you want next.
-            </p>
-            <Link
-              href="/sign-in"
-              data-slot="button"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Create your profile
-            </Link>
           </div>
+        </section>
+
+        <section aria-labelledby="questions" className="border-t bg-tint">
+          <div className={`${WIDTH} flex flex-col gap-4 py-12`}>
+            <h2 id="questions" className="text-title font-semibold">
+              Questions
+            </h2>
+            <div className="flex max-w-[720px] flex-col">
+              {QUESTIONS.map(({ question, answer }) => (
+                <details key={question} className="group border-b border-primary/15">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <span aria-hidden className="text-primary group-open:hidden">
+                      +
+                    </span>
+                    <span aria-hidden className="hidden text-primary group-open:inline">
+                      −
+                    </span>
+                  </summary>
+                  <p className="pb-4">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="start" className={`${WIDTH} flex flex-col items-start gap-4 py-16`}>
+          <h2 id="start" className="text-title font-semibold">
+            Start with the resume you have
+          </h2>
+          <Link
+            href="/sign-in"
+            data-slot="button"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {ACTION}
+          </Link>
         </section>
       </main>
       {/* On the right, clear of the dev server's corner badge, which tests would click instead. */}
-      <footer className="mx-auto flex w-full max-w-[1200px] justify-end px-4 py-6 text-sm split:px-6">
+      <footer className={`${WIDTH} flex justify-end border-t py-4 text-sm`}>
         <Link className="inline-flex min-h-11 items-center underline" href="/privacy">
           Privacy
         </Link>

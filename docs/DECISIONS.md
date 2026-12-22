@@ -2,6 +2,21 @@
 
 Final decisions. Newest first.
 
+## 2026-12-22 (evening): a shorter landing page, one step per section
+
+Hamza's words: the landing page had "too many informations and nothing is clear"; keep each
+step "clear and separate", explain the service "in an ordered way", and use unslop-anything.
+
+- **Hero:** one headline, one sentence, one button, and a small picture of the product (the
+  job, its match and one marked change). Under 40 words.
+- **How it works:** four sections named like the app's step bar (Profile, Job, Review,
+  Export), each with a title, one sentence and one small picture. This replaces the long
+  worked example from earlier today.
+- **Details behind questions:** price, "Check this" flags, the profile staying unchanged and
+  data handling sit in four closed questions, so they are there without crowding the page.
+- Checked with unslop-anything's web rules (hero visible at 1280 by 800, under 80 words a
+  screen, no invented claims, no icon-card grids). Its detector finds nothing on the page.
+
 ## 2026-12-22: landing page shows the whole job, and no AI wording
 
 Hamza's words: the landing page "doesn't show what we actually do", the sample showed only

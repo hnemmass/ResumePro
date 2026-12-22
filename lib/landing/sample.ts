@@ -21,20 +21,9 @@ export const SAMPLE_PROFILE = {
 
 export type SampleLine = keyof typeof SAMPLE_PROFILE.lines;
 
-export const SAMPLE_JOB = {
-  title: "Release manager",
-  company: "Brightwave",
-  post:
-    "We’re hiring a release manager to coordinate launches across our product teams. " +
-    "You’ll write clear release notes, track launch risks and work in Jira every day. " +
-    "Experience with CI/CD pipelines is a plus.",
-} as const;
+export const SAMPLE_JOB = { title: "Release manager", company: "Brightwave" } as const;
 
-export type SampleRequirement = Omit<Requirement, "sourceIds"> & {
-  sourceIds: SampleLine[];
-  /** For a requirement that isn't met: what to do about it. */
-  note?: string;
-};
+export type SampleRequirement = Omit<Requirement, "sourceIds"> & { sourceIds: SampleLine[] };
 
 export const SAMPLE_REQUIREMENTS: SampleRequirement[] = [
   {
@@ -57,7 +46,6 @@ export const SAMPLE_REQUIREMENTS: SampleRequirement[] = [
     importance: "must",
     status: "unclear",
     sourceIds: [],
-    note: "Your profile doesn’t say this. Add it if it’s true.",
   },
   { id: "jira", text: "Jira", importance: "nice", status: "met", sourceIds: ["skills"] },
   {
@@ -66,7 +54,6 @@ export const SAMPLE_REQUIREMENTS: SampleRequirement[] = [
     importance: "nice",
     status: "missing",
     sourceIds: [],
-    note: "Nothing in your profile. Left off the resume.",
   },
 ];
 
@@ -85,18 +72,18 @@ export type SampleChange = {
 export const SAMPLE_CHANGES: SampleChange[] = [
   {
     number: 1,
-    heading: "Summary rewritten",
-    from: "summary",
-    after: "Project coordinator who runs weekly releases and writes the notes for every launch.",
-    reason: "Leads with two of the post’s must-haves.",
-    decision: "accepted",
-  },
-  {
-    number: 2,
     heading: "Bullet reworded",
     from: "releases",
     after: "Coordinated weekly releases across three teams.",
     reason: "The post asks you to coordinate releases across teams.",
+    decision: "accepted",
+  },
+  {
+    number: 2,
+    heading: "Summary rewritten",
+    from: "summary",
+    after: "Project coordinator who runs weekly releases and writes the notes for every launch.",
+    reason: "Leads with two of the post’s must-haves.",
     decision: "accepted",
   },
   {
