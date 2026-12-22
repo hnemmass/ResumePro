@@ -26,7 +26,7 @@ export function DeleteAccountForm() {
           Removes your profile, jobs and resumes. This cannot be undone.
         </p>
         <p className="text-sm text-muted-foreground">
-          We keep a record of AI use without your name, and for a short time a
+          We keep a record of usage without your name, and for a short time a
           scrambled form of your email, so that the daily limit still works.
         </p>
         <div className="flex flex-col gap-1">

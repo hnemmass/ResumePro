@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("fills an empty profile from a PDF and saves it", async ({ page }) => {
-  await expect(card(page)).toContainText("sent to Anthropic to be read");
+  await expect(card(page)).toContainText("We read it once and don't keep the file.");
 
   await choose(page);
 

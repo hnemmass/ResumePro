@@ -32,8 +32,7 @@ export function ReplaceDialog({ ref, onReplace }: Props) {
         <div id="replace-text" className="flex flex-col gap-2">
           <p>Your choices and edits on this version are replaced.</p>
           <p className="text-sm text-muted-foreground">
-            New suggestions send your profile, without contact details, and this post to
-            Anthropic.
+            New suggestions read your profile, without contact details, and this post.
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">

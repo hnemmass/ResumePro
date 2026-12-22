@@ -2,6 +2,23 @@
 
 Final decisions. Newest first.
 
+## 2026-12-22: landing page shows the whole job, and no AI wording
+
+Hamza's words: the landing page "doesn't show what we actually do", the sample showed only
+rewording, and no page should talk about AI except privacy.
+
+- **The landing page walks through one made-up job:** the post, the match (score and each
+  requirement met, unclear or missing), four suggested changes (one flagged "Check this" and
+  rejected), the PDF, and the marked page beside them. Its data is in
+  `lib/landing/sample.ts`, and a test checks that the score is the one the app would work out.
+- **"Suggested changes aren't available yet" is gone** (it replaced the 2026-12-19 line).
+  The How it works list says "Suggested changes come with the paid plan" instead, the same
+  words as the Review screen, since a free visitor still can't tailor.
+- **No page names AI, Claude or Anthropic except Privacy.** Where a screen sends data out
+  (job post, PDF import, tailoring), it now says what is read and links to Privacy, which
+  still names every processor. `tests/no-ai-wording.test.ts` keeps it that way. The admin
+  page says "cost" instead of "AI cost".
+
 ## 2026-12-21: admin page (defaults Claude chose)
 
 - **Who is an admin:** the verified addresses in `ADMIN_EMAILS`. Anyone else gets "not
