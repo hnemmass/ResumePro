@@ -121,9 +121,14 @@ services:
     env_file: ./app.env
     environment:
       BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
-    # No ports: Caddy reaches it on edge. edge also gives it the internet
-    # (Claude, Resend, Google, Turnstile, Neon).
-    networks: [edge, backend]
+    # No ports: Caddy reaches it on edge as resumepro-app. edge also gives it the
+    # internet (Claude, Resend, Google, Turnstile, Neon). Never proxy to "app" on
+    # edge: Billing Watchdog's app shares that network and that service name, so
+    # Docker would hand requests to either app at random.
+    networks:
+      edge:
+        aliases: [resumepro-app]
+      backend: {}
     depends_on:
       db:
         condition: service_healthy

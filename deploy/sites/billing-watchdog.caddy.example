@@ -1,5 +1,5 @@
 # Billing Watchdog behind ResumePro's front door. Copy to billing-watchdog.caddy
-# and put its real domain in place of billingwatchdog.example.
+# and put its real domain in place of billingwatchdog.example (twice).
 # Same settings as Billing Watchdog's own deploy/Caddyfile.
 billingwatchdog.example {
 	encode zstd gzip
@@ -20,4 +20,9 @@ billingwatchdog.example {
 		lb_try_duration 15s
 		lb_try_interval 250ms
 	}
+}
+
+# Its www address forwards to the main one, as on its own Caddy.
+www.billingwatchdog.example {
+	redir https://billingwatchdog.example{uri} permanent
 }

@@ -26,7 +26,9 @@
 	# sent, so Better Auth's per-address limits see the real address.
 	# While the app restarts during a deploy, keep trying for up to 15 s instead of
 	# answering 502 at once.
-	reverse_proxy app:3000 {
+	# resumepro-app, not "app": every app on the shared edge network answers to
+	# its own service name, so "app" can mean Billing Watchdog's app too.
+	reverse_proxy resumepro-app:3000 {
 		lb_try_duration 15s
 		lb_try_interval 250ms
 	}
