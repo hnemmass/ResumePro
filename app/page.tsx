@@ -101,7 +101,8 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="mx-auto flex w-full max-w-[1200px] px-4 py-6 text-sm split:px-6">
+      {/* On the right, clear of the dev server's corner badge, which tests would click instead. */}
+      <footer className="mx-auto flex w-full max-w-[1200px] justify-end px-4 py-6 text-sm split:px-6">
         <Link className="inline-flex min-h-11 items-center underline" href="/privacy">
           Privacy
         </Link>
