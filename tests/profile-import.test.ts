@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { readFileSync } from "node:fs";
 import { maxDuration, POST } from "@/app/api/profile/import/route";
 import { COUNT_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from "@/lib/ai/client";
 import { db } from "@/lib/db/client";
@@ -324,14 +323,6 @@ describe("an upload the user cancels", () => {
     await after.mock.calls[0][0];
     const [row] = await rowsOf(userId);
     expect(row.inputTokens).toBe(3_000);
-  });
-
-  test("is allowed to reach the function on Vercel", () => {
-    const config = JSON.parse(readFileSync("vercel.json", "utf8"));
-
-    expect(config.functions["app/api/profile/import/route.ts"]).toEqual({
-      supportsCancellation: true,
-    });
   });
 });
 

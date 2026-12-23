@@ -17,6 +17,19 @@ step "clear and separate", explain the service "in an ordered way", and use unsl
 - Checked with unslop-anything's web rules (hero visible at 1280 by 800, under 80 words a
   screen, no invented claims, no icon-card grids). Its detector finds nothing on the page.
 
+## 2026-12-22: hosting on the shared Hetzner server, not Vercel
+
+Hamza's words: Vercel at $20 a month "is a lot"; move to the server Billing Watchdog uses.
+
+- ResumePro runs on the Hetzner CX23 in Helsinki with Billing Watchdog. ResumePro's Caddy is
+  the front door for both sites (`docs/deploy.md`, part 8).
+- Postgres 17 runs on the same server; the data moved off Neon the same day, with nightly
+  backups at 02:30 UTC. Neon's free plan would have paused the database after 100 compute-hours
+  a month.
+- Deploys are by hand after each merge: `git pull --ff-only && deploy/scripts/deploy.sh`.
+- Vercel is disconnected, and `vercel.json` and `scripts/vercel-build.mjs` are removed. The
+  privacy page names Hetzner in place of Vercel and Neon.
+
 ## 2026-12-22: landing page shows the whole job, and no AI wording
 
 Hamza's words: the landing page "doesn't show what we actually do", the sample showed only

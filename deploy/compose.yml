@@ -86,7 +86,7 @@ services:
         limits: { cpus: "1.00", memory: 512M }
     logging: *logging
 
-  # Applies Prisma migrations, then exits. What Vercel's build did (scripts/vercel-build.mjs).
+  # Applies Prisma migrations, then exits.
   migrate:
     image: resumepro-migrate:${IMAGE_TAG:-latest}
     build:
@@ -143,7 +143,7 @@ services:
         limits: { cpus: "1.50", memory: 1G }
     logging: *logging
 
-  # Calls the daily cleanup at 03:00 UTC, as Vercel's cron did (scripts/daily-cleanup.mjs).
+  # Calls the daily cleanup at 03:00 UTC (scripts/daily-cleanup.mjs).
   cron:
     image: resumepro-app:${IMAGE_TAG:-latest}
     restart: unless-stopped

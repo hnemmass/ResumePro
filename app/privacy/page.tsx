@@ -22,7 +22,7 @@ const SECTIONS = [
     title: "Who else handles it",
     lines: [
       "Anthropic runs the AI. A PDF you import is sent whole, and we don't keep the file. To compare a job post or tailor a resume, we send the whole post and your profile without its contact section.",
-      "Vercel runs the site and Neon stores the database.",
+      "Hetzner runs the server in Finland that hosts the site and stores the database.",
       "Resend sends the sign-in email, Cloudflare checks that you are not a robot, and Google signs you in if you choose it.",
     ],
   },

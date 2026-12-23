@@ -2,8 +2,8 @@ name: Server stack
 
 # Builds the Docker images and starts the whole server stack (deploy/compose.yml)
 # the way docs/deploy.md does, with made-up secrets and DOMAIN=localhost, then
-# checks the site answers through Caddy. Catches a change that would build on
-# Vercel but not on the server.
+# checks the site answers through Caddy. Catches a change that would break the
+# server before it is deployed there.
 
 on:
   push:
@@ -63,7 +63,7 @@ jobs:
           [ "$(check https://localhost/api/health)" = "200 https://localhost/api/health" ]
           [ "$(check https://localhost/)" = "200 https://localhost/" ]
           [ "$(check https://localhost/sign-in)" = "200 https://localhost/sign-in" ]
-          # www goes to the bare domain, as vercel.json did.
+          # www goes to the bare domain.
           location=$(curl -sk -o /dev/null -w '%{redirect_url}' --resolve www.localhost:443:127.0.0.1 https://www.localhost/jobs)
           [ "$location" = "https://localhost/jobs" ] || { echo "www went to: $location"; exit 1; }
 

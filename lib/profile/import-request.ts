@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ImportedResume } from "@/lib/ai/import";
 import { profileSchema } from "./schema";
 
-/** Vercel refuses request bodies over 4.5 MB. */
+/** Caddy refuses request bodies over 6 MB (deploy/Caddyfile); 4 MB leaves room for the form. */
 export const MAX_PDF_BYTES = 4 * 1024 * 1024;
 /** Says whose profile is on screen, so another account is never charged for it. */
 export const OWNER_HEADER = "X-Profile-Owner";

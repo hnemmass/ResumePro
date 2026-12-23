@@ -1,5 +1,8 @@
 # Moving ResumePro off Vercel to its own server (runbook)
 
+**Done on 2026-12-22.** ResumePro runs on the shared server, its data moved off Neon, and Vercel
+no longer builds or serves it. This runbook stays as the record and for rebuilding the server.
+
 Vercel's free Hobby plan is for non-commercial projects, and Pro costs $20 a month. This runbook
 moves ResumePro to the same small server planned for Billing Watchdog (Hetzner CX23, about €6 a
 month), so one server runs both. Nothing here deploys by itself: **you (Hamza) run these steps**.
@@ -44,11 +47,12 @@ Neon stays untouched as a fallback until you delete it.
 
 ## Checklist: what only Hamza can do
 
-- [ ] **[Hamza]** Copy the production values from Vercel and Neon (part 1). Free.
-- [ ] **[Hamza]** Rent the server (part 2). **Paid, about €6 a month: do it last, right before the first deploy.** If Billing Watchdog's server already exists, use it and skip renting.
-- [ ] **[Hamza]** Point `resumepro.dev` at the server in Cloudflare (part 3). I ask before this step.
-- [ ] **[Hamza]** Move the data off Neon (part 4), then set up nightly backups (part 5).
-- [ ] **[Hamza]** Turn off Vercel (part 7), once the server has run well for a few days.
+- [x] **[Hamza]** Copy the production values from Vercel and Neon (part 1). Free.
+- [x] **[Hamza]** Rent the server (part 2). **Paid, about €6 a month: do it last, right before the first deploy.** If Billing Watchdog's server already exists, use it and skip renting.
+- [x] **[Hamza]** Point `resumepro.dev` at the server in Cloudflare (part 3). I ask before this step.
+- [x] **[Hamza]** Move the data off Neon (part 4), then set up nightly backups (part 5).
+- [x] **[Hamza]** Turn off Vercel (part 7). Domains, cron jobs and Git disconnected; the repo
+  no longer has `vercel.json` or `scripts/vercel-build.mjs`.
 - [ ] **[Hamza]** Optional: a free uptime monitor on `https://resumepro.dev/api/health`.
 
 ## 1. Before the server: copy the production values [Hamza, free]
@@ -219,7 +223,8 @@ When the app gets a new environment variable (for example the paywall's `ADMIN_E
 ## 7. Turn off Vercel [Hamza]
 
 After the server has run well for a few days: Vercel → project **resumepro** → **Settings** →
-**Domains**: remove `resumepro.dev` and `www.resumepro.dev`. Then **Settings** → **Git**: disconnect
+**Domains**: remove `resumepro.dev` and `www.resumepro.dev`. **Settings** → **Cron Jobs**: disable
+them, since the old deployment would still run the cleanup against Neon. Then **Settings** → **Git**: disconnect
 the repository, so pushes no longer build there (a Vercel production build would still migrate
 Neon). Delete the project when you no longer want it as a fallback. Vercel Hobby costs nothing, so
 there's no rush.

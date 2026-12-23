@@ -9,7 +9,7 @@ ResumePro is a fresh rebuild of Resumefy. Someone enters their full career profi
 **Key numbers**
 
 - **ECC v2.2.3:** 72 agents, 328 skills, 99 commands. Install it one way only, use the standard hook profile, and add the common, typescript, react and web rule packs.
-- **Stack:** Next.js 16.5, Tailwind and shadcn/ui, Neon Postgres with Prisma, Better Auth, the Claude API, Whop and Vercel.
+- **Stack:** Next.js 16.5, Tailwind and shadcn/ui, Postgres with Prisma, Better Auth, the Claude API and Whop, on a Hetzner server shared with Billing Watchdog.
 - **Cost per tailored resume:** estimated at $0.09 on Sonnet 5.5, the chosen model (one measured run cost $0.016). Fixed costs are about $25 a month, so 3 paying users cover them.
 - **Suggested price:** $12 a month or $29 for 3 months. Free users get one job analysis and no tailoring, and the fair-use cap is 50 resumes a month. That keeps a 62% to 77% margin for a typical user, and it's still well under Jobscan, Huntr and Jobright at about $40 to $50 a month.
 - **Path to revenue:** 7 phases, from the product brief to the first paying users. Each phase has a gate it has to pass before the next one starts.
@@ -188,7 +188,7 @@ Keep Next.js, PostgreSQL and the Claude API from Resumefy, because the stack was
 | AI | Anthropic TypeScript SDK; Claude Haiku 5.5 for import and job analysis, Claude Opus 5.5 or Sonnet 5.5 for tailoring | Cheap model for extraction, strong model for writing. Section 5 compares the two writing options |
 | PDF | `@react-pdf/renderer` on the server | Templates are React components, and no headless browser is needed inside a serverless function |
 | Payments | Whop | Kept from Resumefy because payment options in Morocco are limited |
-| Hosting | [Vercel](https://vercel.com/docs/plans/hobby): Hobby while building, Pro at $20 per month from launch | Vercel staff [say](https://community.vercel.com/t/is-hobby-plan-suitable-for-a-saas-prototype/7205) a product must move to Pro once it charges users |
+| Hosting | A Hetzner CX23 server shared with Billing Watchdog, with Docker Compose and Caddy (`docs/deploy.md`); Postgres runs there too | Chosen on 2026-12-21 over Vercel Pro ($20 per month), which a paid product would need; moved on 2026-12-22 (`docs/DECISIONS.md`) |
 | Tests | Vitest and Playwright | What ECC's `tdd-workflow` and `e2e-testing` skills expect |
 
 ### How the AI work is split
@@ -227,8 +227,7 @@ The one-time profile import on Haiku 5.5 costs about $0.002. Prompt caching cuts
 
 | Item | Cost |
 | --- | --- |
-| Vercel Pro | $20 per month ([source](https://vercel.com/docs/plans/hobby)) |
-| Neon Launch | Usage only: $0.106 per compute-hour and $0.35 per GB-month ([source](https://neon.com/pricing)); roughly $5 at launch traffic, my estimate |
+| Hetzner CX23 server | About €6 per month, shared with Billing Watchdog; includes the database |
 | Whop | No monthly fee listed ([source](https://docs.whop.com/fees.md)) |
 
 About $25 a month in total, so **3 paying users cover the fixed costs**.
@@ -325,7 +324,7 @@ and one navigation (#37), and Account (#38). Each passed review and CI before me
 **Waiting on the owner's choices, each costs money or opens an account:**
 
 1. The checkout provider: Whop, as planned, or the Paddle seller account he already has.
-2. Hosting: Vercel Pro ($20 a month) or the shared server prepared in #42 (`docs/deploy.md`).
+2. Hosting: decided, the shared server (#42, #46); live since 2026-12-22.
 3. The price on the landing page. The upgrade screen shows $12 a month or $29 for 3 months
    for now (`lib/billing/plans.ts`).
 

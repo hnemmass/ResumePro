@@ -1,5 +1,5 @@
 /**
- * Run daily by Vercel, so a scrambled address is not kept for long after the
+ * Run daily by the `cron` service (scripts/daily-cleanup.mjs), so a scrambled address is not kept for long after the
  * limit stops needing it, even when nobody imports or deletes an account. Also
  * erases free-analysis records after 24 months, expired sessions and old request
  * counts.
@@ -13,7 +13,7 @@ import { parseEnv } from "@/lib/env";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-/** Vercel sends the secret this way. Compared without leaking its length. */
+/** The cron service sends the secret this way. Compared without leaking its length. */
 function isFromCron(request: Request): boolean {
   const secret = parseEnv(process.env).CRON_SECRET;
   const sent = request.headers.get("authorization");
