@@ -1,7 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { GET } from "@/app/api/cron/erase-quota-keys/route";
 import { db } from "@/lib/db/client";
-import vercel from "@/vercel.json";
 import { createUserWithData } from "./factories";
 
 const SECRET = "made-up-cron-secret-long-enough";
@@ -152,11 +151,5 @@ describe("the daily cleanup", () => {
     vi.spyOn(db.usageEvent, "updateMany").mockRejectedValue(new Error("down"));
 
     expect((await call(`Bearer ${SECRET}`)).status).toBe(500);
-  });
-
-  test("runs once a day, which the free Vercel plan allows", () => {
-    expect(vercel.crons).toEqual([
-      { path: "/api/cron/erase-quota-keys", schedule: "0 3 * * *" },
-    ]);
   });
 });

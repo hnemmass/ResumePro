@@ -31,9 +31,8 @@ Phase 5, part 2 (`docs/PLAN.md`, section 6) has started. Built and merged, at no
 | Paywall: paid access, `/upgrade` screen, fair use of 50 tailored resumes in 30 days | #41 |
 | Admin page at `/admin` | #43 |
 
-**To open the admin page:** add `ADMIN_EMAILS` with your sign-in email, then redeploy: in
-Vercel under Settings, Environment Variables, or on the server in `deploy/app.env`
-(`docs/deploy.md`). Without it, `/admin` answers "not found" to everyone.
+**To open the admin page:** add `ADMIN_EMAILS` with your sign-in email in `deploy/app.env` on
+the server, then run `deploy/scripts/deploy.sh` (`docs/deploy.md`). Without it, `/admin` answers "not found" to everyone.
 From the admin page you can give someone the paid plan by hand (1 month, 3 months or no end)
 and end it again.
 
@@ -41,8 +40,9 @@ and end it again.
 
 1. Checkout: Whop (the plan) or your Paddle seller account. Claude then writes the adapter in
    `lib/billing/checkout.ts`.
-2. Hosting: Vercel Pro ($20 a month; Hobby isn't for paid products) or the shared server
-   prepared in #42 (`docs/deploy.md`).
+2. Hosting: decided. ResumePro runs on the Hetzner server it shares with Billing Watchdog
+   (`docs/deploy.md`). After each merge, deploy on the server with
+   `cd /opt/resumepro && git pull --ff-only && deploy/scripts/deploy.sh`.
 3. The price shown on the landing page. The upgrade screen uses $12 a month or $29 for
    3 months until you change it.
 
@@ -72,10 +72,11 @@ On your laptop, between tasks, when a conversation gets long:
 | Open a pull request | `/ecc:pr` |
 | Check spending | `/ecc:cost-report` |
 
-Never paste a key or secret into the chat. Put them in `.env.local` or in the Vercel settings.
+Never paste a key or secret into the chat. Put them in `.env.local`, or on the server in `deploy/app.env`.
 
-The live setup: domain `resumepro.dev` (Cloudflare DNS), Vercel project `resumepro`, database
-Neon `resumepro-prod` (Frankfurt, Postgres 17).
+The live setup: domain `resumepro.dev` (Cloudflare DNS, DNS only) on the Hetzner server in
+Helsinki, in `/opt/resumepro`, with its own Postgres 17 and nightly backups at 02:30 UTC in
+`/var/backups/resumepro`. The Neon project `resumepro-prod` holds an old copy until deleted.
 
 ## Running the app yourself
 

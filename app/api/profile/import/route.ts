@@ -94,7 +94,7 @@ async function importFor(userId: string, request: Request): Promise<Response> {
   if (!upload.ok) return refuse(UPLOAD_REFUSALS[upload.problem]);
 
   const reading = importResume(userId, upload.pdf, request.signal);
-  // Vercel stops a cancelled request at once; a paid call must finish and be recorded.
+  // A cancelled request stops at once; a paid call must finish and be recorded.
   after(reading.catch(() => {}));
   const data = await reading;
   return answer({ success: true, data, error: null }, 200);

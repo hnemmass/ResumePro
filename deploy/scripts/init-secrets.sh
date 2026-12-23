@@ -3,7 +3,7 @@
 #   deploy/app.env                  the app's secrets (from deploy/app.env.example)
 #   deploy/secrets/postgres_password the password of the Postgres in this stack
 # Fills in what can be made here (CRON_SECRET, the Postgres password). The rest
-# you copy from Vercel into deploy/app.env (docs/deploy.md, part 2).
+# you copy from each provider into deploy/app.env (docs/deploy.md, part 2).
 # Never overwrites a file that exists.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
@@ -27,5 +27,5 @@ else
   cp deploy/app.env.example "$RP_APP_ENV"
   chmod 600 "$RP_APP_ENV"
   set_value CRON_SECRET "$(random)" "$RP_APP_ENV"
-  echo "made deploy/app.env: now fill in the empty values from Vercel (nano deploy/app.env)"
+  echo "made deploy/app.env: now fill in the empty values (nano deploy/app.env)"
 fi

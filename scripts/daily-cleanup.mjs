@@ -1,8 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 /**
- * Does on the server what Vercel's cron did (vercel.json): calls the daily
- * cleanup once a day at 03:00 UTC. Runs as the `cron` service in
+ * Calls the daily cleanup once a day at 03:00 UTC. Runs as the `cron` service in
  * deploy/compose.yml, with the same image as the app.
  */
 
