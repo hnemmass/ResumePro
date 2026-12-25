@@ -2,6 +2,23 @@
 
 Final decisions. Newest first.
 
+## 2026-12-25: ready for Paddle's website review
+
+Hamza's ask: check ResumePro against what Paddle asks for, as was done for Billing Watchdog,
+so that resumepro.dev is approved the first time it is added to his Paddle account.
+
+- **Public pages:** `/pricing`, `/terms` and `/refunds` join `/privacy`. A footer on every
+  public page links to all four and to the contact address. Prices come from
+  `lib/billing/plans.ts`; seller, contact and refund window from `lib/legal/seller.ts`.
+- **Seller:** the Terms name Hamza Nemmassi (El Hajeb, Morocco) as maker and seller, and
+  Paddle.com as reseller and Merchant of Record, the same as Billing Watchdog's pages.
+- **Refunds:** a full refund within 14 days of any payment, as on Billing Watchdog
+  (recommended; Hamza can change `REFUND_DAYS`).
+- **No AI wording:** the Terms say suggestions are "made automatically" and are reviewed by
+  the person, and that the match percentage is not a hiring score. Only Privacy names
+  Anthropic, as decided on 2026-12-22.
+- **Paddle in Privacy:** Privacy says Paddle receives the email address and an account number.
+
 ## 2026-12-22 (evening): a shorter landing page, one step per section
 
 Hamza's words: the landing page had "too many informations and nothing is clear"; keep each

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { StepBar } from "@/components/step-bar";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { PLAN_KEYS, PLANS } from "@/lib/billing/plans";
+import { REFUND_DAYS } from "@/lib/legal/seller";
 import { startCheckout } from "./actions";
 
 const perMonth = (key: (typeof PLAN_KEYS)[number]) =>
@@ -59,6 +61,15 @@ export function CheckoutForm({ open }: { open: boolean }) {
             Payment isn&apos;t open yet. Your free job analysis still works.
           </p>
         )}
+        <p className="text-sm">
+          <Link className="underline" href="/terms">
+            Terms
+          </Link>
+          {" · "}
+          <Link className="underline" href="/refunds">
+            Full refund within {REFUND_DAYS} days
+          </Link>
+        </p>
         {state.error ? (
           <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
             {state.error}

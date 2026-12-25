@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppBar } from "@/components/app-bar";
+import { SiteFooter } from "@/components/site-footer";
 import {
   ChangesPreview,
   ExportPreview,
@@ -163,12 +164,7 @@ export default function Home() {
           </Link>
         </section>
       </main>
-      {/* On the right, clear of the dev server's corner badge, which tests would click instead. */}
-      <footer className={`${WIDTH} flex justify-end border-t py-4 text-sm`}>
-        <Link className="inline-flex min-h-11 items-center underline" href="/privacy">
-          Privacy
-        </Link>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppBar } from "@/components/app-bar";
+import { SiteFooter } from "@/components/site-footer";
+import { CONTACT_EMAIL as CONTACT } from "@/lib/legal/seller";
 
 export const metadata: Metadata = { title: "Privacy · ResumePro" };
-
-const CONTACT = "resumepro_services@outlook.com";
 
 const SECTIONS = [
   {
@@ -24,6 +24,7 @@ const SECTIONS = [
       "Anthropic runs the AI. A PDF you import is sent whole, and we don't keep the file. To compare a job post or tailor a resume, we send the whole post and your profile without its contact section.",
       "Hetzner runs the server in Finland that hosts the site and stores the database.",
       "Resend sends the sign-in email, Cloudflare checks that you are not a robot, and Google signs you in if you choose it.",
+      "Paddle.com sells the paid plan as our reseller. We send it your email address and an account number, so your payment opens the right account. Paddle collects your payment details itself, and we never see your card number.",
     ],
   },
   {
@@ -40,8 +41,8 @@ const SECTIONS = [
 export default function PrivacyPage() {
   return (
     <>
-      <AppBar />
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-8">
+      <AppBar links={[{ href: "/sign-in", label: "Sign in" }]} />
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8">
         <h1 className="text-title font-semibold">Privacy</h1>
         {SECTIONS.map((section) => (
           <section key={section.title} className="flex flex-col gap-2">
@@ -68,6 +69,7 @@ export default function PrivacyPage() {
           .
         </p>
       </main>
+      <SiteFooter />
     </>
   );
 }
