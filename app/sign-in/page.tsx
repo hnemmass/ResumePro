@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
+import { SiteFooter } from "@/components/site-footer";
 import { PlaceholderRows } from "@/components/placeholder-rows";
 import { getCurrentUser } from "@/lib/auth/require-user";
 import { signInErrorMessage } from "@/lib/auth/sign-in-error";
@@ -45,16 +45,12 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <>
       <AppBar />
-      <main>
+      <main className="flex-1">
         <Suspense fallback={<PlaceholderRows />}>
           <SignIn searchParams={searchParams} />
         </Suspense>
-        <p className="mx-auto w-full max-w-md px-4">
-          <Link className="inline-flex min-h-11 items-center underline" href="/privacy">
-            Privacy
-          </Link>
-        </p>
       </main>
+      <SiteFooter />
     </>
   );
 }

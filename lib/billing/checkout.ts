@@ -9,7 +9,8 @@
  *   deleting removes its `paid_access` rows while the card would still be charged;
  * - raise `TAILORING_LIMIT.appMax` in `lib/ai/tailoring.ts`, sized today for
  *   a few listed addresses;
- * - say in the privacy page what the provider receives.
+ * - check that the privacy page says what the provider receives (it names Paddle,
+ *   2026-12-25).
  */
 
 import type { CheckoutEvent } from "./access";
