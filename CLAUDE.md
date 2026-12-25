@@ -9,7 +9,7 @@ Someone saves their career profile once, pastes a job post, and gets a resume ta
 - Better Auth: Google + email magic link (no passwords), emails sent with Resend
 - Anthropic TypeScript SDK: Haiku 5.5 for PDF import and job analysis, Sonnet 5.5 / Opus 5.5 for tailoring
 - @react-pdf/renderer for PDF export (server side)
-- Whop for payments; hosted on a Hetzner server shared with Billing Watchdog (Docker Compose + Caddy, `docs/deploy.md`). Deploy by hand after each merge: `git pull --ff-only && deploy/scripts/deploy.sh` on the server
+- Paddle for payments (Merchant of Record, `docs/paddle.md`); hosted on a Hetzner server shared with Billing Watchdog (Docker Compose + Caddy, `docs/deploy.md`). Deploy by hand after each merge: `git pull --ff-only && deploy/scripts/deploy.sh` on the server
 - Vitest (unit), Playwright (E2E), pnpm
 
 ## Folder map

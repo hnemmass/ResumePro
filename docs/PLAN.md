@@ -323,7 +323,7 @@ and one navigation (#37), and Account (#38). Each passed review and CI before me
 
 **Waiting on the owner's choices, each costs money or opens an account:**
 
-1. The checkout provider: Whop, as planned, or the Paddle seller account he already has.
+1. The checkout provider: decided 2026-12-25, Paddle (`docs/paddle.md`).
 2. Hosting: decided, the shared server (#42, #46); live since 2026-12-22.
 3. The price on the landing page. The upgrade screen shows $12 a month or $29 for 3 months
    for now (`lib/billing/plans.ts`).

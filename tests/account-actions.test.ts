@@ -96,6 +96,21 @@ describe("delete account", () => {
 });
 
 describe("sign out", () => {
+  test("keeps the account when its paid plan can't be stopped", async () => {
+    const { user } = await createUserWithData();
+    current.user = user;
+    await db.paidAccess.create({
+      data: { userId: user.id, source: "CHECKOUT", plan: "monthly", providerRef: `sub_${user.id}` },
+    });
+
+    const state = await deleteAccount({}, form("DELETE"));
+
+    expect(state.error).toBe(
+      "We couldn't stop your paid plan, so nothing was removed. Try again.",
+    );
+    expect(await exists(user.id)).toBe(true);
+  });
+
   test("ends the session and returns to sign-in", async () => {
     await expect(signOut()).rejects.toThrow("redirect:/sign-in");
 

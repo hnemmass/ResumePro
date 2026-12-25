@@ -1,13 +1,20 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/require-user";
-import { checkoutProvider } from "@/lib/billing/checkout";
+import {
+  type CheckoutClient,
+  type CheckoutSession,
+  checkoutProvider,
+} from "@/lib/billing/checkout";
 import { hasPaidPlan } from "@/lib/billing/paid";
 import { isPlanKey } from "@/lib/billing/plans";
 import { log } from "@/lib/log";
 
-export type CheckoutState = { error?: string };
+export type CheckoutState = {
+  error?: string;
+  /** Set when the browser should open the provider's checkout now. */
+  checkout?: { client: CheckoutClient; session: CheckoutSession };
+};
 
 export async function startCheckout(
   _previous: CheckoutState,
@@ -22,14 +29,12 @@ export async function startCheckout(
   const provider = checkoutProvider();
   if (!provider) return { error: "Checkout isn't open yet." };
 
-  let url: string;
   try {
-    url = await provider.checkoutUrl({ userId: user.id, email: user.email, plan });
+    const session = provider.session({ userId: user.id, email: user.email, plan });
+    return { checkout: { client: provider.client, session } };
   } catch (error) {
     const name = error instanceof Error ? error.name : "unknown";
     log.error("checkout not started", { userId: user.id, errorName: name });
     return { error: "We couldn't open checkout. Nothing was charged. Try again." };
   }
-  // Outside the try: a redirect works by throwing.
-  redirect(url);
 }

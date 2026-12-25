@@ -38,17 +38,16 @@ and end it again.
 
 **Your choices, before payment opens.** Each costs money or opens an account:
 
-1. Checkout: Whop (the plan) or your Paddle seller account. Claude then writes the adapter in
-   `lib/billing/checkout.ts`.
+1. Checkout: decided, Paddle (2026-12-25). It opens once the Paddle settings are in
+   `deploy/app.env` (`docs/paddle.md`).
 2. Hosting: decided. ResumePro runs on the Hetzner server it shares with Billing Watchdog
    (`docs/deploy.md`). After each merge, deploy on the server with
    `cd /opt/resumepro && git pull --ff-only && deploy/scripts/deploy.sh`.
 3. The price shown on the landing page. The upgrade screen uses $12 a month or $29 for
    3 months until you change it.
 
-When checkout is added, Claude also: cancels the subscription when an account is deleted,
-raises the app-wide limit of 30 tailorings a day, and adds the provider to the privacy page
-(listed at the top of `lib/billing/checkout.ts`).
+Done with checkout: deleting an account cancels its subscription, and the privacy page names
+Paddle. Still open, your call: raising the app-wide limit of 30 tailorings a day.
 
 Before open sales: add a daily cap on sign-in emails; many addresses can still use up the
 Resend quota.
