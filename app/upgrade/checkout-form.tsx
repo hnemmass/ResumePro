@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { StepBar } from "@/components/step-bar";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/components/use-hydrated";
 import { PLAN_KEYS, PLANS } from "@/lib/billing/plans";
 import { REFUND_DAYS } from "@/lib/legal/seller";
 import { startCheckout } from "./actions";
+import { openPaddleCheckout } from "./paddle-js";
 
 const perMonth = (key: (typeof PLAN_KEYS)[number]) =>
   (PLANS[key].priceUsd / PLANS[key].months).toFixed(2);
@@ -15,7 +16,23 @@ const perMonth = (key: (typeof PLAN_KEYS)[number]) =>
 /** `open` is false until a checkout provider is set up. */
 export function CheckoutForm({ open }: { open: boolean }) {
   const [state, action, pending] = useActionState(startCheckout, {});
+  const [openFailed, setOpenFailed] = useState<object | null>(null);
+  const opened = useRef<object | null>(null);
   const hydrated = useHydrated();
+
+  // Each press returns a new state, so each press opens checkout once.
+  useEffect(() => {
+    if (!state.checkout || opened.current === state) return;
+    opened.current = state;
+    openPaddleCheckout(state.checkout.client, state.checkout.session).catch(() =>
+      setOpenFailed(state),
+    );
+  }, [state]);
+  const error =
+    state.error ??
+    (openFailed === state
+      ? "We couldn't open checkout. Nothing was charged. Try again."
+      : undefined);
 
   return (
     <form action={action} className="flex flex-1 flex-col">
@@ -54,7 +71,7 @@ export function CheckoutForm({ open }: { open: boolean }) {
         </fieldset>
         {open ? (
           <p className="text-sm text-muted-foreground">
-            You pay on the payment provider&apos;s page. The plan renews until you cancel it.
+            You pay in Paddle&apos;s secure checkout. The plan renews until you cancel it.
           </p>
         ) : (
           <p className="rounded-md bg-warning-soft px-3 py-2 text-sm font-semibold text-warning">
@@ -70,9 +87,9 @@ export function CheckoutForm({ open }: { open: boolean }) {
             Full refund within {REFUND_DAYS} days
           </Link>
         </p>
-        {state.error ? (
+        {error ? (
           <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
-            {state.error}
+            {error}
           </p>
         ) : null}
       </main>

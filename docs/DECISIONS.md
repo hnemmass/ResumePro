@@ -2,6 +2,21 @@
 
 Final decisions. Newest first.
 
+## 2026-12-25: Paddle checkout
+
+Hamza approved resumepro.dev in his Paddle account and made the two prices, so Paddle is the
+checkout provider, not Whop (`docs/paddle.md`).
+
+- **Overlay checkout** with Paddle.js on `/upgrade`, prefilled with the sign-in email, which
+  can't be changed there, so the receipt and the account match.
+- **Custom data** `{ app: "resumepro", user_id }` ties the subscription to the account and keeps
+  Billing Watchdog's subscriptions on the same Paddle account apart.
+- **Access follows the subscription:** to the end of each paid period; unchanged while Paddle
+  retries a card; ended when cancelled, paused until resumed.
+- **Deleting an account cancels its subscription at once**, before anything is removed.
+- **Still Hamza's call:** raising the app-wide limit of 30 tailorings a day, which caps what
+  tailoring can cost in a day.
+
 ## 2026-12-25: ready for Paddle's website review
 
 Hamza's ask: check ResumePro against what Paddle asks for, as was done for Billing Watchdog,

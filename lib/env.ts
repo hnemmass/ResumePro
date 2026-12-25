@@ -31,6 +31,17 @@ const envSchema = z.object({
   TAILOR_EMAILS: pasted,
   // Who may open /admin: email addresses, comma separated. Empty means no one.
   ADMIN_EMAILS: pasted,
+  // Paddle checkout (docs/paddle.md). Checkout opens only once all four are set;
+  // the live price ids are built in and can be overridden.
+  PADDLE_ENV: z.preprocess(
+    (value) => (typeof value === "string" ? value.trim() || undefined : value),
+    z.enum(["sandbox", "production"]).optional(),
+  ),
+  PADDLE_CLIENT_TOKEN: pasted,
+  PADDLE_API_KEY: pasted,
+  PADDLE_WEBHOOK_SECRET: pasted,
+  PADDLE_PRICE_MONTHLY: pasted,
+  PADDLE_PRICE_QUARTERLY: pasted,
   // Scrambles the address kept when the free analysis is used. Used for nothing
   // else. Named for the free resume it was first made for.
   FREE_RESUME_SECRET: z.preprocess(

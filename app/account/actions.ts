@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
 import { requireUser } from "@/lib/auth/require-user";
+import { stopSubscriptions } from "@/lib/billing/cancel";
 import { deleteUser } from "@/lib/db/account";
 import { log } from "@/lib/log";
 
@@ -22,6 +23,16 @@ export async function deleteAccount(
   const user = await requireUser();
   if (formData.get("confirmation") !== "DELETE") {
     return { error: "Type DELETE to confirm." };
+  }
+
+  try {
+    await stopSubscriptions(user.id);
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "unknown";
+    log.error("subscription not stopped before deletion", { userId: user.id, errorName: name });
+    return {
+      error: "We couldn't stop your paid plan, so nothing was removed. Try again.",
+    };
   }
 
   try {

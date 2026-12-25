@@ -7,8 +7,8 @@ import { checkoutProvider } from "@/lib/billing/checkout";
 import { log } from "@/lib/log";
 
 /**
- * Where the checkout provider reports payments, renewals and refunds. The
- * provider's adapter checks the signature; nothing here trusts the body.
+ * Where the checkout provider reports payments, renewals and cancellations.
+ * The provider's adapter checks the signature; nothing here trusts the body.
  */
 export async function POST(request: Request): Promise<Response> {
   const provider = checkoutProvider();
@@ -16,6 +16,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const event = await provider.readWebhook(request).catch(() => null);
   if (!event) return new Response(null, { status: 400 });
+  // Genuine, but not about one of our subscriptions: answered, so it isn't sent again.
+  if (event === "ignored") return new Response(null, { status: 200 });
 
   try {
     await applyCheckoutEvent(event);

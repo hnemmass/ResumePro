@@ -31,8 +31,14 @@ vi.mock("@/lib/billing/checkout", () => ({
 function fakeProvider(overrides: Partial<CheckoutProvider> = {}): CheckoutProvider {
   return {
     name: "fake",
-    checkoutUrl: vi.fn(async ({ plan }) => `https://pay.example.test/${plan}`),
+    client: { environment: "sandbox", token: "test_token" },
+    session: vi.fn(({ userId, email, plan }) => ({
+      priceId: `pri_${plan}`,
+      email,
+      customData: { app: "resumepro", user_id: userId },
+    })),
     readWebhook: vi.fn(async () => null),
+    cancel: vi.fn(async () => {}),
     ...overrides,
   };
 }
@@ -80,7 +86,7 @@ describe("start checkout", () => {
     current.provider = fakeProvider();
 
     expect(await startCheckout({}, choose(plan))).toEqual({ error: "Choose 1 month or 3 months." });
-    expect(current.provider.checkoutUrl).not.toHaveBeenCalled();
+    expect(current.provider.session).not.toHaveBeenCalled();
   });
 
   test("says checkout isn't open while no provider is set up", async () => {
@@ -91,14 +97,21 @@ describe("start checkout", () => {
     });
   });
 
-  test("sends the person to the provider's page for their plan", async () => {
+  test("opens the provider's checkout for their plan and their account", async () => {
     const user = await signedIn();
     current.provider = fakeProvider();
 
-    await expect(startCheckout({}, choose("quarterly"))).rejects.toThrow(
-      "redirect:https://pay.example.test/quarterly",
-    );
-    expect(current.provider.checkoutUrl).toHaveBeenCalledWith({
+    expect(await startCheckout({}, choose("quarterly"))).toEqual({
+      checkout: {
+        client: { environment: "sandbox", token: "test_token" },
+        session: {
+          priceId: "pri_quarterly",
+          email: user.email,
+          customData: { app: "resumepro", user_id: user.id },
+        },
+      },
+    });
+    expect(current.provider.session).toHaveBeenCalledWith({
       userId: user.id,
       email: user.email,
       plan: "quarterly",
@@ -113,13 +126,13 @@ describe("start checkout", () => {
     expect(await startCheckout({}, choose("monthly"))).toEqual({
       error: "You already have the paid plan.",
     });
-    expect(current.provider.checkoutUrl).not.toHaveBeenCalled();
+    expect(current.provider.session).not.toHaveBeenCalled();
   });
 
   test("says so when the provider fails", async () => {
     await signedIn();
     current.provider = fakeProvider({
-      checkoutUrl: async () => {
+      session: () => {
         throw new Error("down");
       },
     });
@@ -147,6 +160,12 @@ describe("the checkout webhook", () => {
     expect((await webhook()).status).toBe(400);
   });
 
+  test("answers a genuine webhook about something else, so it isn't sent again", async () => {
+    current.provider = fakeProvider({ readWebhook: async () => "ignored" });
+
+    expect((await webhook()).status).toBe(200);
+  });
+
   test("opens the plan for the account the payment names", async () => {
     const { user } = await createUserWithData();
     const event: CheckoutEvent = {
@@ -155,6 +174,7 @@ describe("the checkout webhook", () => {
       plan: "monthly",
       endsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       ended: false,
+      occurredAt: new Date(),
     };
     current.provider = fakeProvider({ readWebhook: async () => event });
 
@@ -171,6 +191,7 @@ describe("the checkout webhook", () => {
       plan: "monthly",
       endsAt: null,
       ended: false,
+      occurredAt: new Date(),
     };
     current.provider = fakeProvider({ readWebhook: async () => event });
     await webhook();
@@ -191,6 +212,7 @@ describe("the checkout webhook", () => {
         plan: "monthly",
         endsAt: null,
         ended: false,
+        occurredAt: new Date(),
       }),
     });
 
@@ -206,6 +228,7 @@ describe("the checkout webhook", () => {
         plan: "monthly",
         endsAt: null,
         ended: false,
+        occurredAt: new Date(),
       }),
     });
 

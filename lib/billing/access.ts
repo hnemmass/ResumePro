@@ -114,8 +114,10 @@ export type CheckoutEvent = {
   plan: PlanKey;
   /** When the paid period ends. Null for no end. */
   endsAt: Date | null;
-  /** True when the subscription was refunded or cancelled at once. */
+  /** True once the subscription has ended, whenever it was cancelled. */
   ended: boolean;
+  /** When the provider says the event happened. */
+  occurredAt: Date;
 };
 
 export class CheckoutOwnerError extends Error {
@@ -134,9 +136,10 @@ export class CheckoutUserGoneError extends Error {
 
 /**
  * Creates or updates the row for one subscription. Safe to repeat, as
- * providers send a webhook more than once, and in any order: once a
- * subscription has ended, a late renewal never opens it again. Paying again
- * is a new subscription, with its own reference.
+ * providers send a webhook more than once, and in any order: an event older
+ * than the one the row last took changes nothing, and once a subscription has
+ * ended, a late renewal never opens it again. Paying again is a new
+ * subscription, with its own reference.
  */
 export async function applyCheckoutEvent(event: CheckoutEvent): Promise<void> {
   const userId = requireId("userId", event.userId);
@@ -145,11 +148,12 @@ export async function applyCheckoutEvent(event: CheckoutEvent): Promise<void> {
   await db.$transaction(async (tx) => {
     const existing = await tx.paidAccess.findUnique({
       where: { providerRef },
-      select: { userId: true, revokedAt: true },
+      select: { userId: true, revokedAt: true, providerEventAt: true },
     });
     // A subscription never moves to another account.
     if (existing && existing.userId !== userId) throw new CheckoutOwnerError();
     if (existing?.revokedAt) return;
+    if (existing?.providerEventAt && event.occurredAt < existing.providerEventAt) return;
     if (!existing && (await tx.user.count({ where: { id: userId } })) === 0) {
       throw new CheckoutUserGoneError();
     }
@@ -157,6 +161,7 @@ export async function applyCheckoutEvent(event: CheckoutEvent): Promise<void> {
       plan: event.plan,
       endsAt: event.endsAt,
       revokedAt: event.ended ? now : null,
+      providerEventAt: event.occurredAt,
     };
     await tx.paidAccess.upsert({
       where: { providerRef },

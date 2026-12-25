@@ -239,7 +239,7 @@ describe("the admin overview", () => {
 
   test("marks access through checkout as not given by hand", async () => {
     const { user } = await createUserWithData();
-    await applyCheckoutEvent({ providerRef: "sub_1", userId: user.id, plan: "monthly", endsAt: null, ended: false });
+    await applyCheckoutEvent({ providerRef: "sub_1", userId: user.id, plan: "monthly", endsAt: null, ended: false, occurredAt: new Date() });
 
     const [row] = await adminUsers();
 

@@ -147,6 +147,7 @@ describe("grantAccess and revokeAccess", () => {
       plan: "monthly",
       endsAt: new Date(Date.now() + 30 * DAY),
       ended: false,
+      occurredAt: new Date(),
     });
 
     expect(await revokeAccess({ userId: user.id, by: ADMIN })).toBe(0);
@@ -158,7 +159,7 @@ describe("applyCheckoutEvent", () => {
   test("opens, renews and ends one subscription", async () => {
     const user = await aUser();
     const ref = `sub_${user.id}`;
-    const event = { providerRef: ref, userId: user.id, plan: "monthly" as const, ended: false };
+    const event = { providerRef: ref, userId: user.id, plan: "monthly" as const, ended: false, occurredAt: new Date() };
 
     await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + DAY) });
     const renewed = new Date(Date.now() + 31 * DAY);
@@ -169,23 +170,38 @@ describe("applyCheckoutEvent", () => {
     expect(await paidStatus(user.id)).toEqual({ paid: true, until: renewed, source: "CHECKOUT" });
     expect(await db.paidAccess.count({ where: { userId: user.id } })).toBe(1);
 
-    await applyCheckoutEvent({ ...event, endsAt: renewed, ended: true });
+    await applyCheckoutEvent({ ...event, endsAt: renewed, ended: true, occurredAt: new Date() });
     expect(await paidStatus(user.id)).toEqual({ paid: false });
   });
 
   test("never opens an ended subscription again, whatever comes late", async () => {
     const user = await aUser();
     const event = { providerRef: `sub_${user.id}`, userId: user.id, plan: "monthly" as const };
-    await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + DAY), ended: true });
+    await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + DAY), ended: true, occurredAt: new Date() });
 
-    await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + 31 * DAY), ended: false });
+    await applyCheckoutEvent({ ...event, endsAt: new Date(Date.now() + 31 * DAY), ended: false, occurredAt: new Date() });
 
     expect(await paidStatus(user.id)).toEqual({ paid: false });
   });
 
+  test("never lets an older event sent late undo a newer one", async () => {
+    const user = await aUser();
+    const event = { providerRef: `sub_${user.id}`, userId: user.id, plan: "monthly" as const, ended: false };
+    const renewed = new Date(Date.now() + 31 * DAY);
+    await applyCheckoutEvent({ ...event, endsAt: renewed, occurredAt: new Date("2027-01-25T00:00:00Z") });
+
+    await applyCheckoutEvent({
+      ...event,
+      endsAt: new Date(Date.now() + DAY),
+      occurredAt: new Date("2026-12-25T00:00:00Z"),
+    });
+
+    expect(await paidStatus(user.id)).toEqual({ paid: true, until: renewed, source: "CHECKOUT" });
+  });
+
   test("refuses a subscription for an account that is gone", async () => {
     await expect(
-      applyCheckoutEvent({ providerRef: "sub_gone", userId: "gone", plan: "monthly", endsAt: null, ended: false }),
+      applyCheckoutEvent({ providerRef: "sub_gone", userId: "gone", plan: "monthly", endsAt: null, ended: false, occurredAt: new Date() }),
     ).rejects.toThrow(CheckoutUserGoneError);
   });
 
@@ -193,7 +209,7 @@ describe("applyCheckoutEvent", () => {
     const owner = await aUser();
     const other = await aUser();
     const ref = `sub_${owner.id}`;
-    const event = { providerRef: ref, plan: "quarterly" as const, endsAt: null, ended: false };
+    const event = { providerRef: ref, plan: "quarterly" as const, endsAt: null, ended: false, occurredAt: new Date() };
     await applyCheckoutEvent({ ...event, userId: owner.id });
 
     await expect(applyCheckoutEvent({ ...event, userId: other.id })).rejects.toThrow(
@@ -206,7 +222,7 @@ describe("applyCheckoutEvent", () => {
     const user = await aUser();
 
     await expect(
-      applyCheckoutEvent({ providerRef: "", userId: user.id, plan: "monthly", endsAt: null, ended: false }),
+      applyCheckoutEvent({ providerRef: "", userId: user.id, plan: "monthly", endsAt: null, ended: false, occurredAt: new Date() }),
     ).rejects.toThrow(/providerRef/);
   });
 });
